@@ -156,8 +156,8 @@ namespace DragonKebab
             if (barrel != null && barrel.isActiveAndEnabled && barrel.Output.Count >= 2
                 && counter.AyranDisplay.Count + back.CountOf(ItemType.Ayran) < 4 && barrel.Output.Count >= most / 2)
                 source = barrel.OutZone;
-            Vector3 register = counter.RegisterZone.transform.position + new Vector3(0.5f, 0, 0);
-            if ((back.IsFull || source == null) && counter.CanReceive(back)) walker.GoTo(register, 0.3f);
+            if ((back.IsFull || source == null) && counter.CanReceive(back))
+                walker.GoTo(counter.StockZone.transform.position + new Vector3(0.5f, 0, 0), 0.3f);
             else if (source != null && !back.IsFull) walker.GoTo(source.transform.position, 0.3f);
         }
     }

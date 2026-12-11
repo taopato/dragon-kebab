@@ -7,14 +7,13 @@ namespace DragonKebab
     public sealed class Counter : MonoBehaviour, IBurnable
     {
         public ItemStack Display, AdanaDisplay, AyranDisplay, MoneyPile;
-        public Zone RegisterZone, MoneyZone;
-        public bool CashierHired;
+        public Zone StockZone, RegisterZone, MoneyZone;
+        public Transform Cashier;
         public bool SellsAyran;
         public int Sold;
         public int AdanaSold { get; private set; }
         public readonly List<Customer> Queue = new List<Customer>();
 
-        private float playerSeenAt = -10f;
         private float spawnTimer = 1f;
         private float serveTimer;
         private float burnUntil;
@@ -24,7 +23,17 @@ namespace DragonKebab
         public Vector3 Position => transform.position;
         public bool Burning => Time.time < burnUntil;
         public bool Active => isActiveAndEnabled;
-        public bool Serving => !Burning && (CashierHired || Time.time - playerSeenAt < 0.25f);
+        public bool Serving => !Burning && (RegisterZone.PlayerPresent || RegisterZone.ActorPresent(Cashier));
+        public bool HasOrderToServe
+        {
+            get
+            {
+                if (Queue.Count == 0) return false;
+                var front = Queue[0];
+                return (front.Wants > 0 && !DisplayFor(front.Dish).IsEmpty)
+                    || (front.WantsAyran > 0 && !AyranDisplay.IsEmpty);
+            }
+        }
         public Vector3 QueueSlot(int i) => queueStart + (i < 2 ? new Vector3(0, 0, -1.2f * i) : new Vector3(-1.25f * (i - 1), 0, -1.2f));
         public Vector3 ExitPoint => transform.position + new Vector3(-9f, 0, -9f);
 
@@ -44,10 +53,12 @@ namespace DragonKebab
             c.AyranDisplay.Columns = 2; c.AyranDisplay.Rows = 1; c.AyranDisplay.CellX = 0.34f;
             c.queueStart = pos + new Vector3(0, 0, -2.0f);
 
-            c.RegisterZone = Zone.Create(ZoneKind.Register, parent, pos + new Vector3(0, 0, 1.75f), c.Display, ItemType.Kebab, Art.Hex("#4FC3F7"));
+            c.StockZone = Zone.Create(ZoneKind.CounterStock, parent, pos + new Vector3(0, 0, 1.75f), c.Display, ItemType.Kebab, Art.Hex("#4FC3F7"));
+            c.StockZone.Counter = c;
+            c.StockZone.Stack2 = c.AyranDisplay;
+            c.StockZone.Item2 = ItemType.Ayran;
+            c.RegisterZone = Zone.Create(ZoneKind.Register, root.transform, new Vector3(1.8f, 0, -0.92f), null, ItemType.Kebab, Art.Hex("#BCE7A2"), 0.85f);
             c.RegisterZone.Counter = c;
-            c.RegisterZone.Stack2 = c.AyranDisplay;
-            c.RegisterZone.Item2 = ItemType.Ayran;
             var money = Art.Empty("MoneyPile", parent, pos + new Vector3(-2.7f, 0, 1.2f));
             Art.Decal(money.transform, Vector3.zero, 2.0f, Sprites.SoftShadow, Color.white);
             c.MoneyPile = Art.Empty("Pile", money.transform, new Vector3(0, 0.02f, 0)).AddComponent<ItemStack>();
@@ -90,8 +101,6 @@ namespace DragonKebab
         private void OnEnable() { if (!Grill.Targets.Contains(this)) Grill.Targets.Add(this); }
         private void OnDisable() { Grill.Targets.Remove(this); }
 
-        public void PlayerAtRegister() => playerSeenAt = Time.time;
-
         public void Burn(float seconds)
         {
             burnUntil = Time.time + seconds;
@@ -108,7 +117,7 @@ namespace DragonKebab
             return total;
         }
 
-        private void Update()
+        private void LateUpdate()
         {
             var fe = fire.emission;
             fe.rateOverTime = Burning ? 30f : 0f;
@@ -127,8 +136,8 @@ namespace DragonKebab
             if (serveTimer > 0f) return;
             serveTimer = Balance.ServeInterval;
             ItemStack display = DisplayFor(front.Dish);
-            if (front.Wants > 0 && !display.IsEmpty) { front.Receive(display.TakeTop()); return; }
-            if (front.WantsAyran > 0 && !AyranDisplay.IsEmpty) { front.Receive(AyranDisplay.TakeTop()); return; }
+            if (front.Wants > 0 && !display.IsEmpty) front.Receive(display.TakeTop());
+            else if (front.WantsAyran > 0 && !AyranDisplay.IsEmpty) front.Receive(AyranDisplay.TakeTop());
             if (front.Wants > 0 || front.WantsAyran > 0) return;
             // Order complete: pay and leave.
             Pay(MoneyPile, front.transform.position, front.Order, front.AyranOrder, front.Tip, front.Dish);

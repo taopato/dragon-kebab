@@ -98,7 +98,12 @@ namespace DragonKebab
             if (shot < dev.Shots.Count && Time.time >= dev.Shots[shot].time)
             {
                 ScreenCapture.CaptureScreenshot(dev.Shots[shot].path);
-                Debug.Log("[Dev] shot " + dev.Shots[shot].path + " money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " adanaCooked=" + Game.I.Grills[2].Received);
+                var game = Game.I;
+                var grill = game.Grills[0];
+                var counter = game.Counter;
+                Debug.Log($"[Dev] shot {dev.Shots[shot].path} money={game.Economy.Money} unlocked={string.Join(",", game.Save.unlocked)} wave={game.Save.wave} " +
+                    $"sold={counter.Sold} adana={counter.AdanaSold} adanaCooked={game.Grills[2].Received} tutorial={game.Save.tutorialStep} " +
+                    $"raw={grill.Input.Count} cooked={grill.Received} stock={counter.Display.Count} cookingArea={grill.CookZone.PlayerPresent} registerArea={counter.RegisterZone.PlayerPresent}");
                 shot++;
             }
             if (dev.QuitAfter > 0f && Time.time >= dev.QuitAfter)

@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum ZoneKind { GrillIn, GrillOut, Register, Money, Unlock, Upgrade }
+    public enum ZoneKind { GrillIn, GrillCook, GrillOut, CounterStock, Register, Money, Unlock, Upgrade }
 
-    // A circle on the ground; carriers standing inside exchange items with its stack.
+    // Ground areas for item transfers and staffed work.
     public sealed class Zone : MonoBehaviour
     {
         public static readonly List<Zone> All = new List<Zone>();
@@ -15,9 +15,8 @@ namespace DragonKebab
         public ItemType Item;
         public float Radius = 0.95f;
         public UnlockPad Pad;
-        public Grill Grill;
         public Counter Counter;
-        public ItemStack Stack2;    // registers take a second product (ayran) into a second display
+        public ItemStack Stack2;    // stock areas can take ayran into a second display
         public ItemType Item2;
         public bool Usable = true;
 
@@ -25,6 +24,20 @@ namespace DragonKebab
         private Material ringMaterial;
         private Color baseColor;
         private float occupiedUntil;
+
+        private bool IsWorkArea => Kind == ZoneKind.GrillCook || Kind == ZoneKind.Register;
+
+        public bool PlayerPresent
+        {
+            get
+            {
+                var player = Game.I != null ? Game.I.Player : null;
+                return player != null && player.isActiveAndEnabled && !player.Fainted && ActorPresent(player.transform);
+            }
+        }
+
+        public bool ActorPresent(Transform actor)
+            => isActiveAndEnabled && Usable && actor != null && actor.gameObject.activeInHierarchy && Contains(actor.position);
 
         public static Zone Create(ZoneKind kind, Transform parent, Vector3 pos, ItemStack stack, ItemType item, Color color, float radius = 0.95f)
         {
@@ -34,12 +47,21 @@ namespace DragonKebab
             z.Stack = stack;
             z.Item = item;
             z.Radius = radius;
-            z.baseColor = new Color(color.r, color.g, color.b, 0.58f);
+            z.baseColor = new Color(color.r, color.g, color.b, z.IsWorkArea ? 0.92f : 0.58f);
             if (kind != ZoneKind.Unlock)
             {
-                var decal = Art.Decal(g.transform, Vector3.zero, radius * 2.15f, Sprites.Ring, z.baseColor);
+                var texture = z.IsWorkArea ? Sprites.DashedSquare : Sprites.Ring;
+                var decal = Art.Decal(g.transform, Vector3.zero, radius * (z.IsWorkArea ? 2.25f : 2.15f), texture, z.baseColor);
                 z.ring = decal.transform;
                 z.ringMaterial = decal.GetComponent<MeshRenderer>().sharedMaterial;
+            }
+            if (z.IsWorkArea)
+            {
+                var canvas = Ui.WorldCanvas(g.transform, Vector3.up * 0.05f, new Vector2(190, 60), 0.0085f);
+                canvas.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                var label = Ui.Label(canvas.transform, Loc.T(kind == ZoneKind.GrillCook ? "zone.cook" : "zone.register"),
+                    33, Color.white, Vector2.zero, new Vector2(190, 60));
+                Ui.Outline(label, new Color(0f, 0f, 0f, 0.7f), 2f);
             }
             return z;
         }
@@ -51,6 +73,7 @@ namespace DragonKebab
         {
             Vector3 c = transform.position;
             float dx = p.x - c.x, dz = p.z - c.z;
+            if (IsWorkArea) return Mathf.Abs(dx) <= Radius && Mathf.Abs(dz) <= Radius;
             return dx * dx + dz * dz <= Radius * Radius;
         }
 
@@ -59,9 +82,12 @@ namespace DragonKebab
         private void Update()
         {
             if (ring == null) return;
-            bool on = Time.time < occupiedUntil;
-            float s = Radius * 2.15f * (on ? 1.08f + Mathf.Sin(Time.time * 10f) * 0.03f : 1f);
-            ring.localScale = new Vector3(s, s, 1f);
+            bool on = IsWorkArea ? PlayerPresent || (Counter != null && ActorPresent(Counter.Cashier)) : Time.time < occupiedUntil;
+            if (!IsWorkArea)
+            {
+                float s = Radius * 2.15f * (on ? 1.08f + Mathf.Sin(Time.time * 10f) * 0.03f : 1f);
+                ring.localScale = new Vector3(s, s, 1f);
+            }
             ringMaterial.SetColor("_BaseColor", on ? Color.Lerp(baseColor, Color.white, 0.40f) : baseColor);
         }
     }

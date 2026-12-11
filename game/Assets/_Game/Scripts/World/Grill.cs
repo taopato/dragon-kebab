@@ -11,26 +11,54 @@ namespace DragonKebab
         void Burn(float seconds);
     }
 
+    // A portion reserves its ingredients once and keeps its progress while paused.
+    public struct GrillBatch
+    {
+        public float Elapsed { get; private set; }
+        public bool Started => Elapsed > 0f;
+
+        public bool Advance(float workSeconds, float cookSeconds, bool staffed, bool burning,
+            bool hasIngredients, bool outputFull, out bool reserveMeat)
+        {
+            reserveMeat = false;
+            if (!staffed || burning || workSeconds <= 0f) return false;
+            if (!Started)
+            {
+                if (!hasIngredients || outputFull) return false;
+                reserveMeat = true;
+            }
+
+            Elapsed = Mathf.Min(Elapsed + workSeconds, cookSeconds);
+            if (Elapsed < cookSeconds || outputFull) return false;
+            Elapsed = 0f;
+            return true;
+        }
+    }
+
     // Kebab grill: raw meat on the north ledge -> cooks -> skewers on the south tray.
     public sealed class Grill : MonoBehaviour, IBurnable
     {
         public static readonly List<IBurnable> Targets = new List<IBurnable>();
 
         public ItemStack Input, Output;
-        public Zone InZone, OutZone;
+        public Zone InZone, CookZone, OutZone;
         public int Received;
 
-        private float timer;
+        private GrillBatch batch;
         private float burnUntil;
         private Transform cookingSkewer;
         private ParticleSystem smoke, fire;
         private Transform progressFill;
+        private MeshRenderer progressRenderer;
+        private Material workingFill, pausedFill;
         private GameObject progressBar;
         private Transform coals;
 
         public Vector3 Position => transform.position;
         public bool Burning => Time.time < burnUntil;
         public bool Active => isActiveAndEnabled;
+        public bool HasWork => batch.Started || Input.Count >= Balance.GrillRecipe(Output.Accepts).Meat;
+        public bool CanCook => Active && !Burning && HasWork && !Output.IsFull;
 
         public static Grill Create(Transform parent, Vector3 pos, ItemType product)
         {
@@ -41,16 +69,14 @@ namespace DragonKebab
             g.Input = Art.Empty("Input", root.transform, new Vector3(0, 0.92f, 0.72f)).AddComponent<ItemStack>();
             g.Input.AnyType = false; g.Input.Accepts = ItemType.Meat; g.Input.Capacity = Balance.GrillInputCap;
             g.Input.Columns = 4; g.Input.Rows = 1; g.Input.CellX = 0.48f;
-            g.Input.Changed += () => { };
 
             g.Output = Art.Empty("Output", root.transform, new Vector3(0, 0.92f, -0.78f)).AddComponent<ItemStack>();
             g.Output.AnyType = false; g.Output.Accepts = product; g.Output.Capacity = Balance.GrillOutputCap;
             g.Output.Columns = 3; g.Output.Rows = 1; g.Output.CellX = 0.62f;
 
             g.InZone = Zone.Create(ZoneKind.GrillIn, root.transform, new Vector3(0, 0, 1.95f), g.Input, ItemType.Meat, Art.Hex("#FFB74D"));
-            g.InZone.Grill = g;
+            g.CookZone = Zone.Create(ZoneKind.GrillCook, root.transform, new Vector3(-1.52f, 0, -0.08f), null, product, Art.Hex("#FFF0C3"), 0.70f);
             g.OutZone = Zone.Create(ZoneKind.GrillOut, root.transform, new Vector3(0, 0, -2.0f), g.Output, product, Art.Hex("#81C784"));
-            g.OutZone.Grill = g;
             return g;
         }
 
@@ -88,7 +114,9 @@ namespace DragonKebab
             Art.Prim(PrimitiveType.Cube, progressBar.transform, Vector3.zero, new Vector3(1.0f, 0.12f, 0.02f), Art.Hex("#263238"), default, false)
                 .GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#263238"));
             progressFill = Art.Prim(PrimitiveType.Cube, progressBar.transform, new Vector3(0, 0, -0.02f), new Vector3(0.94f, 0.08f, 0.02f), Art.Hex("#FFCA28"), default, false).transform;
-            progressFill.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#FFCA28"));
+            progressRenderer = progressFill.GetComponent<MeshRenderer>();
+            workingFill = Art.Unlit(Art.Hex("#FFCA28"));
+            pausedFill = Art.Unlit(Art.Hex("#B4A7A0"));
             progressBar.SetActive(false);
         }
 
@@ -105,34 +133,40 @@ namespace DragonKebab
 
         public float Speed = 1f;
 
-        private void Update()
+        private void LateUpdate()
         {
             bool burning = Burning;
             var fe = fire.emission;
             fe.rateOverTime = burning ? 30f : 0f;
-            InZone.Usable = OutZone.Usable = true;
-
             var recipe = Balance.GrillRecipe(Output.Accepts);
-            bool canCook = !burning && Input.Count >= recipe.Meat && !Output.IsFull;
-            cookingSkewer.gameObject.SetActive(canCook);
-            progressBar.SetActive(canCook);
-            var se = smoke.emission;
-            se.rateOverTime = canCook ? 7f : 1.5f;
-            coals.localScale = new Vector3(1.9f, 0.04f + (canCook ? Mathf.Abs(Mathf.Sin(Time.time * 6f)) * 0.01f : 0f), 0.8f);
+            bool staffed = CookZone.PlayerPresent;
+            bool finished = batch.Advance(Time.deltaTime * Speed, recipe.Seconds, staffed, burning,
+                Input.Count >= recipe.Meat, Output.IsFull, out bool reserveMeat);
+            if (reserveMeat)
+            {
+                for (int i = 0; i < recipe.Meat; i++) ItemFactory.Release(Input.TakeTop(ItemType.Meat));
+            }
+            if (finished)
+            {
+                Item dish = ItemFactory.Get(Output.Accepts, cookingSkewer.position);
+                Output.Add(dish, true, 0.6f);
+                Received++;
+            }
 
-            if (!canCook) { timer = 0f; return; }
-            timer += Time.deltaTime * Speed;
-            cookingSkewer.localRotation = Quaternion.Euler(timer * 220f, 90f, 0f);
-            float k = Mathf.Clamp01(timer / recipe.Seconds);
+            bool working = staffed && !burning && batch.Started && batch.Elapsed < recipe.Seconds;
+            cookingSkewer.gameObject.SetActive(batch.Started);
+            bool showProgress = batch.Started || (staffed && HasWork);
+            progressBar.SetActive(showProgress);
+            var se = smoke.emission;
+            se.rateOverTime = working ? 7f : 1.5f;
+            coals.localScale = new Vector3(1.9f, 0.04f + (working ? Mathf.Abs(Mathf.Sin(Time.time * 6f)) * 0.01f : 0f), 0.8f);
+            if (!showProgress) return;
+            cookingSkewer.localRotation = Quaternion.Euler(batch.Elapsed * 220f, 90f, 0f);
+            float k = batch.Elapsed / recipe.Seconds;
             progressFill.localScale = new Vector3(0.94f * k, 0.08f, 0.02f);
             progressFill.localPosition = new Vector3(-0.47f + 0.47f * k, 0f, -0.02f);
+            progressRenderer.sharedMaterial = working ? workingFill : pausedFill;
             progressBar.transform.rotation = Game.I.Cam.transform.rotation;
-            if (timer < recipe.Seconds) return;
-            timer = 0f;
-            for (int i = 0; i < recipe.Meat; i++) ItemFactory.Release(Input.TakeTop(ItemType.Meat));
-            Item dish = ItemFactory.Get(Output.Accepts, cookingSkewer.position);
-            Output.Add(dish, true, 0.6f);
-            Received++;
         }
     }
 }

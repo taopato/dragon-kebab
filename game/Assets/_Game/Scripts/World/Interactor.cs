@@ -45,8 +45,7 @@ namespace DragonKebab
                     z.MarkOccupied();
                     Take(z.Stack, z.Item);
                     break;
-                case ZoneKind.Register:
-                    if (IsPlayer && z.Counter != null) z.Counter.PlayerAtRegister();
+                case ZoneKind.CounterStock:
                     if (!CanTakeKebabs && !IsPlayer) return;
                     z.MarkOccupied();
                     Give(z.Stack, z.Item);
