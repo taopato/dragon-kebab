@@ -63,6 +63,7 @@ namespace DragonKebab
             Hud.FloatMood(from + Vector3.up * 2.2f, CustomerMood.Angry);
         }
         public float BoostLeft;
+        public Light Sun;
         public int IncomeMultiplier => BoostLeft > 0f ? 2 : 1;
 
         private float saveTimer;
@@ -85,6 +86,7 @@ namespace DragonKebab
             Time.timeScale = Dev.TimeScale;
             Save = Dev.Fresh ? new SaveData() : SaveData.Load();
             if (Dev.Money > 0) Save.money = Dev.Money;
+            if (!string.IsNullOrEmpty(Dev.Region)) Save.region = Dev.Region;
             Loc.Init(Dev.Lang ?? Save.lang);
             Economy = new Economy(Save.money);
             BoostLeft = Save.boostLeft;
@@ -95,6 +97,7 @@ namespace DragonKebab
             SetupCameraAndLight();
             var root = new GameObject("World").transform;
             World.BuildScenery(root);
+            RegionLook.Apply(Regions.Playing.Theme, root, Sun);
 
             Counter = Counter.Create(root, World.CounterPos);
             for (int i = 0; i < World.GrillPos.Length; i++)
@@ -133,6 +136,9 @@ namespace DragonKebab
             Quests = Quests.Create();
             Economy.Changed += m => Save.money = m;
             ResumeEarnings();
+            // Closed the game during the King's attack: he comes back.
+            if (Unlocks.IsUnlocked("king") && !Regions.IsDone(Regions.Playing.Id))
+                Tween.Delay(Balance.KingReturnDelay, () => Waves.SummonKing());
             if (Dev.Autoplay) gameObject.AddComponent<AutoPilot>();
             if (Dev.UnlockAll) Tween.Delay(0.2f, () => { foreach (var d in Unlocks.Defs) if (!Unlocks.IsUnlocked(d.Id)) Unlocks.Complete(d); });
             gameObject.AddComponent<DevRunner>();
@@ -200,6 +206,11 @@ namespace DragonKebab
             u.Add("supply2", "u.supply2", Balance.SupplyPorter2Price, Balance.SupplyPorter2Pad,
                 a => SupplyPorter.Create(Depot, Balance.SupplyPorter2Pad, "character-female-e", a), () => u.IsUnlocked("drive") && u.IsUnlocked("barracks"));
             u.Add("soldier3", "u.soldier", 400, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
+            // Region finale: once the village is complete, pay at the gate to call the Dragon King.
+            u.Add("king", "u.king", Balance.KingPrice, World.GatePos + new Vector3(0f, 0f, -2.8f), a =>
+            {
+                if (a) Waves.SummonKing();
+            }, () => VillageComplete());
 
             void AddChef(int index, string id, string look, Func<bool> available)
             {
@@ -208,6 +219,45 @@ namespace DragonKebab
                 u.Add(id, "u." + id, Balance.ChefPrices[index], pad,
                     animate => GrillChef.Create(grill, pad, look, animate), available);
             }
+        }
+
+        // Every building of this region is up (the legacy porter slot does not count).
+        public bool VillageComplete()
+        {
+            foreach (var d in Unlocks.Defs)
+                if (d.Id != "king" && d.Id != "cook2" && !Unlocks.IsUnlocked(d.Id)) return false;
+            return true;
+        }
+
+        // The Dragon King fell: the region is won and the next one opens on the map.
+        public void CompleteRegion()
+        {
+            var region = Regions.Playing;
+            if (Regions.IsDone(region.Id)) return;
+            Regions.Complete(region.Id);
+            Hud.Banner(Loc.T("region.won"), Art.Hex("#F9A825"));
+            Juice.Shake(0.3f, 0.4f);
+            for (int i = 0; i < 4; i++)
+                Tween.Delay(i * 0.35f, () => Art.Burst(Player.transform.position + Vector3.up * 2f, Color.HSVToRGB(UnityEngine.Random.value, 0.7f, 1f), 30, 0.3f, 6f, 1.2f, 1.5f));
+            Sfx.Play(Sfx.Unlock, 0.9f, 0.8f);
+            SaveNow();
+            Tween.Delay(3.5f, () => { if (Hud != null) WorldMap.Open(); });
+        }
+
+        // Moves to another region: a fresh village there; money and every upgrade level travel along.
+        public void Travel(string regionId)
+        {
+            Save.region = regionId;
+            Save.unlocked.Clear();
+            Save.partialIds.Clear();
+            Save.partialPaid.Clear();
+            Save.wave = 0;
+            Save.questIndex = 0;
+            Save.questProgress = 0;
+            Save.questUnlock = "";
+            Save.tutorialStep = (int)Tutorial.Stage.Complete;
+            SaveNow();
+            Reload();
         }
 
         private static Transform CreateCashier(Transform parent, Vector3 position, bool animate)
@@ -248,7 +298,7 @@ namespace DragonKebab
                 vol.sharedProfile = profile;
             }
 
-            var sun = new GameObject("Sun").AddComponent<Light>();
+            var sun = Sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = Art.Hex("#FFF0D7");
             sun.intensity = 1.17f;

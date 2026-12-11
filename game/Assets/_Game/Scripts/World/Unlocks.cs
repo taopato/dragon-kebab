@@ -85,7 +85,7 @@ namespace DragonKebab
         public event Action<UnlockDef> Unlocked;
 
         public void Add(string id, string titleKey, int price, Vector3 pad, Action<bool> apply, Func<bool> available = null)
-            => Defs.Add(new UnlockDef { Id = id, Title = Loc.T(titleKey), Price = price, PadPos = pad, Apply = apply, Available = available });
+            => Defs.Add(new UnlockDef { Id = id, Title = Loc.T(titleKey), Price = Mathf.RoundToInt(price * Balance.RegionPrice(Regions.PlayingIndex) / 5f) * 5, PadPos = pad, Apply = apply, Available = available });
 
         public bool IsUnlocked(string id) => Game.I.Save.IsUnlocked(id);
 

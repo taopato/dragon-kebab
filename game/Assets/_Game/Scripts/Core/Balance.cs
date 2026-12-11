@@ -213,6 +213,12 @@ namespace DragonKebab
         public const float TowerInterval = 0.9f;
         public const int TowerDamage = 2;
 
+        // Later regions: dearer buildings, richer customers.
+        public static float RegionPrice(int region) => Mathf.Pow(1.6f, region);
+        public static float RegionIncome(int region) => Mathf.Pow(1.35f, region);
+        public const int KingPrice = 1500;   // summoning the Dragon King ends the region
+        public const float KingReturnDelay = 5f;
+
         public const float WaveFirstDelay = 30f;
         public const float WaveInterval = 100f;
         public const int GateHealth = 60;

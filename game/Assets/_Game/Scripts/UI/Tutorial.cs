@@ -6,7 +6,7 @@ namespace DragonKebab
     public sealed class Tutorial : MonoBehaviour
     {
         // Keep the original saved values for the unlock goal and tutorial completion.
-        private enum Stage { Hunt, Feed, Take, Stock, Money, Unlock, Complete, Cook, Register }
+        public enum Stage { Hunt, Feed, Take, Stock, Money, Unlock, Complete, Cook, Register }
         private GuideArrow arrow;
 
         public bool IsComplete => Step == Stage.Complete;

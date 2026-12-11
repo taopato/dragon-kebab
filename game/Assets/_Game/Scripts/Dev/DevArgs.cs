@@ -25,7 +25,8 @@ namespace DragonKebab
         public readonly List<(string path, float time)> Shots = new List<(string, float)>();
         public float SettingsAt = -1f;
         public int UpgradeTab = -1;
-        public string Icon;
+        public string Icon, Region;
+        public float CompleteAt = -1f;
         public string RecordDir;
         public float RecordEvery = 0.5f;
         public readonly List<Vector3> Walk = new List<Vector3>();
@@ -68,6 +69,8 @@ namespace DragonKebab
                     case "--settings-at": a.SettingsAt = F(next); break;
                     case "--up-tab": a.UpgradeTab = (int)F(next); break;
                     case "--icon": a.Icon = next; break;
+                    case "--region": a.Region = next; break;
+                    case "--complete-at": a.CompleteAt = F(next); break;
                     case "--record":
                         int every = next.LastIndexOf('@');
                         a.RecordDir = every > 0 ? next.Substring(0, every) : next;
@@ -189,6 +192,7 @@ namespace DragonKebab
             var dev = Game.Dev;
             if (dev.SettingsAt >= 0f && Time.time >= dev.SettingsAt) { dev.SettingsAt = -1f; Game.I.Hud.OpenSettings(true); }
             if (!string.IsNullOrEmpty(dev.Icon)) { IconStage.Run(dev.Icon); dev.Icon = null; }
+            if (dev.CompleteAt >= 0f && Time.time >= dev.CompleteAt) { dev.CompleteAt = -1f; Game.I.CompleteRegion(); }
             if (Debug.isDebugBuild)
             {
                 WalkRoute();

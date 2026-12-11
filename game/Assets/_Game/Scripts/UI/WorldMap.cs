@@ -92,8 +92,10 @@ namespace DragonKebab
             // Dev screenshot runs keep game time running so their timed shots still fire.
             if (!(Debug.isDebugBuild && Game.Dev.Shots.Count > 0)) Time.timeScale = 0f;
             Refresh();
-            Select(Regions.MarkerIndex, false);
-            focusZ = targetZ = IslandPos[Regions.MarkerIndex].z;
+            // A newly opened region is shown first, so the way forward is obvious.
+            int focus = Regions.CanTravel(Regions.CurrentIndex) ? Regions.CurrentIndex : Regions.MarkerIndex;
+            Select(focus, false);
+            focusZ = targetZ = IslandPos[focus].z;
             Sfx.Play(Sfx.Pick, 0.5f, 1.2f);
         }
 
@@ -555,7 +557,20 @@ namespace DragonKebab
                 var st = Regions.StateOf(key);
                 cardTitle.text = Loc.T(Regions.NameKeys[key]);
                 body = Loc.T(Regions.NameKeys[key] + ".d");
-                if (st == Regions.State.Done) { status = Loc.T("map.done"); button = def.Playable ? Loc.T("map.revisit") : Loc.T("map.soon"); active = def.Playable; }
+                if (key == Regions.PlayingIndex && st == Regions.State.Done)
+                {
+                    status = Loc.T("map.done");
+                    button = Loc.T("map.play");
+                    active = true;
+                }
+                else if (st == Regions.State.Done) { status = Loc.T("map.done"); button = Loc.T("map.done"); }
+                else if (Regions.CanTravel(key))
+                {
+                    status = Loc.T("map.open");
+                    body = body + "\n" + Loc.T("map.goal");
+                    button = Loc.T("map.go");
+                    active = true;
+                }
                 else if (key == Regions.MarkerIndex && def.Playable)
                 {
                     var (done, total) = Regions.Progress();
@@ -599,8 +614,14 @@ namespace DragonKebab
             if (selected < 100)
             {
                 var def = Regions.All[selected];
-                bool here = selected == Regions.MarkerIndex && def.Playable;
-                if (here || Regions.IsDone(def.Id) && def.Playable) { Sfx.Play(Sfx.Pick, 0.5f, 1f); Hide(); }
+                if (Regions.CanTravel(selected))
+                {
+                    Sfx.Play(Sfx.Unlock, 0.7f, 1f);
+                    Hide();
+                    Game.I.Travel(def.Id);
+                    return;
+                }
+                if (selected == Regions.PlayingIndex) { Sfx.Play(Sfx.Pick, 0.5f, 1f); Hide(); }
                 return;
             }
             int i = selected - 100;
