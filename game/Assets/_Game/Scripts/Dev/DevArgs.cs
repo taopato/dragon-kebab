@@ -10,7 +10,7 @@ namespace DragonKebab
     //   --lang tr|en --weapon 2 --wave-at 5 --boss --spawn Brute,0,14 --hurt 60
     public sealed class DevArgs
     {
-        public bool Fresh, Autoplay, Mute, UnlockAll;
+        public bool Fresh, Autoplay, Mute, UnlockAll, SkipTutorial;
         public float TimeScale = 1f, QuitAfter = -1f;
         public int Money;
         public Vector3? PlayerPos;
@@ -34,6 +34,7 @@ namespace DragonKebab
                     case "--autoplay": a.Autoplay = true; break;
                     case "--mute": a.Mute = true; break;
                     case "--unlock-all": a.UnlockAll = true; break;
+                    case "--skip-tutorial": a.SkipTutorial = true; break;
                     case "--timescale": a.TimeScale = F(next); break;
                     case "--quit-after": a.QuitAfter = F(next); break;
                     case "--money": a.Money = (int)F(next); break;
@@ -123,12 +124,13 @@ namespace DragonKebab
                     $"grill2={game.Grills[1].Input.Count}/{game.Grills[1].Received}/{game.Grills[1].CookZone.PlayerPresent} " +
                     $"chefs={game.Grills[0].ChefPresent}/{game.Grills[1].ChefPresent}/{game.Grills[2].ChefPresent} " +
                     $"cashier={counter.RegisterZone.ActorPresent(counter.Cashier)} driveSold={game.Drive.Served} " +
-                    $"depot={game.Depot.Stock.Count} delivered={game.Depot.Delivered} supplied={game.Depot.Supplied}");
+                    $"depot={game.Depot.Stock.Count} delivered={game.Depot.Delivered} supplied={game.Depot.Supplied} " +
+                    $"frontMood={front?.Mood} streak={game.HappyStreak} lost={game.LostOrders}");
                 shot++;
             }
             if (dev.QuitAfter > 0f && Time.time >= dev.QuitAfter)
             {
-                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep + " insideSolid=" + insideSolidFrames + "/" + collisionSamples + " meatMismatches=" + meatMismatches + "/" + meatSamples);
+                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep + " insideSolid=" + insideSolidFrames + "/" + collisionSamples + " meatMismatches=" + meatMismatches + "/" + meatSamples + " lost=" + Game.I.LostOrders + " streak=" + Game.I.HappyStreak);
                 Application.Quit();
             }
         }

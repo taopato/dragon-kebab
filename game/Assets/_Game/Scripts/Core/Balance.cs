@@ -56,9 +56,45 @@ namespace DragonKebab
         public const int GrillOutputCap = 18;
         public const int CounterCap = 24;
 
-        public const float CustomerInterval = 3.2f;
-        public const float KnightChance = 0.3f;
+        public const float CustomerInterval = 3.5f;
+        public const float KnightChance = 0.25f;
         public const float AyranOrderChance = 0.45f;
+        public const float VillagerPatience = 30f;
+        public const float KnightPatience = 40f;
+        public const float PatiencePerProduct = 4f;
+        public const float CarPatience = 50f;
+        public const float TutorialPatienceTime = 180f;
+        public const float HappyPatienceRatio = 0.6f;
+        public const float AngryPatienceRatio = 0.3f;
+        public const float FastServiceRatio = 0.8f;
+        public const float FastServiceTip = 0.2f;
+        public const int MaxHappyStreak = 10;
+        public const float HappyStreakBonus = 0.05f;
+        public const float PopularitySpawnBonus = 0.1f;
+        public const float CustomerSpawnVariance = 0.3f;
+        public const int VillagerMaxTip = 1;
+        public const int KnightTip = 2;
+        public const int CarMinTip = 3;
+        public const int CarMaxTip = 7;
+        public const float CarGap = 3.4f;
+        public const float CarExitShoulder = 2f;
+        public const float HornSeconds = 0.28f;
+        public const float HornLowHz = 380f;
+        public const float HornHighHz = 470f;
+        public static readonly int[] PopularityPrices = { 200, 500, 1200, 2500 };
+
+        public static float CustomerPatience(bool knight, int products)
+            => (knight ? KnightPatience : VillagerPatience) + products * PatiencePerProduct;
+
+        public static float PopularityFactor(int level) => 1f + Mathf.Max(0, level) * PopularitySpawnBonus;
+
+        public static float HappyStreakMultiplier(int streak) => 1f + Mathf.Min(streak, MaxHappyStreak) * HappyStreakBonus;
+
+        public static int OrderPayment(int basePrice, int tip, float patienceRatio, int streak, int incomeMultiplier)
+        {
+            float fastTip = patienceRatio > FastServiceRatio ? basePrice * FastServiceTip : 0f;
+            return Mathf.RoundToInt((basePrice + tip + fastTip) * HappyStreakMultiplier(streak) * incomeMultiplier);
+        }
         public const int MaxQueue = 6;
         public const float ServeInterval = 0.16f;
         public const float StaffSpeed = 3.6f;
@@ -179,8 +215,9 @@ namespace DragonKebab
 
             double seconds = Math.Min(MaxOfflineSeconds, (nowUtcTicks - save.lastSavedUtcTicks) / (double)TimeSpan.TicksPerSecond);
             double speed = GrillSpeed(Math.Max(0, save.GetLevel("grill")));
-            double knightRate = KnightChance / CustomerInterval;
-            double totalDemand = (1d - KnightChance) / CustomerInterval * 1.5d + knightRate * 4d;
+            double interval = CustomerInterval / PopularityFactor(save.GetLevel("popularity"));
+            double knightRate = KnightChance / interval;
+            double totalDemand = (1d - KnightChance) / interval * 1.5d + knightRate * 4d;
             double adanaRate = save.IsUnlocked("grill3") ? Math.Min(knightRate * 4d, speed / AdanaCookTime) : 0d;
             int kebabGrills = save.IsUnlocked("grill2") ? 2 : 1;
             double kebabRate = Math.Min(totalDemand - adanaRate, kebabGrills * speed / CookTime);
@@ -188,7 +225,7 @@ namespace DragonKebab
             // Estimate the staffed counter's sales from grill capacity and order sizes.
             double serviceShare = (kebabRate + adanaRate) / totalDemand;
             double tipsPerSecond = knightRate * 2d * serviceShare;
-            double drinksPerSecond = save.IsUnlocked("ayran") ? AyranOrderChance * 1.5d / CustomerInterval * serviceShare : 0d;
+            double drinksPerSecond = save.IsUnlocked("ayran") ? (1d - KnightChance) * AyranOrderChance / interval * serviceShare : 0d;
             double coinsPerSecond = kebabRate * UpgradedKebabPrice(Math.Max(0, save.GetLevel("taste")))
                 + adanaRate * AdanaPrice + drinksPerSecond * AyranPrice + tipsPerSecond;
             return (int)Math.Min(int.MaxValue, Math.Floor(seconds * coinsPerSecond * OfflineEfficiency));

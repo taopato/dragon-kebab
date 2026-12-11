@@ -32,6 +32,46 @@ namespace DragonKebab
             return new Color(1, 1, 1, Aa(d));
         });
 
+        public static Sprite CustomerFace(CustomerMood mood)
+        {
+            string key = "customerFace" + mood;
+            if (sprites.TryGetValue(key, out var face)) return face;
+            Color fill = mood switch
+            {
+                CustomerMood.Happy => Art.Hex("#A5DE83"),
+                CustomerMood.Waiting => Art.Hex("#FFD76B"),
+                _ => Art.Hex("#FD897B")
+            };
+            Color line = Art.Hex("#332620");
+            var texture = Make(key, 64, 64, (u, v) =>
+            {
+                float x = u - 0.5f;
+                float y = v - 0.5f;
+                float edge = new Vector2(x, y).magnitude;
+                float eyes = Vector2.Distance(new Vector2(Mathf.Abs(x), y), new Vector2(0.15f, 0.11f));
+                float curve = mood == CustomerMood.Waiting ? 0f : (mood == CustomerMood.Happy ? 1.8f : -1.8f);
+                float mouthY = -0.16f + curve * (x * x - 0.012f);
+                bool mouth = Mathf.Abs(x) < 0.19f && Mathf.Abs(y - mouthY) < 0.023f;
+                bool brow = mood == CustomerMood.Angry && Mathf.Abs(x) > 0.07f && Mathf.Abs(x) < 0.25f
+                    && Mathf.Abs(y - 0.13f - 0.65f * Mathf.Abs(x)) < 0.025f;
+                Color color = eyes < 0.05f || mouth || brow || edge > 0.43f ? line : fill;
+                color.a = Aa(edge - 0.47f, 0.025f);
+                return color;
+            });
+            return Of(texture);
+        }
+
+        public static Texture2D Flame => Make("streakFlame", 64, 64, (u, v) =>
+        {
+            float body = Vector2.Distance(new Vector2((u - 0.5f) * 1.05f, v - 0.39f), Vector2.zero) - 0.27f;
+            float taper = Mathf.Max(Mathf.Abs(u - Mathf.Lerp(0.53f, 0.43f, v)) - (0.94f - v) * 0.43f, v - 0.94f);
+            taper = Mathf.Max(taper, 0.38f - v);
+            float tip = Vector2.Distance(new Vector2((u - 0.53f) * 1.6f, v - 0.35f), Vector2.zero) - 0.11f;
+            Color color = Color.Lerp(Art.Hex("#FFAD55"), Art.Hex("#FFF1B1"), Aa(tip, 0.04f));
+            color.a = Aa(Mathf.Min(body, taper), 0.035f);
+            return color;
+        });
+
         public static Texture2D SoftShadow => Make("shadow", 64, 64, (u, v) =>
         {
             float d = Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f)) * 2f;

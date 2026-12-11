@@ -8,7 +8,8 @@ namespace DragonKebab
     {
         public RectTransform Root, Safe;
         public UpgradePanel Upgrades;
-        private Text money, wave, toast, banner, hint, boostText;
+        private Text money, wave, toast, banner, hint, boostText, streakText;
+        private RectTransform streakPill;
         private RectTransform moneyPill, hintPill, offArrow, gear, menu, boostButton;
         private Image bannerBg, damage, boostBg;
         private float toastUntil, bannerUntil, damageUntil;
@@ -20,7 +21,7 @@ namespace DragonKebab
         private static readonly Color Border = Art.Hex("#AD8C5F");
         private static readonly Color Panel = Art.Hex("#28322C");
 
-        private sealed class Floater { public Text Text; public Vector3 World; public float Start, Life, Scale; public bool Busy; }
+        private sealed class Floater { public Text Text; public Image Icon; public Vector3 World; public float Start, Life, Scale; public bool Busy; }
         private readonly List<Floater> floaters = new List<Floater>();
 
         public static Hud Create()
@@ -52,6 +53,11 @@ namespace DragonKebab
             moneyPill = FramedPanel(Safe, new Vector2(146, -64), new Vector2(240, 83), new Vector2(0, 1));
             Ui.Image(moneyPill, Sprites.Of(Sprites.Bill), Art.Hex("#DADF9C"), new Vector2(-78, 0), new Vector2(62, 42));
             money = Ui.Label(moneyPill, "0", 46, Cream, new Vector2(32, 1), new Vector2(130, 72), null, TextAnchor.MiddleLeft);
+
+            streakPill = FramedPanel(Safe, new Vector2(354, -64), new Vector2(151, 64), new Vector2(0f, 1f));
+            Ui.Image(streakPill, Sprites.Of(Sprites.Flame), Color.white, new Vector2(-49, 0), new Vector2(31, 35));
+            streakText = Ui.Label(streakPill, "", 30, Cream, new Vector2(15, 0), new Vector2(100, 56));
+            streakPill.gameObject.SetActive(false);
 
             var wavePill = FramedPanel(Safe, new Vector2(-282, -64), new Vector2(324, 83), new Vector2(1, 1));
             Ui.Image(wavePill, Sprites.Of(Sprites.Heart), Art.Hex("#D6AC72"), new Vector2(-126, 0), new Vector2(34, 34));
@@ -197,6 +203,12 @@ namespace DragonKebab
 
         // Pop-up number or word floating up from a world position (damage, crits, combos).
         public void Float(Vector3 world, string text, Color color, float scale = 1f)
+            => FloatGraphic(world, text, color, scale, null);
+
+        public void FloatMood(Vector3 world, CustomerMood mood)
+            => FloatGraphic(world, "", Color.white, 1f, Sprites.CustomerFace(mood));
+
+        private void FloatGraphic(Vector3 world, string text, Color color, float scale, Sprite icon)
         {
             Floater f = floaters.Find(x => !x.Busy);
             if (f == null)
@@ -204,12 +216,16 @@ namespace DragonKebab
                 if (floaters.Count >= 40) return;
                 var t = Ui.Label(Root, "", 64, Color.white, Vector2.zero, new Vector2(500, 110));
                 Ui.Outline(t, new Color(0.15f, 0.05f, 0f, 0.95f), 4f);
-                f = new Floater { Text = t };
+                var image = Ui.Image(t.transform, null, Color.white, Vector2.zero, new Vector2(62, 62));
+                f = new Floater { Text = t, Icon = image };
                 floaters.Add(f);
             }
             f.Busy = true;
             f.Text.text = text;
             f.Text.color = color;
+            f.Icon.sprite = icon;
+            f.Icon.enabled = icon != null;
+            f.Icon.color = Color.white;
             f.World = world + new Vector3(Random.Range(-0.25f, 0.25f), 0, Random.Range(-0.1f, 0.1f));
             f.Start = Time.unscaledTime;
             f.Life = 0.85f;
@@ -233,6 +249,7 @@ namespace DragonKebab
                 var c = f.Text.color;
                 c.a = k > 0.65f ? 1f - (k - 0.65f) / 0.35f : 1f;
                 f.Text.color = c;
+                f.Icon.color = new Color(1f, 1f, 1f, c.a);
             }
         }
 
@@ -268,6 +285,9 @@ namespace DragonKebab
                 shownMoney = shownMoney < target ? Mathf.Min(target, shownMoney + step) : Mathf.Max(target, shownMoney - step);
             }
             money.text = Ui.Money(shownMoney);
+            int streak = Game.I.HappyStreak;
+            if (streakPill.gameObject.activeSelf != (streak > 0)) streakPill.gameObject.SetActive(streak > 0);
+            if (streak > 0) streakText.text = Balance.HappyStreakMultiplier(streak).ToString("×0.00");
 
             var w = Game.I.Waves;
             if (!w.Enabled) wave.text = Loc.T("village.safe");

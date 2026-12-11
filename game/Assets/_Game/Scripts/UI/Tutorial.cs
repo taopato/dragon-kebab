@@ -22,7 +22,7 @@ namespace DragonKebab
             var t = new GameObject("Tutorial").AddComponent<Tutorial>();
             var save = Game.I.Save;
             // The first batch can be lost on a reload because carried and station items are session state.
-            if (save.IsUnlocked("grill2") || t.IsComplete) save.tutorialStep = (int)Stage.Complete;
+            if (Game.Dev.SkipTutorial || save.IsUnlocked("grill2") || t.IsComplete) save.tutorialStep = (int)Stage.Complete;
             else if (t.Step != Stage.Unlock) save.tutorialStep = (int)Stage.Hunt;
             t.arrow = Art.Empty("GuideArrow", null).transform;
             var marker = Art.Prim(PrimitiveType.Quad, t.arrow, Vector3.zero, new Vector3(0.73f, 0.73f, 1f), Color.white, default, false);
