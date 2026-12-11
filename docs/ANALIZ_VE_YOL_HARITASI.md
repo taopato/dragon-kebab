@@ -50,6 +50,28 @@ Bizim cevabımız: her bölgenin kendine özgü bir mekaniği (soğuk, sıcak, s
 
 Ölçüm: oyuncunun başparmakla yaptığı gibi joystick'i düz tutan bir test yazıldı (`--walk`). Rota iki ızgara aralığından, ızgaraların önünden ve ormanın içinden geçiyor. Bütün noktalara ulaşıldı. Tek engellenen nokta et deposunun gövdesi, o da gerçek bir engel.
 
+### 2.1b Beş dakikalık kayıtlı oynanış (otomatik oyuncu, sıfır kayıt)
+
+Video: `Artifacts/rec/play5b-out/video.mp4`. Kareler her 0,5 saniyede alındı. 5 saniye arayla seçilen kareler `sheetNN.png` dosyalarında.
+
+| Ölçü | İlk kayıt | Düzeltmelerden sonra |
+|---|---|---|
+| Takılma (joystick basılı ama karakter ilerlemiyor) | 0 | 0 |
+| Nesnenin içinde kalma | 0 / 16.910 örnek | 0 / 9.112 |
+| Satılan ürün (5 dk) | 38 | 42 |
+| Kızıp giden müşteri | 12 | **1** |
+| Mutlu seri | 0 | ×8 |
+| Her şey açıkken arabalı servis | 0 sipariş (tepsi ayranla doluydu) | 6 sipariş, tezgâhta 44 ürün |
+
+Kayıtta görülen ve düzeltilen sorunlar:
+- **Kasiyer yokken müşteriler kızıp gidiyordu.** Oyuncu aynı anda avlanıp, pişirip satamaz. Artık müşteriler kasiyer gelene kadar beklemeye devam ediyor.
+- **Kuyruğun sonundakiler de sabır kaybediyordu.** Altı kişilik kuyruk yaklaşık 15 ürün istiyor, tek oyuncu ise dakikada yaklaşık 10 ürün yetiştirebiliyor. Bu yüzden sondakinin sabrı ne yapılırsa yapılsın bitiyordu. Artık yalnız ön iki müşterinin sabrı azalıyor.
+- **Arabalı servis tepsisi ayranla doluyordu.** Tepsi 24 ürün alıyordu ve tamamı ayranla dolunca kebaba yer kalmıyordu, arabalar bekliyordu. Artık tepside en fazla 6 ayran olabiliyor.
+- **Kuyruktaki sipariş balonları üst üste biniyordu.** Artık yalnız ilk üç müşterinin balonu görünüyor ve arkadakilerin balonu daha küçük.
+- **Kamera tezgâhı ve ızgarayı birlikte göstermiyordu.** Görüş alanı yaklaşık %13 genişletildi.
+
+Hâlâ açık olan denge notu: 5 dakikada yalnız 3 açılış yapılıyor (2. ızgara, demirci, kasiyer). Otomatik oyuncu parasını demircide harcıyor ve gerçek oyuncu da muhtemelen aynısını yapar. §3'teki görev çubuğu, oyuncuyu bir sonraki açılışa yönlendirmek için en iyi çare.
+
 ### 2.2 Alanlar
 
 | Alan | Önce | Şimdi |
