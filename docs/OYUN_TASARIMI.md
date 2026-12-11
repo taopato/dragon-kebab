@@ -259,7 +259,7 @@ Arabalar şeritte sıraya girer. Öndeki araba 3.4 m'den yakınsa durur. Sabır 
 | Kertenkele | 0 | 3 | yok, 3 m'de kaçar | — | 2.4 | — | 2 | Orman, en fazla 6 |
 | Yavru Ejder | 1 | 10 | Isırık 8 | 1.2 sn | 2.5 | 4.5 m | 3 | Orman en fazla 2, dalgalar |
 | Kaya Ejder (Brute) | 2 | 36 | Isırık 16, 0.5 sn uyarılı | 1.6 sn | 2.1 | 5 m | 7 | Derin Orman, en fazla 3 |
-| Ateş Ejder | 2 | 40 | Ateş 10 (koni, 4 m) | 2.5 sn | 2.0 | — | 4 | Sadece dalgalar |
+| Ateş Ejder | 2 | 38 | Ateş 10 (koni, 4 m) | 2.5 sn | 2.0 | — | 4 | Sadece dalgalar |
 | Ejder Kral (boss) | 3 | 160 | Isırık 22 + ateş 14 alan | 1.4 / 4 sn | 1.7 | — | 12 + sandık | Her 5. dalga |
 
 - **Orman ejderhası** sadece algılama mesafesinde ve oyuncu surun dışındayken saldırır. Yuvasından 9 m uzaklaşırsa geri döner ve canı dolar.
@@ -285,8 +285,7 @@ kademe çarpanı:
    Δ < 0  → orman ejderhası: 0 (vuruş geçmez, kıvılcım + "{silah} gerekli!")
             dalga ejderhası: 0.5 (savunmada herkes katkı verebilsin)
    Δ = 0  → 1.0
-   Δ = 1  → 1.6
-   Δ ≥ 2  → 2.5
+   Δ ≥ 1  → 2.5   (karar 11.12.2026: bir alt kademe her zaman tek vuruşta ölür)
 
 hasar = taban hasar × kademe çarpanı × (1 + 0.15 × bileme) × (kritikse 2)
 kritik olasılığı %15. Saldırı aralığı 0.38 sn, menzil 2.1 m.
@@ -294,14 +293,14 @@ kritik olasılığı %15. Saldırı aralığı 0.38 sn, menzil 2.1 m.
 
 Bileme 0'da **öldürmek için gereken vuruş** (oyuncunun hissedeceği fark):
 
-| | Kertenkele (3) | Yavru (10) | Kaya Ejder (36) | Ateş Ejder (40, dalga) | Ejder Kral (160, dalga) |
+| | Kertenkele (3) | Yavru (10) | Kaya Ejder (36) | Ateş Ejder (38, dalga) | Ejder Kral (160, dalga) |
 |---|---|---|---|---|---|
-| Satır | 3 | 20 (sadece dalga) | geçmez | 80 | 320 |
-| Kılıç | **1** | 4 | geçmez | 27 | 107 |
+| Satır | 3 | 20 (sadece dalga) | geçmez | 76 | 320 |
+| Kılıç | **1** | 4 | geçmez | 26 | 107 |
 | Balta | 1 | **1** | 6 | 6 | 46 |
-| Altın Kılıç | 1 | 1 | **2** | **2** | 10 |
+| Altın Kılıç | 1 | 1 | **1** | **1** | 10 |
 
-Her yeni silahla bir önceki kademenin ejderhası tek vuruşta ölür. Boss'u tek başına kesmek için Altın Kılıç gerekir. Daha zayıf silahla kuleler ve savaşçılar boss'u yine indirir, oyun takılmaz.
+Her yeni silahla bir önceki kademenin ejderhası tek vuruşta ölür (Altın Kılıç: 16 × 2.5 = 40 ≥ 38 ve 36). Ateş Ejder canı 40 yerine 38: tam eşitlikte kayan nokta hatası tek vuruşu bozmasın. Hasar karşılaştırması `hasar >= can - 0.001` ile yapılır. Boss'u tek başına kesmek için Altın Kılıç gerekir. Daha zayıf silahla kuleler ve savaşçılar boss'u yine indirir, oyun takılmaz.
 
 ### 4.3 Oyuncu canı
 

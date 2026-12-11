@@ -10,7 +10,8 @@ namespace DragonKebab
         public UpgradePanel Upgrades;
         private Text money, wave, toast, banner, hint, boostText, streakText;
         private RectTransform streakPill;
-        private RectTransform moneyPill, hintPill, offArrow, gear, menu, boostButton;
+        private RectTransform moneyPill, hintPill, offArrow, gear, menu, boostButton, mapButton;
+        private Image mapDot;
         private Image bannerBg, damage, boostBg;
         private float toastUntil, bannerUntil, damageUntil;
         private int shownMoney;
@@ -75,6 +76,9 @@ namespace DragonKebab
             gear = FramedPanel(Safe, new Vector2(-65, -64), new Vector2(86, 83), new Vector2(1, 1));
             for (int row = -1; row <= 1; row++)
                 Ui.Image(gear, Sprites.RoundRect, Cream, new Vector2(0, row * 12f), new Vector2(34, 4));
+            mapButton = FramedPanel(Safe, new Vector2(-65, -166), new Vector2(86, 83), new Vector2(1, 1));
+            Ui.Image(mapButton, Sprites.Of(Sprites.MapIcon), Color.white, Vector2.zero, new Vector2(70, 70));
+            mapDot = Ui.Image(mapButton, Sprites.Of(Sprites.Circle), Art.Hex("#E53935"), new Vector2(34, 32), new Vector2(26, 26));
             menu = FramedPanel(Safe, new Vector2(-250, -373), new Vector2(450, 425), new Vector2(1, 1));
             muteLabel = Ui.Label(menu, "", 42, Color.white, new Vector2(0, 150), new Vector2(460, 90));
             langLabel = Ui.Label(menu, "", 42, Color.white, new Vector2(0, 50), new Vector2(460, 90));
@@ -128,7 +132,13 @@ namespace DragonKebab
 
         private bool OnTap(Vector2 screen)
         {
+            if (WorldMap.IsOpen) return true;
             if (Upgrades.Tap(screen)) return true;
+            if (Inside(mapButton, screen) && !menu.gameObject.activeSelf)
+            {
+                WorldMap.Open();
+                return true;
+            }
             if (Inside(gear, screen))
             {
                 menu.gameObject.SetActive(!menu.gameObject.activeSelf);
@@ -285,6 +295,8 @@ namespace DragonKebab
                 shownMoney = shownMoney < target ? Mathf.Min(target, shownMoney + step) : Mathf.Max(target, shownMoney - step);
             }
             money.text = Ui.Money(shownMoney);
+            bool chest = Regions.AnyChestReady();
+            if (mapDot.gameObject.activeSelf != chest) mapDot.gameObject.SetActive(chest);
             int streak = Game.I.HappyStreak;
             if (streakPill.gameObject.activeSelf != (streak > 0)) streakPill.gameObject.SetActive(streak > 0);
             if (streak > 0) streakText.text = Balance.HappyStreakMultiplier(streak).ToString("×0.00");

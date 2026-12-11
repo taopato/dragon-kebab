@@ -20,6 +20,8 @@ namespace DragonKebab
         public string lang = "";
         public float boostLeft;
         public long lastSavedUtcTicks;
+        public List<string> regionsDone = new List<string>();
+        public List<string> chestsClaimed = new List<string>();
 
         public int GetLevel(string id)
         {

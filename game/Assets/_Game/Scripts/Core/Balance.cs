@@ -139,6 +139,8 @@ namespace DragonKebab
         public static readonly string[] WeaponModel = { "Axe_Small", "Sword", "Axe_Double", "Sword_Golden" };
         public static readonly int[] WeaponDamage = { 1, 3, 7, 16 };
 
+        public static readonly int[] MapChestRewards = { 500, 2000, 6000, 15000 };
+
         public const int AyranPrice = 3;
         public const float AyranTime = 2.4f;
         public const int AyranCap = 12;

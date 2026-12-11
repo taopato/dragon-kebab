@@ -17,7 +17,8 @@ namespace DragonKebab
         public string Lang;
         public int Weapon = -1, Hurt;
         public float WaveAt = -1f, Zoom;
-        public bool Boss;
+        public bool Boss, Map;
+        public int RegionsDone, ChestsClaimed, MapFocus = -1;
         public readonly List<(DragonKind kind, Vector3 pos)> Spawns = new List<(DragonKind, Vector3)>();
         public readonly List<(string path, float time)> Shots = new List<(string, float)>();
 
@@ -47,6 +48,10 @@ namespace DragonKebab
                     case "--hurt": a.Hurt = (int)F(next); break;
                     case "--wave-at": a.WaveAt = F(next); break;
                     case "--boss": a.Boss = true; break;
+                    case "--map": a.Map = true; break;
+                    case "--map-focus": a.MapFocus = (int)F(next); break;
+                    case "--regions-done": a.RegionsDone = (int)F(next); break;
+                    case "--chests-claimed": a.ChestsClaimed = (int)F(next); break;
                     case "--zoom": a.Zoom = F(next); break;
                     case "--spawn":
                         var sp = next.Split(',');
@@ -80,6 +85,12 @@ namespace DragonKebab
             if (dev.Weapon >= 0) Game.I.Player.SetWeapon(dev.Weapon, false);
             foreach (var (kind, pos) in dev.Spawns) Dragon.Spawn(kind, pos, false);
             if (dev.Hurt > 0) Game.I.Player.Hp = Mathf.Max(1, Game.I.Player.MaxHp - dev.Hurt);
+            for (int i = 0; i < dev.RegionsDone && i < Regions.All.Length; i++)
+                if (!Game.I.Save.regionsDone.Contains(Regions.All[i].Id)) Game.I.Save.regionsDone.Add(Regions.All[i].Id);
+            for (int i = 0; i < dev.ChestsClaimed; i++)
+                if (!Game.I.Save.chestsClaimed.Contains(Regions.ChestId(i))) Game.I.Save.chestsClaimed.Add(Regions.ChestId(i));
+            if (dev.Map) WorldMap.Open();
+            if (dev.MapFocus >= 0) WorldMap.Focus(dev.MapFocus);
         }
 
         private bool waveStarted;
