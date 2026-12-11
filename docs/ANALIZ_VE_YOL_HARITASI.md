@@ -169,6 +169,7 @@ Ortak kural: çekirdek döngü aynı kalır (avla → depola → pişir → sat 
 - **Yeni et ve tarif:** buz ejderi eti → **Buzlu Şiş** (soğuk içecekle birlikte satılır).
 - **Görsel:** kar parçacıkları, mavi sis, ateş çemberinin zemini sıcak turuncu. Haritadaki buz adası için bu renkler hazır.
 - **Neden iyi:** odun taşıma bizim et taşıma sistemimizle aynı (ItemStack + Zone + porter). Yeni kod az, yeni his çok.
+- **Durum (2026-12-12, 0f27958):** uygulandı — World/Warmth.cs. Farklar: odun komisi yerine oduncu ateşe kendisi taşır; ısıtıcı mangallar tek açılış ("Izgara Mangalları"); üşüme yalnız köy içinde; Buzlu Şiş tarifi henüz yok.
 
 ### 4.2 Ateş Vadisi: sıcak ve lav
 
