@@ -18,7 +18,7 @@ namespace DragonKebab
         {
             new Def { Id = "forest", Theme = RegionTheme.Forest, Playable = true },
             new Def { Id = "ice", Theme = RegionTheme.Ice, Playable = true },
-            new Def { Id = "fire", Theme = RegionTheme.Fire },
+            new Def { Id = "fire", Theme = RegionTheme.Fire, Playable = true },
             new Def { Id = "desert", Theme = RegionTheme.Desert },
             new Def { Id = "peak", Theme = RegionTheme.Peak },
         };

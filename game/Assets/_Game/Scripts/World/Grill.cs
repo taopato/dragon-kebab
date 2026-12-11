@@ -9,6 +9,7 @@ namespace DragonKebab
         bool Burning { get; }
         bool Active { get; }
         void Burn(float seconds);
+        void Douse();   // put the fire out now (bucket of water)
     }
 
     // A portion reserves its ingredients once and keeps its progress while paused.
@@ -143,6 +144,8 @@ namespace DragonKebab
         private void OnEnable() { if (!Targets.Contains(this)) Targets.Add(this); }
         private void OnDisable() { Targets.Remove(this); }
 
+        public void Douse() => burnUntil = 0f;
+
         public void Burn(float seconds)
         {
             burnUntil = Time.time + seconds;
@@ -163,7 +166,7 @@ namespace DragonKebab
             bool player = CookZone.PlayerPresent;
             bool chef = ChefPresent;
             bool staffed = player || chef;
-            bool finished = batch.Advance(Time.deltaTime * Speed * Balance.CookRate(player, chef) * (chef ? ChefSkill : 1f) * Warmth.GrillRate(transform.position), recipe.Seconds, staffed, burning,
+            bool finished = batch.Advance(Time.deltaTime * Speed * Balance.CookRate(player, chef) * (chef ? ChefSkill : 1f) * Warmth.GrillRate(transform.position) * Volcano.GrillRate, recipe.Seconds, staffed, burning,
                 Input.Count >= recipe.Meat, Output.IsFull, out bool reserveMeat);
             if (reserveMeat)
             {

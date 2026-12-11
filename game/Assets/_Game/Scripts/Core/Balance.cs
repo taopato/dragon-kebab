@@ -208,6 +208,23 @@ namespace DragonKebab
         public const int LumberCapacity = 4;
         public const float LumberChopInterval = 0.6f;
         public const int LumberPrice = 150, HeaterPrice = 260;
+
+        // Fire Valley (ANALIZ §4.2): hot grills that flare up, a well with a bucket carrier, lava cracks in the forest.
+        public const float LavaGrillRate = 1.4f;
+        public const float FlareFirst = 25f, FlareMin = 35f, FlareSpread = 25f, FlareSeconds = 10f;
+        public const float DouseReach = 2.6f, DouseSeconds = 1.0f;
+        public const float BucketSpeed = 1.15f, BucketPourSeconds = 0.6f;
+        public static readonly Vector3 WellPos = new Vector3(-3.2f, 0f, 2.4f);
+        public static readonly Vector3 WellPad = new Vector3(-3.2f, 0f, 0.5f);
+        public static readonly Vector3 BucketHome = new Vector3(-1.9f, 0f, 1.3f);
+        public const int WellPrice = 180;
+        public static readonly Vector3[] LavaCrackPos =
+        {
+            new Vector3(-5f, 0f, 12.6f), new Vector3(3.6f, 0f, 15.2f), new Vector3(-2.2f, 0f, 19.6f),
+            new Vector3(6.2f, 0f, 22.4f), new Vector3(-6.6f, 0f, 24.6f)
+        };
+        public const float LavaRadius = 1.3f, LavaPeriod = 9f, LavaWarning = 1.6f, LavaErupt = 2f, LavaTick = 0.5f;
+        public const int LavaDamage = 6;
         public const float SoldierLootSearch = 14f;   // soldiers collect any meat this close, whoever killed the dragon
         public const float SoldierIdleBank = 4f;      // with nothing to do, bank a small load after this many seconds
         public const float SoldierDefenseRange = 8f;

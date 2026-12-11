@@ -111,6 +111,8 @@ namespace DragonKebab
         private void OnEnable() { if (!Grill.Targets.Contains(this)) Grill.Targets.Add(this); }
         private void OnDisable() { Grill.Targets.Remove(this); }
 
+        public void Douse() => burnUntil = 0f;
+
         public void Burn(float seconds)
         {
             burnUntil = Time.time + seconds;
