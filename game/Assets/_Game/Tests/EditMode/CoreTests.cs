@@ -2,11 +2,65 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace DragonKebab.Tests
 {
     public sealed class CoreTests
     {
+        [Test]
+        public void VillageNavigationBlocksDirectMovementButFindsAPathAroundBuildings()
+        {
+            var world = new GameObject("Navigation test");
+            try
+            {
+                var building = new GameObject("Test building");
+                building.transform.SetParent(world.transform);
+                VillageNavigation.Block(building.transform, Balance.CounterFootprint.x, Balance.CounterFootprint.y);
+                VillageNavigation.Create(world.transform);
+
+                var from = new Vector3(0f, 0f, -3f);
+                var to = new Vector3(0f, 0f, 3f);
+                bool intersects = NavMesh.Raycast(from, to, out var edge, NavMesh.AllAreas);
+                Assert.IsTrue(intersects);
+                Assert.Less(edge.position.z, 0f);
+                var path = new NavMeshPath();
+                Assert.IsTrue(NavMesh.CalculatePath(from, to, NavMesh.AllAreas, path));
+                Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status);
+                Assert.Greater(path.corners.Length, 2);
+                Assert.IsFalse(NavMesh.SamplePosition(Vector3.zero, out _, 0.1f, NavMesh.AllAreas));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(world); }
+        }
+
+        [Test]
+        public void NewlyOpenedGrillsLeaveEveryCookingSquareReachable()
+        {
+            var world = new GameObject("Village grill layout");
+            try
+            {
+                foreach (var position in World.GrillPos)
+                {
+                    var grill = new GameObject("Grill footprint");
+                    grill.transform.SetParent(world.transform);
+                    grill.transform.position = position;
+                    VillageNavigation.Block(grill.transform, Balance.GrillFootprint.x, Balance.GrillFootprint.y);
+                }
+                VillageNavigation.Create(world.transform);
+
+                var path = new NavMeshPath();
+                for (int i = 0; i < World.GrillPos.Length; i++)
+                {
+                    var offset = i == 0 ? Balance.FirstCookOffset : Balance.ExtraCookOffset;
+                    var cookSquare = World.GrillPos[i] + offset;
+                    Assert.IsTrue(NavMesh.SamplePosition(cookSquare, out var hit, Balance.NavigationCornerTolerance, NavMesh.AllAreas));
+                    Assert.IsTrue(NavMesh.CalculatePath(World.PlayerStart, hit.position, NavMesh.AllAreas, path));
+                    Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(world); }
+        }
+
         [Test]
         public void EconomyNeverGoesNegative()
         {

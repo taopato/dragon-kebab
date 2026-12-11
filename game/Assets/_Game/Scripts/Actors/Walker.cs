@@ -1,50 +1,92 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace DragonKebab
 {
-    // Straight-line mover for NPCs that drives the rig animation.
+    // Shared ground movement for customers, workers and ground dragons.
     public sealed class Walker : MonoBehaviour
     {
         public float Speed = 3f;
         public Rig Rig;
-        public Vector3 Target;
-        public bool HasTarget;
-        public float Stop = 0.08f;
+        private NavMeshAgent agent;
+        private Vector3 target, destination;
+        private bool moving, needsPath;
+        private float stoppingDistance, retryAt;
 
-        public bool Arrived => !HasTarget;
+        public bool Arrived => !moving;
 
-        public void GoTo(Vector3 p, float stop = 0.08f)
+        private void Start()
         {
-            Target = new Vector3(p.x, 0f, p.z);
-            Stop = stop;
-            HasTarget = true;
+            agent = VillageNavigation.Attach(gameObject);
+            agent.autoBraking = true;
         }
 
-        public void Face(Vector3 p)
+        public void GoTo(Vector3 position, float stop = Balance.NavigationCornerTolerance)
         {
-            Vector3 d = p - transform.position;
-            d.y = 0f;
-            if (d.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 12f);
+            if (moving && (target - position).sqrMagnitude < Balance.NavigationRepathDistance * Balance.NavigationRepathDistance
+                && stoppingDistance == stop) return;
+            target = position;
+            stoppingDistance = stop;
+            moving = needsPath = true;
+        }
+
+        public void Halt()
+        {
+            if (!moving) return;
+            moving = false;
+            if (agent != null && agent.isOnNavMesh) agent.ResetPath();
+        }
+
+        public void Nudge(Vector3 step)
+        {
+            if (agent != null && agent.isOnNavMesh) agent.Move(step);
+        }
+
+        private void OnDisable()
+        {
+            Halt();
+            if (agent != null) agent.enabled = false;
+        }
+
+        public void Face(Vector3 position)
+        {
+            Vector3 direction = position - transform.position;
+            direction.y = 0f;
+            if (direction != Vector3.zero)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * Balance.NavigationTurnSpeed);
         }
 
         private void Update()
         {
-            float speed01 = 0f;
-            if (HasTarget)
+            if (!agent.enabled) agent.enabled = true;
+            if (!agent.isOnNavMesh && !VillageNavigation.Place(agent, transform.position)) return;
+            agent.speed = Speed;
+            if (moving)
             {
-                Vector3 d = Target - transform.position;
-                d.y = 0f;
-                float dist = d.magnitude;
-                if (dist <= Stop) HasTarget = false;
-                else
+                if (needsPath || agent.isPathStale || (!agent.hasPath && !agent.pathPending && Time.time >= retryAt))
                 {
-                    Vector3 step = d / dist * Mathf.Min(dist, Speed * Time.deltaTime);
-                    transform.position += step;
-                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 10f);
-                    speed01 = 1f;
+                    retryAt = Time.time + Balance.NavigationRetry;
+                    needsPath = false;
+                    if (VillageNavigation.TryPoint(target, out destination))
+                    {
+                        agent.stoppingDistance = stoppingDistance;
+                        agent.SetDestination(destination);
+                    }
                 }
+                float arrival = stoppingDistance + Balance.NavigationArrivalTolerance;
+                Vector3 remaining = destination - transform.position;
+                remaining.y = 0f;
+                if (!agent.pathPending && (remaining.sqrMagnitude <= arrival * arrival
+                    || (agent.hasPath && agent.pathStatus == NavMeshPathStatus.PathComplete && agent.remainingDistance <= arrival)))
+                    Halt();
+                else if (agent.velocity.sqrMagnitude > 0f)
+                    Face(transform.position + agent.velocity);
             }
-            if (Rig != null) Rig.Speed01 = Mathf.MoveTowards(Rig.Speed01, speed01, Time.deltaTime * 6f);
+            if (Rig != null)
+            {
+                float speed = Speed > 0f ? Mathf.Clamp01(agent.velocity.magnitude / Speed) : 0f;
+                Rig.Speed01 = Mathf.MoveTowards(Rig.Speed01, speed, Time.deltaTime * Balance.NavigationAnimationSpeed);
+            }
         }
     }
 }

@@ -84,9 +84,21 @@ namespace DragonKebab
             d.Size = s.Height;
             d.bodyColor = s.Body;
             d.Build(s);
+            if (!d.flying) d.groundWalker = g.AddComponent<Walker>();
             d.wanderTarget = pos;
             Tween.ScaleIn(d.hover, Vector3.one, 0.4f);
             return d;
+        }
+
+        private Walker groundWalker;
+        private Vector3 movementTarget;
+
+        private Vector3 Toward(Vector3 target, float movementSpeed)
+        {
+            movementTarget = target;
+            Vector3 direction = target - transform.position;
+            direction.y = 0f;
+            return direction.normalized * movementSpeed;
         }
 
         private void Build(Spec s)
@@ -171,6 +183,7 @@ namespace DragonKebab
         private void Die(bool byPlayer)
         {
             Died?.Invoke(this);
+            if (groundWalker != null) groundWalker.enabled = false;
             enabled = false;
             All.Remove(this);
             hpBar.SetActive(false);
@@ -218,18 +231,37 @@ namespace DragonKebab
             if (hpBar.activeSelf) hpBar.transform.rotation = Game.I.Cam.transform.rotation;
             if (flying) hover.localPosition = Vector3.up * (Size * 0.25f + Mathf.Sin(Time.time * 2.2f + seed) * 0.08f);
             knock = Vector3.MoveTowards(knock, Vector3.zero, dt * 14f);
-            transform.position += knock * dt;
-            if (stunTimer > 0f) { stunTimer -= dt; return; }
+            if (flying) transform.position += knock * dt;
+            else groundWalker.Nudge(knock * dt);
+            if (stunTimer > 0f)
+            {
+                stunTimer -= dt;
+                if (groundWalker != null) groundWalker.Halt();
+                return;
+            }
 
             Vector3 move = Wave ? WaveBrain(dt) : ForestBrain(dt);
             float mag = move.magnitude;
             if (mag > 0.01f)
             {
-                transform.position += move * dt;
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move), dt * 8f);
+                if (flying)
+                {
+                    transform.position += move * dt;
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move), dt * 8f);
+                }
+                else
+                {
+                    groundWalker.Speed = mag;
+                    groundWalker.GoTo(movementTarget);
+                }
                 if (!puppet.InShot) puppet.Loop(mag > speed * 0.7f ? runState : walkState, flying ? 1f : Mathf.Clamp(mag / speed * 1.2f, 0.6f, 1.4f));
             }
-            else puppet.Loop(flying ? "Flying" : "Idle");
+            else
+            {
+                if (groundWalker != null) groundWalker.Halt();
+                puppet.Loop(flying ? "Flying" : "Idle");
+            }
+            if (!flying) return;
             Vector3 clamped = transform.position;
             clamped.y = 0f;
             clamped.x = Mathf.Clamp(clamped.x, -11f, 11f);
@@ -249,14 +281,17 @@ namespace DragonKebab
             {
                 Vector3 away = -toPlayer.normalized;
                 if (transform.position.z < World.ForestMinZ + 1f) away.z = Mathf.Abs(away.z) + 0.3f;
-                return away.normalized * speed * 0.85f;
+                Vector3 escape = transform.position + away.normalized * Balance.NavigationEscapeDistance;
+                escape.x = Mathf.Clamp(escape.x, World.MinX, World.MaxX);
+                escape.z = Mathf.Clamp(escape.z, World.ForestMinZ, World.ForestMaxZ);
+                return Toward(escape, speed * 0.85f);
             }
             float aggro = Kind == DragonKind.Brute ? 5.5f : 4.2f;
             if (bite > 0 && dist < aggro && !player.Fainted && player.transform.position.z > World.WallZ - 0.5f)
             {
                 attackTimer -= dt;
                 float reach = 0.9f + Size * 0.3f;
-                if (dist > reach) return toPlayer.normalized * speed * 1.1f;
+                if (dist > reach) return Toward(player.transform.position, speed * 1.1f);
                 if (attackTimer <= 0f)
                 {
                     attackTimer = Kind == DragonKind.Brute ? 1.7f : 1.4f;
@@ -280,7 +315,7 @@ namespace DragonKebab
                 wanderTarget = Kind == DragonKind.Brute ? World.RandomDeepPoint() : World.RandomForestPoint();
                 return Vector3.zero;
             }
-            return d.normalized * speed * 0.45f;
+            return Toward(wanderTarget, speed * 0.45f);
         }
 
         private Vector3 WaveBrain(float dt)
@@ -291,11 +326,11 @@ namespace DragonKebab
             if (walled && pos.z > World.WallZ)
             {
                 Vector3 front = new Vector3(0f, 0f, World.WallZ + 1.2f + Size * 0.2f);
-                if (gate.Alive)
+                if (gate.Closed)
                 {
                     Vector3 to = front - pos;
                     to.y = 0f;
-                    if (to.magnitude > 0.6f) return to.normalized * speed;
+                    if (to.magnitude > 0.6f) return Toward(front, speed);
                     attackTimer -= dt;
                     if (attackTimer <= 0f)
                     {
@@ -305,17 +340,15 @@ namespace DragonKebab
                     }
                     return Vector3.zero;
                 }
-                Vector3 through = new Vector3(0f, 0f, World.WallZ - 1.5f) - pos;
-                through.y = 0f;
                 if (Mathf.Abs(pos.x) > 0.8f && pos.z > World.WallZ + 0.3f)
-                    return (front - pos).normalized * speed;
-                return through.normalized * speed;
+                    return Toward(front, speed);
+                return Toward(new Vector3(0f, 0f, World.WallZ - 1.5f), speed);
             }
             if (burnTarget == null || !burnTarget.Active || burnTarget.Burning) burnTarget = PickTarget(pos);
-            if (burnTarget == null) return (new Vector3(0, 0, -6f) - pos).normalized * speed * 0.3f;
+            if (burnTarget == null) return Toward(new Vector3(0, 0, -6f), speed * 0.3f);
             Vector3 dir = burnTarget.Position - pos;
             dir.y = 0f;
-            if (dir.magnitude > 2.0f + Size * 0.3f) return dir.normalized * speed;
+            if (dir.magnitude > 2.0f + Size * 0.3f) return Toward(burnTarget.Position, speed);
             attackTimer -= dt;
             if (attackTimer <= 0f)
             {

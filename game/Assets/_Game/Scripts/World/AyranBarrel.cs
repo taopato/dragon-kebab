@@ -15,6 +15,7 @@ namespace DragonKebab
         {
             var root = Art.Empty("AyranBarrel", parent, pos);
             var a = root.AddComponent<AyranBarrel>();
+            VillageNavigation.Block(root.transform, Balance.BarrelFootprint.x, Balance.BarrelFootprint.y);
             Art.Decal(root.transform, Vector3.zero, 2.6f, Sprites.SoftShadow, Color.white);
             Art.Model("Kenney/Town/stallBench", root.transform, new Vector3(0, 0, 0.2f), 0.75f, 0f, true).transform.localScale = new Vector3(1.6f, 1f, 1.2f);
             a.barrel = Art.Model("Kenney/Food/barrel", root.transform, new Vector3(-0.55f, 0.72f, 0.25f), 1.05f).transform;

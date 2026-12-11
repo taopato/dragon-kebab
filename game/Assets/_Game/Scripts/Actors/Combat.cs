@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace DragonKebab
 {
@@ -60,6 +61,7 @@ namespace DragonKebab
         {
             var root = Art.Empty("Tower", parent, pos);
             var t = root.AddComponent<Tower>();
+            VillageNavigation.Block(root.transform, Balance.TowerFootprint, Balance.TowerFootprint);
             Art.Model("Kenney/Castle/towerSquareBase", root.transform, Vector3.zero, 2.0f, 0f, true);
             var mid = Art.Model("Kenney/Castle/towerSquareMid", root.transform, Vector3.zero, 2.0f, 0f, true);
             float baseH = Art.Bounds(root.transform.GetChild(0).gameObject).size.y;
@@ -132,6 +134,9 @@ namespace DragonKebab
         private static readonly Vector3 GateScale = new Vector3(1f, 0.7f, 1f);
         public bool Alive => Built && Hp > 0;
         private GameObject visual;
+        private BoxCollider barrier;
+        private NavMeshObstacle obstacle;
+        public bool Closed => barrier != null && barrier.enabled;
         private Transform hpFill;
         private GameObject hpBar;
 
@@ -141,6 +146,15 @@ namespace DragonKebab
             g.visual = Art.Model("Kenney/Castle/gate", g.transform, Vector3.zero, 3.2f, 90f, true);
             g.visual.transform.localScale = GateScale;
             g.visual.SetActive(false);
+            g.barrier = VillageNavigation.Block(g.transform, Balance.GateFootprint.x, Balance.GateFootprint.y);
+            g.barrier.enabled = false;
+            g.obstacle = g.gameObject.AddComponent<NavMeshObstacle>();
+            g.obstacle.shape = NavMeshObstacleShape.Box;
+            g.obstacle.center = g.barrier.center;
+            g.obstacle.size = g.barrier.size;
+            g.obstacle.carving = true;
+            g.obstacle.carveOnlyStationary = false;
+            g.obstacle.enabled = false;
             g.hpBar = Art.Empty("Hp", g.transform, new Vector3(0, 2.8f, 0));
             Art.Prim(PrimitiveType.Quad, g.hpBar.transform, Vector3.zero, new Vector3(2f, 0.2f, 1f), Color.black, default, false)
                 .GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#2B1B17"));
@@ -150,21 +164,38 @@ namespace DragonKebab
             return g;
         }
 
-        public void Build(bool animate)
+        public void Build()
         {
             Built = true;
             Hp = Balance.GateHealth;
-            visual.SetActive(true);
-            if (animate) Tween.ScaleIn(visual.transform, GateScale);
+            SetClosed(Game.I.Waves.Active);
             UpdateBar();
+        }
+
+        public void SetClosed(bool closed)
+        {
+            bool blocking = closed && Alive;
+            if (blocking && !barrier.enabled)
+            {
+                var player = Game.I.Player;
+                Vector3 relative = player.transform.position - transform.position;
+                if (Mathf.Abs(relative.x) <= barrier.size.x * 0.5f + Balance.NavigationActorRadius
+                    && Mathf.Abs(relative.z) < Balance.GateClearance)
+                {
+                    float side = relative.z > 0f ? 1f : -1f;
+                    player.Warp(new Vector3(player.transform.position.x, 0f, transform.position.z + side * Balance.GateClearance));
+                }
+            }
+            barrier.enabled = blocking;
+            obstacle.enabled = blocking;
+            visual.SetActive(blocking);
         }
 
         public void Repair()
         {
             if (!Built) return;
-            bool wasDown = Hp <= 0;
             Hp = Balance.GateHealth;
-            if (wasDown) { visual.SetActive(true); Tween.ScaleIn(visual.transform, GateScale); }
+            SetClosed(false);
             UpdateBar();
         }
 
@@ -179,7 +210,7 @@ namespace DragonKebab
             if (Hp == 0)
             {
                 Art.Burst(transform.position + Vector3.up, Art.Hex("#8D6E63"), 30, 0.5f, 5f, 0.9f, 1.5f);
-                visual.SetActive(false);
+                SetClosed(false);
                 Game.I.Hud.Toast(Loc.T("gate.broken"));
             }
         }

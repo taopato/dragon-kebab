@@ -31,6 +31,7 @@ namespace DragonKebab
             foreach (var g in DeepBlockers)
             {
                 if (g == null) continue;
+                foreach (var collider in g.GetComponentsInChildren<Collider>()) collider.enabled = false;
                 if (animate) { var t = g.transform; Art.Burst(t.position + Vector3.up, Art.Hex("#8BC34A"), 10, 0.4f, 3f, 0.7f, 1f); Tween.ScaleOut(t, 0.4f, () => Object.Destroy(g)); }
                 else Object.Destroy(g);
             }
@@ -128,9 +129,7 @@ namespace DragonKebab
                 if (Mathf.Abs(x) < 2.1f) continue;
                 if (Mathf.Abs(Mathf.Abs(x) - 7.2f) < 1.2f) continue; // tower slots
                 var seg = Art.Model("Kenney/Castle/wall", wall.transform, new Vector3(x, 0, WallZ), 2.05f, 90f, true);
-                var box = seg.AddComponent<BoxCollider>();
-                box.center = new Vector3(0, 0.75f, 0);
-                box.size = new Vector3(2f, 1.5f, 0.8f);
+                VillageNavigation.Block(seg.transform.parent, Balance.WallFootprint.x, Balance.WallFootprint.y, seg.transform.localPosition);
             }
             return wall;
         }
@@ -200,6 +199,7 @@ namespace DragonKebab
             int wave = Game.I.Save.wave;
             int points = Balance.WavePoints(wave);
             bool boss = Balance.BossWave(wave);
+            Game.I.Gate.SetClosed(true);
             Game.I.Hud.Banner(Loc.T(boss ? "wave.boss" : "wave.coming"), Art.Hex(boss ? "#F9A825" : "#FF7043"));
             if (boss)
             {

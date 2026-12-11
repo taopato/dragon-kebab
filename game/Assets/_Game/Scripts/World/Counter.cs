@@ -42,6 +42,7 @@ namespace DragonKebab
             var root = Art.Empty("Counter", parent, pos);
             var c = root.AddComponent<Counter>();
             VillageArt.MarketStall(root.transform, "market.sign", Art.Hex("#A44939"));
+            VillageNavigation.Block(root.transform, Balance.CounterFootprint.x, Balance.CounterFootprint.y);
             c.Display = Art.Empty("Display", root.transform, new Vector3(-0.35f, 0.98f, -0.25f)).AddComponent<ItemStack>();
             c.Display.AnyType = false; c.Display.Accepts = ItemType.Kebab; c.Display.Capacity = Balance.CounterCap;
             c.Display.Columns = 3; c.Display.Rows = 1; c.Display.CellX = 0.5f;

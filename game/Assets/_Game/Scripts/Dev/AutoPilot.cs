@@ -1,24 +1,48 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace DragonKebab
 {
     // Plays the core loop by itself (smoke test and screenshot runs): sell, collect, unlock, cook, hunt.
     public sealed class AutoPilot : MonoBehaviour
     {
-        private Vector3 goal;
+        private NavMeshPath route;
+        private Vector3[] corners = System.Array.Empty<Vector3>();
+        private int corner;
         private float think;
         private Grill feeding;
         public string Doing;
+
+        private void Awake() => route = new NavMeshPath();
 
         private void Update()
         {
             var g = Game.I;
             var p = g.Player;
             think -= Time.deltaTime;
-            if (think <= 0f) { think = 0.25f; goal = Decide(g, p); }
-            Vector3 d = goal - p.transform.position;
-            d.y = 0f;
-            p.AutoInput = d.magnitude < 0.35f ? Vector2.zero : new Vector2(d.x, d.z).normalized;
+            if (think <= 0f)
+            {
+                think = Balance.NavigationRetry;
+                Vector3 goal = Decide(g, p);
+                if (VillageNavigation.TryPoint(goal, out var destination)
+                    && NavMesh.CalculatePath(p.transform.position, destination, NavMesh.AllAreas, route))
+                    corners = route.corners;
+                else corners = System.Array.Empty<Vector3>();
+                corner = 1;
+            }
+            Vector2 input = Vector2.zero;
+            while (corner < corners.Length)
+            {
+                Vector3 direction = corners[corner] - p.transform.position;
+                float stop = corner == corners.Length - 1 ? Balance.AutoPilotStopDistance : Balance.NavigationCornerTolerance;
+                if (direction.sqrSqr() > stop * stop)
+                {
+                    input = new Vector2(direction.x, direction.z).normalized;
+                    break;
+                }
+                corner++;
+            }
+            p.AutoInput = input;
         }
 
         private Vector3 Decide(Game g, Player p)
