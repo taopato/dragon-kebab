@@ -118,6 +118,53 @@ namespace DragonKebab
             return col;
         });
 
+        public static Texture2D AyranIcon => Make("ayranicon", 128, 128, (u, v) =>
+        {
+            // Tapered white cup with a blue band and a foamy top.
+            float half = Mathf.Lerp(0.2f, 0.27f, v);
+            float x = Mathf.Abs(u - 0.5f);
+            if (v < 0.1f || v > 0.86f) return Color.clear;
+            if (x > half + 0.025f) return Color.clear;
+            if (x > half) return new Color(0.55f, 0.6f, 0.68f);
+            if (v > 0.78f) return new Color(1f, 1f, 0.98f);
+            if (v > 0.38f && v < 0.52f) return new Color(0.2f, 0.55f, 0.9f);
+            return new Color(0.96f, 0.95f, 0.92f);
+        });
+
+        public static Texture2D Heart => Make("heart", 128, 128, (u, v) =>
+        {
+            float x = (u - 0.5f) * 2.4f, y = (v - 0.45f) * 2.4f;
+            float a = x * x + y * y - 1f;
+            bool inside = a * a * a - x * x * y * y * y < 0f;
+            return inside ? Color.white : Color.clear;
+        });
+
+        public static Texture2D Play => Make("play", 128, 128, (u, v) =>
+        {
+            float d = Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f));
+            if (d > 0.48f) return Color.clear;
+            bool tri = u > 0.38f && u < 0.72f && Mathf.Abs(v - 0.5f) < (0.72f - u) * 0.62f;
+            return tri ? Color.white : new Color(0.12f, 0.12f, 0.14f, 0.9f);
+        });
+
+        public static Texture2D Vignette => Make("vignette", 128, 128, (u, v) =>
+        {
+            float d = Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f)) / 0.7071f;
+            return new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, d)));
+        });
+
+        public static Texture2D Speed => Make("speed", 128, 128, (u, v) =>
+        {
+            // Two upward chevrons.
+            for (int k = 0; k < 2; k++)
+            {
+                float y0 = 0.3f + k * 0.28f;
+                float d = Mathf.Abs((v - y0) - (0.32f - Mathf.Abs(u - 0.5f) * 0.9f));
+                if (d < 0.07f && Mathf.Abs(u - 0.5f) < 0.36f) return Color.white;
+            }
+            return Color.clear;
+        });
+
         public static Texture2D Arrow => Make("arrow", 128, 128, (u, v) =>
         {
             float x = Mathf.Abs(u - 0.5f);

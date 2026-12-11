@@ -27,7 +27,10 @@ namespace DragonKebab.EditorTools
             ConfigurePlayer();
             ApplyIcon();
             EnsureScene();
-            AssetDatabase.ImportAsset("Assets/_Game/Resources/Kenney", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            foreach (var folder in new[] { "Kenney", "Weapons", "Cars", "Animated" })
+                if (AssetDatabase.IsValidFolder("Assets/_Game/Resources/" + folder))
+                    AssetDatabase.ImportAsset("Assets/_Game/Resources/" + folder, ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            AnimatedImporter.BuildControllers();
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Ejderha Kebapçısı projesi hazır.");
         }

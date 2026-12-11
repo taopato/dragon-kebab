@@ -21,6 +21,23 @@ namespace DragonKebab
         public const int MaxQueue = 6;
         public const float ServeInterval = 0.16f;
 
+        public const int PlayerHp = 100;
+        public const int HpPerLevel = 40;
+        public const float RegenVillage = 30f;
+        public const float RegenField = 4f;
+        public const float RespawnSeconds = 2.6f;
+        public const float CritChance = 0.15f;
+
+        // Weapon tiers: a dragon of tier N needs weapon tier >= N.
+        public static readonly string[] WeaponModel = { "Axe_Small", "Sword", "Axe_Double", "Sword_Golden" };
+        public static readonly int[] WeaponDamage = { 1, 3, 7, 16 };
+
+        public const int AyranPrice = 3;
+        public const float AyranTime = 2.4f;
+        public const int AyranCap = 12;
+        public const float CarInterval = 11f;
+        public const int MaxCars = 3;
+
         public const int PlayerDamage = 1;
         public const float PlayerAttackInterval = 0.38f;
         public const float PlayerAttackRange = 2.1f;
@@ -41,6 +58,7 @@ namespace DragonKebab
         public const int ForestLizards = 6;
         public const int ForestWhelps = 2;
 
+        public static bool BossWave(int wave) => wave > 0 && (wave + 1) % 5 == 0;
         public static int WavePoints(int wave) => 3 + Mathf.RoundToInt(wave * 1.5f);
         public static int UpgradeCost(int baseCost, int level) => Mathf.RoundToInt(baseCost * Mathf.Pow(1.25f, level));
         public static int PayStep(int price) => Mathf.Max(1, Mathf.CeilToInt(price * 0.04f));

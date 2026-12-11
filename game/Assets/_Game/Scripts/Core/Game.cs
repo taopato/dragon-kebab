@@ -18,13 +18,20 @@ namespace DragonKebab
         public Counter Counter;
         public readonly List<Grill> Grills = new List<Grill>();
         public UnlockManager Unlocks;
+        public Upgrades Upgrades;
         public WaveManager Waves;
         public ForestSpawner Forest;
         public Gate Gate;
         public Barracks Barracks;
+        public AyranBarrel Ayran;
+        public DriveThru Drive;
         public Hud Hud;
         public Camera Cam;
         public Tutorial Tutorial;
+
+        public int KebabPrice = Balance.KebabPrice;
+        public float BoostLeft;
+        public int IncomeMultiplier => BoostLeft > 0f ? 2 : 1;
 
         private float saveTimer;
 
@@ -44,9 +51,12 @@ namespace DragonKebab
             Time.timeScale = Dev.TimeScale;
             Save = Dev.Fresh ? new SaveData() : SaveData.Load();
             if (Dev.Money > 0) Save.money = Dev.Money;
+            Loc.Init(Dev.Lang ?? Save.lang);
             Economy = new Economy(Save.money);
+            BoostLeft = Save.boostLeft;
             Sfx.Init(gameObject);
             Sfx.Muted = Dev.Mute;
+            AdService.Create(false);
 
             SetupCameraAndLight();
             var root = new GameObject("World").transform;
@@ -62,14 +72,24 @@ namespace DragonKebab
             Gate = Gate.Create(root, World.GatePos);
             Barracks = Barracks.Create(root, World.BarracksPos);
             Barracks.gameObject.SetActive(false);
+            var tent = UpgradeTent.Create(root, World.TentPos);
+            tent.gameObject.SetActive(false);
+            Ayran = AyranBarrel.Create(root, World.AyranPos);
+            Ayran.gameObject.SetActive(false);
+            Drive = DriveThru.Create(root);
+            Drive.gameObject.SetActive(false);
 
             Player = Player.Create(World.PlayerStart);
             Forest = new GameObject("Forest").AddComponent<ForestSpawner>();
             Waves = new GameObject("Waves").AddComponent<WaveManager>();
             Hud = Hud.Create();
             Unlocks = new GameObject("Unlocks").AddComponent<UnlockManager>();
-            DefineUnlocks(root);
+            Upgrades = new Upgrades();
+            Upgrades.Define();
+            DefineUnlocks(root, tent);
             Unlocks.RestoreAll();
+            Upgrades.RestoreAll();
+            MakeIcons();
             Tutorial = Tutorial.Create();
             Economy.Changed += m => Save.money = m;
             if (Dev.Autoplay) gameObject.AddComponent<AutoPilot>();
@@ -77,43 +97,72 @@ namespace DragonKebab
             gameObject.AddComponent<DevRunner>();
         }
 
-        private void DefineUnlocks(Transform root)
+        private void DefineUnlocks(Transform root, UpgradeTent tent)
         {
             var u = Unlocks;
-            u.Add("grill2", "2. Izgara", 30, World.GrillPos[1], a => Show(Grills[1].gameObject, a));
-            u.Add("tower1", "Okçu Kulesi", 60, World.TowerPos[0] + new Vector3(0, 0, -1.6f), a =>
+            u.Add("grill2", "u.grill2", 30, World.GrillPos[1], a => Show(Grills[1].gameObject, a));
+            u.Add("smith", "u.smith", 40, World.TentPos + new Vector3(0, 0, -1.9f), a => Show(tent.gameObject, a));
+            u.Add("tower1", "u.tower1", 60, World.TowerPos[0] + new Vector3(0, 0, -1.6f), a =>
             {
                 Show(Tower.Create(root, World.TowerPos[0]).gameObject, a);
                 Waves.Enable(a);
                 Forest.Whelps = Balance.ForestWhelps;
             });
-            u.Add("bag1", "Büyük Sırt Sepeti", 50, new Vector3(-8.6f, 0, -2.6f), a => Player.Capacity = 10);
-            u.Add("cashier", "Kasiyer", 80, World.CounterPos + new Vector3(2.4f, 0, 1.8f), a =>
+            u.Add("cashier", "u.cashier", 80, World.CounterPos + new Vector3(2.4f, 0, 1.8f), a =>
             {
                 Counter.CashierHired = true;
                 var g = new GameObject("Cashier");
-                g.transform.position = World.CounterPos + new Vector3(0.6f, 0, 1.15f);
+                g.transform.position = World.CounterPos + new Vector3(0.3f, 0, 1.05f);
                 g.transform.rotation = Quaternion.Euler(0, 180f, 0);
-                Rig.Human(g.transform, Art.Hex("#FFFFFF"), Art.Hex("#263238"), Art.Hex("#E0AC69"), Hat.Fez, true, 0.95f);
+                Rig.Character(g.transform, "character-female-d", 1.5f, Hat.Fez);
                 if (a) Tween.ScaleIn(g.transform, Vector3.one);
             });
-            u.Add("wall", "Sur ve Kapı", 120, new Vector3(0, 0, World.WallZ - 2.2f), a =>
+            u.Add("wall", "u.wall", 120, new Vector3(0, 0, World.WallZ - 2.2f), a =>
             {
                 Show(World.BuildWall(root), a);
                 Gate.Build(a);
             });
-            u.Add("cook", "Aşçı", 150, new Vector3(1.0f, 0, -6.4f), a => Cook.Create(new Vector3(1.0f, 0, -5.2f)));
-            u.Add("barracks", "Kışla", 250, World.BarracksPos + new Vector3(0, 0, -2.6f), a =>
+            u.Add("cook", "u.cook", 150, new Vector3(1.0f, 0, -6.4f), a => Cook.Create(new Vector3(1.0f, 0, -5.2f), "character-male-e"));
+            u.Add("ayran", "u.ayran", 160, World.AyranPos + new Vector3(0, 0, -1.6f), a =>
+            {
+                Show(Ayran.gameObject, a);
+                Counter.EnableAyran();
+            });
+            u.Add("barracks", "u.barracks", 250, World.BarracksPos + new Vector3(0, 0, -2.6f), a =>
             {
                 Show(Barracks.gameObject, a);
                 Barracks.Recruit(a);
             });
-            u.Add("tower2", "2. Okçu Kulesi", 200, World.TowerPos[1] + new Vector3(0, 0, -1.6f), a => Show(Tower.Create(root, World.TowerPos[1]).gameObject, a));
-            u.Add("grill3", "3. Izgara", 300, World.GrillPos[2], a => Show(Grills[2].gameObject, a));
-            u.Add("soldier2", "Savaşçı +1", 220, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
-            u.Add("bag2", "Dev Sırt Sepeti", 280, new Vector3(-8.6f, 0, -2.6f), a => Player.Capacity = 14);
-            u.Add("grillspeed", "Hızlı Kömür", 350, new Vector3(4.4f, 0, 1.2f), a => { foreach (var g in Grills) g.Speed = 1.5f; });
-            u.Add("soldier3", "Savaşçı +1", 400, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
+            u.Add("tower2", "u.tower2", 200, World.TowerPos[1] + new Vector3(0, 0, -1.6f), a => Show(Tower.Create(root, World.TowerPos[1]).gameObject, a));
+            u.Add("grill3", "u.grill3", 300, World.GrillPos[2], a => Show(Grills[2].gameObject, a));
+            u.Add("drive", "u.drive", 400, DriveThru.WindowPos + new Vector3(0, 0, 2.3f), a => Show(Drive.gameObject, a));
+            u.Add("soldier2", "u.soldier", 220, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
+            u.Add("deep", "u.deep", 500, new Vector3(0, 0, 27.2f), a =>
+            {
+                World.OpenDeepForest(a);
+                Forest.Brutes = 3;
+            });
+            u.Add("cook2", "u.cook2", 450, new Vector3(3.2f, 0, -6.4f), a => Cook.Create(new Vector3(3.2f, 0, -5.2f), "character-female-a"));
+            u.Add("soldier3", "u.soldier", 400, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
+        }
+
+        // 3D-rendered icons for the upgrade rows.
+        private void MakeIcons()
+        {
+            void Set(string id, Texture2D tex, Color tint)
+            {
+                var d = Upgrades.Get(id);
+                if (d != null) { d.Icon = tex; d.IconTint = tint; }
+            }
+            Set("weapon", IconMaker.Render("Weapons/Sword", 30f, 15f), Color.white);
+            Set("bag", IconMaker.Render("Kenney/Town/cart", 35f, 25f), Color.white);
+            Set("speed", Sprites.Speed, Art.Hex("#FFD54F"));
+            Set("health", Sprites.Heart, Art.Hex("#EF5350"));
+            Set("grill", IconMaker.Render("Kenney/Food/skewer", 35f, 35f), Color.white);
+            Set("taste", Sprites.KebabIcon, Color.white);
+            Set("tower", IconMaker.Render("Kenney/Castle/towerSquareRoof", 35f, 20f), Color.white);
+            Set("ayran", Sprites.AyranIcon, Color.white);
+            foreach (var d in Upgrades.Defs) if (d.Icon == null) d.Icon = Sprites.Circle;
         }
 
         private static void Show(GameObject g, bool animate)
@@ -131,6 +180,7 @@ namespace DragonKebab
             Cam.backgroundColor = Art.Hex("#9ED7F0");
             Cam.nearClipPlane = 0.3f;
             Cam.farClipPlane = 120f;
+            Cam.cullingMask &= ~(1 << 31);
             camGo.AddComponent<AudioListener>();
             var data = camGo.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = true;
@@ -166,16 +216,38 @@ namespace DragonKebab
             return best;
         }
 
+        public void StartBoost() => BoostLeft = 180f;
+
+        public void SwitchLanguage()
+        {
+            Save.lang = Loc.English ? "tr" : "en";
+            SaveNow();
+            Reload();
+        }
+
         public void SaveNow()
         {
             if (Dev.Fresh) return;
             Save.money = Economy.Money;
+            Save.boostLeft = BoostLeft;
             try { Save.Write(); } catch (System.Exception e) { Debug.LogWarning("[Save] " + e.Message); }
         }
 
         public void ResetProgress()
         {
-            if (!Dev.Fresh) new SaveData().Write();
+            string lang = Save.lang;
+            if (!Dev.Fresh) new SaveData { lang = lang }.Write();
+            Reload();
+        }
+
+        private void Reload()
+        {
+            Time.timeScale = Dev.TimeScale;
+            Dragon.All.Clear();
+            LooseItem.All.Clear();
+            Zone.All.Clear();
+            Grill.Targets.Clear();
+            Soldier.All.Clear();
             SceneManager.sceneLoaded += Reboot;
             SceneManager.LoadScene(0);
         }
@@ -188,6 +260,7 @@ namespace DragonKebab
 
         private void Update()
         {
+            if (BoostLeft > 0f) BoostLeft = Mathf.Max(0f, BoostLeft - Time.unscaledDeltaTime);
             saveTimer += Time.unscaledDeltaTime;
             if (saveTimer > 5f) { saveTimer = 0f; SaveNow(); }
         }

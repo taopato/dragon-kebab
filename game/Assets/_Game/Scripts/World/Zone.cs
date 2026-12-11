@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum ZoneKind { GrillIn, GrillOut, Register, Money, Unlock }
+    public enum ZoneKind { GrillIn, GrillOut, Register, Money, Unlock, Upgrade }
 
     // A circle on the ground; carriers standing inside exchange items with its stack.
     public sealed class Zone : MonoBehaviour
@@ -16,6 +16,9 @@ namespace DragonKebab
         public float Radius = 0.95f;
         public UnlockPad Pad;
         public Grill Grill;
+        public Counter Counter;
+        public ItemStack Stack2;    // registers take a second product (ayran) into a second display
+        public ItemType Item2;
         public bool Usable = true;
 
         private Transform ring;

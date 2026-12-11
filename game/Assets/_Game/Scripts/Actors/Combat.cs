@@ -9,6 +9,8 @@ namespace DragonKebab
         public float Interval = 0.4f, Range = 2f;
         public Rig Rig;
         public bool WaveOnly;
+        public bool IsPlayer;
+        public int Tier = -1;   // weapon tier; -1 = never blocked (soldiers)
         public Dragon Current { get; private set; }
         private float cooldown;
 
@@ -18,9 +20,16 @@ namespace DragonKebab
             Current = Nearest(transform.position, Range, WaveOnly);
             if (Current == null || cooldown > 0f) return;
             cooldown = Interval;
-            Rig?.Swing();
+            Rig?.Swing(IsPlayer ? 2.0f : 1.5f);
             Dragon target = Current;
-            Tween.Delay(0.08f, () => { if (target != null && !target.Dead) target.Hit(Damage, transform.position); });
+            bool crit = IsPlayer && Random.value < Balance.CritChance;
+            int dmg = crit ? Damage * 2 : Damage;
+            Tween.Delay(0.1f, () =>
+            {
+                if (target == null || target.Dead) return;
+                target.Hit(dmg, transform.position, IsPlayer ? Tier : -1, crit);
+                if (IsPlayer) Sfx.Play(Sfx.Whoosh, 0.25f, 1.4f + Random.value * 0.3f);
+            });
         }
 
         public static Dragon Nearest(Vector3 p, float range, bool waveOnly = false, bool forestOnly = false)
@@ -42,6 +51,7 @@ namespace DragonKebab
     // Archer tower that shoots arrows at any dragon in range.
     public sealed class Tower : MonoBehaviour
     {
+        public static int Damage = Balance.TowerDamage;
         private float cooldown;
         private Transform archer;
         private Vector3 muzzle;
@@ -72,7 +82,7 @@ namespace DragonKebab
             if (look.sqrMagnitude > 0.01f) archer.rotation = Quaternion.Slerp(archer.rotation, Quaternion.LookRotation(-look), Time.deltaTime * 10f);
             if (cooldown > 0f) return;
             cooldown = Balance.TowerInterval;
-            Arrow.Fire(transform.TransformPoint(muzzle), target, Balance.TowerDamage);
+            Arrow.Fire(transform.TransformPoint(muzzle), target, Damage);
             Tween.Pop(archer, 0.15f, 0.15f, archer.localScale);
         }
     }
@@ -119,6 +129,7 @@ namespace DragonKebab
     {
         public bool Built;
         public int Hp;
+        private static readonly Vector3 GateScale = new Vector3(1f, 0.7f, 1f);
         public bool Alive => Built && Hp > 0;
         private GameObject visual;
         private Transform hpFill;
@@ -128,8 +139,9 @@ namespace DragonKebab
         {
             var g = Art.Empty("Gate", parent, pos).AddComponent<Gate>();
             g.visual = Art.Model("Kenney/Castle/gate", g.transform, Vector3.zero, 3.2f, 90f, true);
+            g.visual.transform.localScale = GateScale;
             g.visual.SetActive(false);
-            g.hpBar = Art.Empty("Hp", g.transform, new Vector3(0, 3.6f, 0));
+            g.hpBar = Art.Empty("Hp", g.transform, new Vector3(0, 2.8f, 0));
             Art.Prim(PrimitiveType.Quad, g.hpBar.transform, Vector3.zero, new Vector3(2f, 0.2f, 1f), Color.black, default, false)
                 .GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#2B1B17"));
             g.hpFill = Art.Prim(PrimitiveType.Quad, g.hpBar.transform, new Vector3(0, 0, -0.01f), new Vector3(1.9f, 0.13f, 1f), Color.green, default, false).transform;
@@ -143,7 +155,7 @@ namespace DragonKebab
             Built = true;
             Hp = Balance.GateHealth;
             visual.SetActive(true);
-            if (animate) Tween.ScaleIn(visual.transform, Vector3.one);
+            if (animate) Tween.ScaleIn(visual.transform, GateScale);
             UpdateBar();
         }
 
@@ -152,7 +164,7 @@ namespace DragonKebab
             if (!Built) return;
             bool wasDown = Hp <= 0;
             Hp = Balance.GateHealth;
-            if (wasDown) { visual.SetActive(true); Tween.ScaleIn(visual.transform, Vector3.one); }
+            if (wasDown) { visual.SetActive(true); Tween.ScaleIn(visual.transform, GateScale); }
             UpdateBar();
         }
 
@@ -160,7 +172,7 @@ namespace DragonKebab
         {
             if (!Alive) return;
             Hp = Mathf.Max(0, Hp - amount);
-            Tween.Pop(visual.transform, 0.08f, 0.15f, Vector3.one);
+            Tween.Pop(visual.transform, 0.08f, 0.15f, GateScale);
             Sfx.Play(Sfx.Hit, 0.5f, 0.6f);
             Art.Burst(transform.position + Vector3.up * 1.5f, Art.Hex("#A1887F"), 6, 0.3f, 3f, 0.5f, 1f);
             UpdateBar();
@@ -168,7 +180,7 @@ namespace DragonKebab
             {
                 Art.Burst(transform.position + Vector3.up, Art.Hex("#8D6E63"), 30, 0.5f, 5f, 0.9f, 1.5f);
                 visual.SetActive(false);
-                Game.I.Hud.Toast("Kapı kırıldı!");
+                Game.I.Hud.Toast(Loc.T("gate.broken"));
             }
         }
 

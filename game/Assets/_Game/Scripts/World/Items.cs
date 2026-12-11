@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum ItemType { Meat, Kebab, Money }
+    public enum ItemType { Meat, Kebab, Money, Ayran }
 
     public sealed class Item : MonoBehaviour
     {
         public ItemType Type;
         public int Value;
 
-        public static float Height(ItemType t) => t == ItemType.Meat ? 0.2f : t == ItemType.Kebab ? 0.15f : 0.11f;
+        public static float Height(ItemType t) => t == ItemType.Meat ? 0.2f : t == ItemType.Kebab ? 0.15f : t == ItemType.Ayran ? 0.34f : 0.11f;
     }
 
     // Pools the stackable item visuals.
@@ -60,6 +60,16 @@ namespace DragonKebab
                     plate.name = "Plate";
                     var sk = Art.Model("Kenney/Food/skewer", root.transform, new Vector3(0, 0.05f, 0), 0.62f, 35f, true);
                     sk.transform.localScale = new Vector3(1.25f, 1.6f, 1.25f);
+                    break;
+                case ItemType.Ayran:
+                    var cup = Art.Model("Kenney/Food/cup", root.transform, Vector3.zero, 0.34f);
+                    foreach (var r in cup.GetComponentsInChildren<MeshRenderer>())
+                    {
+                        var mats = r.sharedMaterials;
+                        for (int i = 0; i < mats.Length; i++) mats[i] = Art.Lit(i == 0 ? Art.Hex("#F7F4EC") : Art.Hex("#4FA3E0"));
+                        r.sharedMaterials = mats;
+                    }
+                    Art.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.335f, 0), new Vector3(0.24f, 0.01f, 0.24f), Art.Hex("#FFFFFF"));
                     break;
                 case ItemType.Money:
                     Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0, 0.05f, 0), new Vector3(0.52f, 0.1f, 0.3f), Art.Hex("#58B947"));

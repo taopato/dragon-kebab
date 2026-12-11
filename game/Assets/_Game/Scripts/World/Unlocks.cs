@@ -83,8 +83,8 @@ namespace DragonKebab
         public int VisibleAtOnce = 2;
         public event Action<UnlockDef> Unlocked;
 
-        public void Add(string id, string title, int price, Vector3 pad, Action<bool> apply)
-            => Defs.Add(new UnlockDef { Id = id, Title = title, Price = price, PadPos = pad, Apply = apply });
+        public void Add(string id, string titleKey, int price, Vector3 pad, Action<bool> apply)
+            => Defs.Add(new UnlockDef { Id = id, Title = Loc.T(titleKey), Price = price, PadPos = pad, Apply = apply });
 
         public bool IsUnlocked(string id) => Game.I.Save.IsUnlocked(id);
 
@@ -107,7 +107,7 @@ namespace DragonKebab
             Art.Burst(def.PadPos + Vector3.up * 0.5f, Art.Hex("#FFD54F"), 30, 0.35f, 6f, 1.2f, 1.5f);
             Art.Burst(def.PadPos + Vector3.up * 0.5f, Art.Hex("#4FC3F7"), 20, 0.3f, 5f, 1.2f, 1.5f);
             Sfx.Play(Sfx.Unlock, 0.6f);
-            Game.I.Hud.Toast(def.Title + " açıldı!");
+            Game.I.Hud.Toast(Loc.F("unlocked", def.Title));
             Unlocked?.Invoke(def);
             Game.I.SaveNow();
             RefreshPads();

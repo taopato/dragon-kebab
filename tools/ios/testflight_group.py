@@ -1,5 +1,5 @@
 """Waits until Apple processes the uploaded build, then makes sure the internal group
-"Ejderha Ic Test" exists, has the same testers as Repair Town's internal group and receives all builds."""
+"Ejderha Ic Test" exists, contains the App Store Connect team users and receives all builds."""
 
 import os
 import time
@@ -48,17 +48,18 @@ def main():
             "name": GROUP, "isInternalGroup": True, "hasAccessToAllBuilds": True},
             "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
         print("internal group created")
-    existing = {t["id"] for t in api("GET", f"/betaGroups/{group['id']}/betaTesters?limit=200")["data"]}
-    try:
-        source = internal_group(app_id("com.taopato.repairtown"))
-        testers = api("GET", f"/betaGroups/{source['id']}/betaTesters?limit=200")["data"] if source else []
-        missing = [t for t in testers if t["id"] not in existing]
-        if missing:
-            api("POST", f"/betaGroups/{group['id']}/relationships/betaTesters",
-                {"data": [{"type": "betaTesters", "id": t["id"]} for t in missing]})
-            print("testers added:", len(missing))
-    except RuntimeError as e:
-        print("::warning::could not copy testers:", str(e)[:200])
+    existing = api("GET", f"/betaGroups/{group['id']}/betaTesters?limit=200")["data"]
+    if not existing:
+        # Internal groups only take App Store Connect users: add every team user as a tester.
+        for user in api("GET", "/users?limit=50")["data"]:
+            a = user["attributes"]
+            try:
+                api("POST", "/betaTesters", {"data": {"type": "betaTesters",
+                    "attributes": {"email": a["username"], "firstName": a.get("firstName", ""), "lastName": a.get("lastName", "")},
+                    "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": group["id"]}]}}}})
+                print("team user added to the internal group")
+            except RuntimeError as e:
+                print("::warning::could not add a team user:", str(e)[:200])
     if not group["attributes"].get("hasAccessToAllBuilds"):
         api("POST", f"/builds/{build['id']}/relationships/betaGroups", {"data": [{"type": "betaGroups", "id": group["id"]}]})
     print("TESTFLIGHT READY:", BUILD, GROUP)

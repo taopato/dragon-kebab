@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    // The kebab master: joystick movement, auto attack, carries a stack on his back.
+    // The kebab master: joystick movement, auto attack with the current weapon, carries a stack on the back,
+    // has health (faints at zero and wakes up in the village).
     public sealed class Player : MonoBehaviour
     {
         public ItemStack Back;
@@ -11,10 +12,17 @@ namespace DragonKebab
         public Interactor Interactor;
         public Vector2? AutoInput;   // set by the dev autopilot
 
+        public float Hp;
+        public int MaxHp = Balance.PlayerHp;
+        public int WeaponTier { get; private set; }
+        public float SpeedMul = 1f;
+        public bool Fainted { get; private set; }
+
         private CharacterController controller;
-        private Transform backPivot;
+        private Transform backPivot, weapon, hpBar, hpFill;
+        private Material hpMat;
         private Vector3 velocity;
-        private float stunUntil;
+        private float stunUntil, hurtAt = -10f, flashUntil;
         private Vector3 bump;
 
         public int Capacity
@@ -33,46 +41,122 @@ namespace DragonKebab
             p.controller.radius = 0.38f;
             p.controller.center = new Vector3(0, 0.8f, 0);
             p.controller.stepOffset = 0.2f;
-            p.Rig = Rig.Human(g.transform, Color.white, Art.Hex("#37474F"), Art.Hex("#F1C27D"), Hat.Chef, true, 1.05f);
-            Art.Prim(PrimitiveType.Cube, p.Rig.Body, new Vector3(0, 0.33f, 0.24f), new Vector3(0.5f, 0.55f, 0.05f), Art.Hex("#E53935"));
-            // Big kebab cleaver in the right hand.
-            var cleaver = Art.Empty("Cleaver", p.Rig.Hand).transform;
-            cleaver.localRotation = Quaternion.Euler(90, 0, 0);
-            Art.Prim(PrimitiveType.Cube, cleaver, new Vector3(0, 0, 0.12f), new Vector3(0.06f, 0.06f, 0.26f), Art.Hex("#5D4037"));
-            Art.Prim(PrimitiveType.Cube, cleaver, new Vector3(0, 0.08f, 0.42f), new Vector3(0.03f, 0.3f, 0.38f), Art.Hex("#CFD8DC"));
-            p.backPivot = Art.Empty("BackPivot", g.transform, new Vector3(0, 0.95f, -0.48f)).transform;
+            p.Rig = Rig.Character(g.transform, "character-male-b", 1.7f, Hat.Chef);
+            p.backPivot = Art.Empty("BackPivot", g.transform, new Vector3(0, 0.95f, -0.42f)).transform;
             p.Back = Art.Empty("Back", p.backPivot).AddComponent<ItemStack>();
             p.Back.Capacity = Balance.StartCapacity;
             p.Fighter = g.AddComponent<Fighter>();
-            p.Fighter.Damage = Balance.PlayerDamage;
             p.Fighter.Interval = Balance.PlayerAttackInterval;
             p.Fighter.Range = Balance.PlayerAttackRange;
             p.Fighter.Rig = p.Rig;
+            p.Fighter.IsPlayer = true;
             p.Interactor = g.AddComponent<Interactor>();
             p.Interactor.Back = p.Back;
             p.Interactor.IsPlayer = true;
+            p.Hp = p.MaxHp;
+            p.SetWeapon(0, false);
+            p.BuildHpBar();
             return p;
         }
 
-        // A whelp bite: tiny knockback and a short stun; the player never dies.
+        public void SetWeapon(int tier, bool animate)
+        {
+            WeaponTier = Mathf.Clamp(tier, 0, Balance.WeaponModel.Length - 1);
+            Fighter.Damage = Balance.WeaponDamage[WeaponTier];
+            Fighter.Tier = WeaponTier;
+            if (weapon != null) Destroy(weapon.gameObject);
+            weapon = Art.Empty("Weapon", Rig.Hand).transform;
+            weapon.localPosition = Vector3.zero;
+            weapon.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var m = Art.Model("Weapons/" + Balance.WeaponModel[WeaponTier], weapon, Vector3.zero, WeaponTier == 0 ? 0.55f : 0.85f);
+            m.transform.localPosition = new Vector3(0, -0.12f, 0);
+            Art.SetLayerShadows(m, false);
+            if (animate)
+            {
+                Tween.ScaleIn(weapon, Vector3.one, 0.4f);
+                Art.Burst(transform.position + Vector3.up * 1.2f, Art.Hex("#FFD54F"), 24, 0.25f, 5f, 0.8f, 1f);
+            }
+        }
+
+        private void BuildHpBar()
+        {
+            hpBar = Art.Empty("Hp", transform, new Vector3(0, 2.35f, 0)).transform;
+            Art.Prim(PrimitiveType.Quad, hpBar, Vector3.zero, new Vector3(1.06f, 0.17f, 1f), Color.black, default, false)
+                .GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#2B1B17"));
+            hpFill = Art.Prim(PrimitiveType.Quad, hpBar, new Vector3(0, 0, -0.01f), new Vector3(1f, 0.11f, 1f), Color.green, default, false).transform;
+            hpMat = Art.Transparent(Texture2D.whiteTexture, Art.Hex("#66BB6A"));
+            hpFill.GetComponent<MeshRenderer>().sharedMaterial = hpMat;
+            hpBar.gameObject.SetActive(false);
+        }
+
+        public void Hurt(int damage, Vector3 from)
+        {
+            if (Fainted || damage <= 0) return;
+            Hp = Mathf.Max(0f, Hp - damage);
+            hurtAt = Time.time;
+            Vector3 d = transform.position - from;
+            d.y = 0f;
+            bump = d.normalized * 7f;
+            stunUntil = Time.time + 0.25f;
+            flashUntil = Time.time + 0.1f;
+            Rig.Puppet.Flash(true, Art.Hex("#FF5252"));
+            Game.I.Hud.Float(transform.position + Vector3.up * 2.1f, "-" + damage, Art.Hex("#FF5252"), 1.0f);
+            Game.I.Hud.DamageFlash();
+            Juice.Shake(0.22f, 0.18f);
+            Sfx.Play(Sfx.Hit, 0.55f, 0.7f);
+            Haptics.Light();
+            if (Hp <= 0f) Faint();
+        }
+
+        private void Faint()
+        {
+            Fainted = true;
+            Rig.Puppet.Flash(false, Color.white);
+            Rig.Die();
+            int meat = 0;
+            while (Back.CountOf(ItemType.Meat) > 0) { ItemFactory.Release(Back.TakeTop(ItemType.Meat)); meat++; }
+            if (meat > 0) LooseItem.Drop(ItemType.Meat, transform.position, meat);
+            Game.I.Hud.Toast(Loc.T("fainted"));
+            Sfx.Play(Sfx.Roar, 0.4f, 1.4f);
+            Tween.Delay(Balance.RespawnSeconds, WakeUp);
+        }
+
+        private void WakeUp()
+        {
+            if (!Fainted) return;
+            controller.enabled = false;
+            transform.position = World.PlayerStart;
+            controller.enabled = true;
+            Hp = MaxHp;
+            Fainted = false;
+            Rig.Revive();
+            Tween.Pop(Rig.transform, 0.3f, 0.3f, Vector3.one);
+            Art.Burst(transform.position + Vector3.up, Art.Hex("#A5D6A7"), 20, 0.3f, 3f, 0.8f, -0.4f);
+        }
+
+        // A light shove from a wave dragon brushing past (no damage).
         public void Bump(Vector3 from)
         {
             Vector3 d = transform.position - from;
             d.y = 0f;
             bump = d.normalized * 6f;
-            stunUntil = Time.time + 0.35f;
-            Tween.Pop(Rig.transform, 0.25f, 0.2f, Rig.transform.localScale);
-            Sfx.Play(Sfx.Hit, 0.4f, 0.8f);
+            stunUntil = Time.time + 0.2f;
         }
 
         private void Update()
         {
             float dt = Time.deltaTime;
+            if (flashUntil > 0f && Time.time > flashUntil) { flashUntil = 0f; Rig.Puppet.Flash(false, Color.white); }
+            Fighter.enabled = !Fainted;
+            UpdateHealth(dt);
+            if (Fainted) { Rig.Speed01 = 0f; return; }
+
             Vector2 input = AutoInput ?? Joystick.Value;
             if (Time.time < stunUntil) input = Vector2.zero;
             Vector3 dir = new Vector3(input.x, 0f, input.y);
             if (dir.sqrMagnitude > 1f) dir.Normalize();
-            Vector3 target = dir * Balance.PlayerSpeed;
+            float maxSpeed = Balance.PlayerSpeed * SpeedMul;
+            Vector3 target = dir * maxSpeed;
             velocity = Vector3.MoveTowards(velocity, target, dt * 40f);
             bump = Vector3.MoveTowards(bump, Vector3.zero, dt * 25f);
             controller.Move((velocity + bump) * dt);
@@ -91,12 +175,26 @@ namespace DragonKebab
                 if (to.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), dt * 14f);
             }
 
-            float speed01 = Mathf.Clamp01(velocity.magnitude / Balance.PlayerSpeed);
+            float speed01 = Mathf.Clamp01(velocity.magnitude / maxSpeed);
             Rig.Speed01 = speed01;
-            Rig.Carrying = false;
+            Rig.Carrying = Back.Count > 0;
             // The back stack leans against the walking direction.
-            Vector3 local = transform.InverseTransformDirection(velocity) / Balance.PlayerSpeed;
+            Vector3 local = transform.InverseTransformDirection(velocity) / maxSpeed;
             backPivot.localRotation = Quaternion.Slerp(backPivot.localRotation, Quaternion.Euler(-local.z * 9f, 0, local.x * 9f), dt * 8f);
+        }
+
+        private void UpdateHealth(float dt)
+        {
+            if (!Fainted && Hp < MaxHp && Time.time - hurtAt > 2.5f)
+                Hp = Mathf.Min(MaxHp, Hp + (transform.position.z < World.WallZ ? Balance.RegenVillage : Balance.RegenField) * dt);
+            bool show = Hp < MaxHp - 0.5f && !Fainted;
+            if (hpBar.gameObject.activeSelf != show) hpBar.gameObject.SetActive(show);
+            if (!show) return;
+            float k = Hp / MaxHp;
+            hpFill.localScale = new Vector3(k, 0.11f, 1f);
+            hpFill.localPosition = new Vector3(-0.5f * (1f - k), 0, -0.01f);
+            hpMat.SetColor("_BaseColor", Color.Lerp(Art.Hex("#EF5350"), Art.Hex("#66BB6A"), Mathf.InverseLerp(0.25f, 0.7f, k)));
+            hpBar.rotation = Game.I.Cam.transform.rotation;
         }
     }
 }

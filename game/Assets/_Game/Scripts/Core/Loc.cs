@@ -1,0 +1,137 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DragonKebab
+{
+    // Turkish / English strings. The language follows the phone unless the player picks one in the menu.
+    public static class Loc
+    {
+        public static bool English;
+
+        public static void Init(string saved)
+        {
+            if (saved == "tr") English = false;
+            else if (saved == "en") English = true;
+            else English = Application.systemLanguage != SystemLanguage.Turkish;
+        }
+
+        public static string T(string key)
+        {
+            if (!Table.TryGetValue(key, out var pair)) return key;
+            return English ? pair.en : pair.tr;
+        }
+
+        public static string F(string key, params object[] args) => string.Format(T(key), args);
+
+        // Keys whose Turkish and English texts are empty or disagree on {n} placeholders.
+        public static List<string> Problems()
+        {
+            var bad = new List<string>();
+            foreach (var kv in Table)
+            {
+                if (string.IsNullOrEmpty(kv.Value.tr) || string.IsNullOrEmpty(kv.Value.en)) { bad.Add(kv.Key); continue; }
+                for (int i = 0; i < 4; i++)
+                    if (kv.Value.tr.Contains("{" + i + "}") != kv.Value.en.Contains("{" + i + "}")) { bad.Add(kv.Key); break; }
+            }
+            return bad;
+        }
+
+        private static readonly Dictionary<string, (string tr, string en)> Table = new Dictionary<string, (string, string)>
+        {
+            // Unlocks and areas
+            { "u.grill2", ("2. Izgara", "Grill #2") },
+            { "u.grill3", ("3. Izgara", "Grill #3") },
+            { "u.tower1", ("Okçu Kulesi", "Archer Tower") },
+            { "u.tower2", ("2. Okçu Kulesi", "Archer Tower #2") },
+            { "u.cashier", ("Kasiyer", "Cashier") },
+            { "u.wall", ("Sur ve Kapı", "Wall & Gate") },
+            { "u.cook", ("Aşçı", "Cook") },
+            { "u.barracks", ("Kışla", "Barracks") },
+            { "u.soldier", ("Savaşçı +1", "Warrior +1") },
+            { "u.smith", ("Demirci Çadırı", "Upgrade Tent") },
+            { "u.ayran", ("Ayran Fıçısı", "Ayran Barrel") },
+            { "u.drive", ("Arabalı Servis", "Drive-Thru") },
+            { "u.deep", ("Derin Orman", "Deep Forest") },
+            { "u.cook2", ("2. Aşçı", "Cook #2") },
+            { "unlocked", ("{0} açıldı!", "{0} unlocked!") },
+
+            // HUD
+            { "village.safe", ("Köy güvende", "Village is safe") },
+            { "wave.attack", ("Dalga {0}: SALDIRI!", "Wave {0}: ATTACK!") },
+            { "wave.next", ("Dalga {0}  {1}", "Wave {0}  {1}") },
+            { "wave.coming", ("Ejderhalar geliyor!", "Dragons incoming!") },
+            { "wave.boss", ("EJDER KRAL GELİYOR!", "THE DRAGON KING IS COMING!") },
+            { "wave.won", ("Dalga püskürtüldü!", "Wave repelled!") },
+            { "gate.broken", ("Kapı kırıldı!", "The gate is broken!") },
+            { "menu.sound.on", ("Ses: Açık", "Sound: On") },
+            { "menu.sound.off", ("Ses: Kapalı", "Sound: Off") },
+            { "menu.lang", ("Dil: Türkçe", "Language: English") },
+            { "menu.reset", ("İlerlemeyi sıfırla", "Reset progress") },
+            { "menu.reset.sure", ("Emin misin? Tekrar dokun", "Sure? Tap again") },
+            { "menu.privacy", ("Reklam gizlilik seçenekleri", "Ad privacy options") },
+
+            // Tutorial
+            { "tut.hunt", ("Ormana git, ejderhaları avla!", "Go to the forest and hunt dragons!") },
+            { "tut.feed", ("Eti ızgaraya bırak", "Drop the meat on the grill") },
+            { "tut.take", ("Pişen kebapları al", "Pick up the cooked kebabs") },
+            { "tut.sell", ("Kebapları tezgâha götür, müşterilere sat", "Bring kebabs to the stall and sell them") },
+            { "tut.money", ("Parayı topla", "Collect the money") },
+            { "tut.unlock", ("Para biriktir, 2. ızgarayı aç!", "Save up and open the 2nd grill!") },
+
+            // Combat
+            { "crit", ("KRİTİK!", "CRIT!") },
+            { "need.weapon", ("{0} gerekli!", "Needs {0}!") },
+            { "fainted", ("Bayıldın! Köyde dinleniyorsun...", "You fainted! Resting in the village...") },
+            { "combo", ("{0}x KOMBO!", "{0}x COMBO!") },
+            { "boss.down", ("EJDER KRAL YENİLDİ!", "DRAGON KING DEFEATED!") },
+
+            // Weapons
+            { "w0", ("Satır", "Cleaver") },
+            { "w1", ("Kılıç", "Sword") },
+            { "w2", ("Balta", "Battle Axe") },
+            { "w3", ("Altın Kılıç", "Golden Sword") },
+
+            // Dragons
+            { "d.Lizard", ("Kertenkele", "Lizard") },
+            { "d.Whelp", ("Yavru Ejder", "Whelp") },
+            { "d.Brute", ("Toprak Ejderi", "Earth Dragon") },
+            { "d.FireDrake", ("Ateş Ejderi", "Fire Drake") },
+            { "d.Elder", ("Ejder Kral", "Dragon King") },
+
+            // Upgrades
+            { "up.title", ("Demirci & Geliştirmeler", "Smith & Upgrades") },
+            { "up.weapon", ("Silah", "Weapon") },
+            { "up.bag", ("Sırt Sepeti", "Back Basket") },
+            { "up.speed", ("Koşu Hızı", "Run Speed") },
+            { "up.health", ("Can", "Health") },
+            { "up.grill", ("Izgara Hızı", "Grill Speed") },
+            { "up.taste", ("Lezzet (fiyat)", "Taste (price)") },
+            { "up.tower", ("Kule Gücü", "Tower Power") },
+            { "up.ayran", ("Ayran Hızı", "Ayran Speed") },
+            { "up.level", ("Sv {0}/{1}", "Lv {0}/{1}") },
+            { "up.max", ("MAKS", "MAX") },
+            { "up.close", ("Kapat", "Close") },
+            { "up.free", ("Reklam izle: bedava", "Watch ad: free") },
+            { "eff.damage", ("Hasar {0} → {1}", "Damage {0} → {1}") },
+            { "eff.capacity", ("Taşıma {0} → {1}", "Carry {0} → {1}") },
+            { "eff.speed", ("Hız %{0} → %{1}", "Speed {0}% → {1}%") },
+            { "eff.hp", ("Can {0} → {1}", "Health {0} → {1}") },
+            { "eff.price", ("Kebap {0} → {1}", "Kebab {0} → {1}") },
+            { "eff.tower", ("Ok hasarı {0} → {1}", "Arrow dmg {0} → {1}") },
+            { "eff.max", ("En üst seviye", "Fully upgraded") },
+            { "upgraded", ("{0} geliştirildi!", "{0} upgraded!") },
+
+            // Ads
+            { "ad.boost", ("2x Kazanç", "2x Income") },
+            { "ad.watch", ("Reklam izle", "Watch ad") },
+            { "ad.boost.on", ("2x  {0}", "2x  {0}") },
+            { "ad.boost.got", ("3 dakika 2x kazanç!", "2x income for 3 minutes!") },
+            { "ad.notready", ("Reklam hazır değil, biraz sonra dene", "Ad not ready, try again soon") },
+            { "ad.free.got", ("Bedava geliştirme!", "Free upgrade!") },
+            { "ad.revive", ("Hemen kalk (reklam)", "Get up now (ad)") },
+
+            // Drive-thru
+            { "drive.window", ("Servis Penceresi", "Service Window") },
+        };
+    }
+}

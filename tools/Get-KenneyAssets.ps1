@@ -12,7 +12,7 @@ $sets = @(
     @{ Folder = 'Town'; Kit = 'fantasy-town-kit-1.0'; Title = 'Kenney Fantasy Town Kit 1.0'; Page = 'https://kenney.nl/assets/fantasy-town-kit';
        Files = 'stall','stallRed','stallGreen','stallBench','stallStool','lantern','cart','fence','fenceGate','bannerRed','bannerGreen','fountainRound','pillarWood','planks','chimney' },
     @{ Folder = 'Food'; Kit = 'foodKit_v1.2'; Title = 'Kenney Food Kit 1.2'; Page = 'https://kenney.nl/assets/food-kit';
-       Files = 'meatRaw','meatCooked','skewer','skewerVegetables','meatRibs','meatSausage','plate','pot','fryingPan','bread','sandwich' }
+       Files = 'meatRaw','meatCooked','skewer','skewerVegetables','meatRibs','meatSausage','plate','pot','fryingPan','bread','sandwich','cup','glass','sodaGlass','barrel','cartonSmall','bottleMusterd' }
 )
 
 $downloaded = 0

@@ -3,33 +3,68 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum DragonKind { Lizard, Whelp, FireDrake }
+    public enum DragonKind { Lizard, Whelp, Brute, FireDrake, Elder }
 
-    // Chubby procedural dragon. Forest dragons wander and are hunted; wave dragons march on the village.
+    // Animated dragons (Quaternius CC0 models). Forest dragons wander and are hunted; wave dragons march on the village.
+    // Tier: the weapon tier needed to hurt it in the forest.
     public sealed class Dragon : MonoBehaviour
     {
         public static readonly List<Dragon> All = new List<Dragon>();
 
         public DragonKind Kind;
         public bool Wave;
-        public int Hp, MaxHp;
+        public int Hp, MaxHp, Tier;
         public bool Dead => Hp <= 0;
         public System.Action<Dragon> Died;
+        public float Size;
 
         private float speed;
-        private int drops;
-        private Transform model, wingL, wingR, body;
-        private readonly List<Transform> legs = new List<Transform>();
-        private readonly List<(MeshRenderer r, Material m)> paint = new List<(MeshRenderer, Material)>();
+        private int drops, bite;
+        private bool flying;
+        private Puppet puppet;
+        private Transform hover;
         private Vector3 wanderTarget;
-        private float wanderTimer, attackTimer, flashTimer, stunTimer;
+        private float wanderTimer, attackTimer, flashTimer, stunTimer, lockedHintAt;
         private IBurnable burnTarget;
         private GameObject hpBar;
         private Transform hpFill;
-        private float moving;
-        private float baseScale;
         private Vector3 knock;
         private float seed;
+        private string walkState, runState, attackState;
+        private Color bodyColor;
+
+        private static int combo;
+        private static float comboUntil;
+
+        private struct Spec
+        {
+            public string Model; public float Height; public int Hp, Tier, Drops, Bite; public float Speed; public bool Flying;
+            public Dictionary<string, Color> Paint; public Color Body;
+        }
+
+        private static Spec SpecOf(DragonKind k)
+        {
+            switch (k)
+            {
+                case DragonKind.Lizard:
+                    return new Spec { Model = "Velociraptor", Height = 1.05f, Hp = 3, Tier = 0, Drops = 2, Bite = 0, Speed = 2.4f, Body = Art.Hex("#5DAA4C"), Paint = new Dictionary<string, Color>
+                        { { "Brown", Art.Hex("#5DAA4C") }, { "LightBrown", Art.Hex("#D6E88A") }, { "Black", Art.Hex("#1E1E1E") } } };
+                case DragonKind.Whelp:
+                    return new Spec { Model = "Dragon", Height = 1.35f, Hp = 10, Tier = 1, Drops = 3, Bite = 9, Speed = 2.5f, Flying = true, Body = Art.Hex("#E2553A"), Paint = new Dictionary<string, Color>
+                        { { "Main", Art.Hex("#E2553A") }, { "Belly", Art.Hex("#FFD36B") }, { "Wings", Art.Hex("#8E2A1E") }, { "Claws", Art.Hex("#3B2A22") }, { "Eyes", Art.Hex("#141414") } } };
+                case DragonKind.Brute:
+                    return new Spec { Model = "Trex", Height = 2.3f, Hp = 36, Tier = 2, Drops = 7, Bite = 18, Speed = 2.1f, Body = Art.Hex("#8C6239"), Paint = new Dictionary<string, Color>
+                        { { "Green", Art.Hex("#8C6239") }, { "LightGreen", Art.Hex("#B98A56") }, { "LightYellow", Art.Hex("#F3DDA6") }, { "Red", Art.Hex("#C0392B") }, { "Black", Art.Hex("#1E1E1E") } } };
+                case DragonKind.FireDrake:
+                    return new Spec { Model = "Dragon", Height = 2.1f, Hp = 40, Tier = 2, Drops = 4, Bite = 15, Speed = 2.0f, Flying = true, Body = Art.Hex("#7E57C2"), Paint = new Dictionary<string, Color>
+                        { { "Main", Art.Hex("#7E57C2") }, { "Belly", Art.Hex("#D9C2FF") }, { "Wings", Art.Hex("#3E2A80") }, { "Claws", Art.Hex("#2A2140") }, { "Eyes", Art.Hex("#141414") } } };
+                default:
+                    return new Spec { Model = "Dragon", Height = 3.2f, Hp = 160, Tier = 3, Drops = 12, Bite = 25, Speed = 1.7f, Flying = true, Body = Art.Hex("#F2B632"), Paint = new Dictionary<string, Color>
+                        { { "Main", Art.Hex("#F2B632") }, { "Belly", Art.Hex("#FFF1BD") }, { "Wings", Art.Hex("#B5651D") }, { "Claws", Art.Hex("#5A3A12") }, { "Eyes", Art.Hex("#141414") } } };
+            }
+        }
+
+        public static string NameOf(DragonKind k) => Loc.T("d." + k);
 
         public static Dragon Spawn(DragonKind kind, Vector3 pos, bool wave)
         {
@@ -39,116 +74,136 @@ namespace DragonKebab
             d.Kind = kind;
             d.Wave = wave;
             d.seed = Random.Range(0f, 100f);
-            switch (kind)
-            {
-                case DragonKind.Lizard: d.MaxHp = 3; d.speed = 2.3f; d.drops = 1; d.baseScale = 0.75f; break;
-                case DragonKind.Whelp: d.MaxHp = 8; d.speed = 2.5f; d.drops = 2; d.baseScale = 1.0f; break;
-                default: d.MaxHp = 22; d.speed = 2.0f; d.drops = 4; d.baseScale = 1.45f; break;
-            }
-            d.Hp = d.MaxHp;
-            d.Build();
+            var s = SpecOf(kind);
+            d.MaxHp = d.Hp = s.Hp;
+            d.Tier = s.Tier;
+            d.speed = s.Speed;
+            d.drops = s.Drops;
+            d.bite = s.Bite;
+            d.flying = s.Flying;
+            d.Size = s.Height;
+            d.bodyColor = s.Body;
+            d.Build(s);
             d.wanderTarget = pos;
-            Tween.ScaleIn(d.model, Vector3.one * d.baseScale, 0.4f);
+            Tween.ScaleIn(d.hover, Vector3.one, 0.4f);
             return d;
         }
 
-        private void Build()
+        private void Build(Spec s)
         {
-            model = Art.Empty("Model", transform).transform;
-            Color main, belly, wing;
-            switch (Kind)
-            {
-                case DragonKind.Lizard: main = Art.Hex("#7CB342"); belly = Art.Hex("#E6EE9C"); wing = main; break;
-                case DragonKind.Whelp: main = Art.Hex("#F0653A"); belly = Art.Hex("#FFD59A"); wing = Art.Hex("#C62828"); break;
-                default: main = Art.Hex("#7E57C2"); belly = Art.Hex("#D1C4E9"); wing = Art.Hex("#4527A0"); break;
-            }
-            bool lizard = Kind == DragonKind.Lizard;
-            Transform m = model;
-            Art.Decal(m, Vector3.zero, 1.6f, Sprites.SoftShadow, Color.white);
-            body = Art.Empty("Body", m).transform;
-            float h = lizard ? 0.42f : 0.62f;
-            Paint(Art.Prim(PrimitiveType.Sphere, body, new Vector3(0, h, 0), lizard ? new Vector3(0.7f, 0.46f, 1.15f) : new Vector3(0.92f, 0.78f, 1.05f), main), main);
-            Paint(Art.Prim(PrimitiveType.Sphere, body, new Vector3(0, h - 0.08f, 0.14f), lizard ? new Vector3(0.56f, 0.34f, 0.9f) : new Vector3(0.74f, 0.6f, 0.8f), belly), belly);
-            float hy = lizard ? 0.62f : 1.08f, hz = lizard ? 0.62f : 0.5f;
-            Paint(Art.Prim(PrimitiveType.Sphere, body, new Vector3(0, hy, hz), Vector3.one * (lizard ? 0.48f : 0.64f), main), main);
-            Paint(Art.Prim(PrimitiveType.Sphere, body, new Vector3(0, hy - 0.08f, hz + 0.3f), new Vector3(0.42f, 0.3f, 0.42f), main), main);
-            Art.Prim(PrimitiveType.Sphere, body, new Vector3(-0.08f, hy - 0.02f, hz + 0.5f), Vector3.one * 0.05f, Art.Hex("#3E2723"));
-            Art.Prim(PrimitiveType.Sphere, body, new Vector3(0.08f, hy - 0.02f, hz + 0.5f), Vector3.one * 0.05f, Art.Hex("#3E2723"));
-            for (int s = -1; s <= 1; s += 2)
-            {
-                Art.Prim(PrimitiveType.Sphere, body, new Vector3(0.16f * s, hy + 0.12f, hz + 0.22f), Vector3.one * 0.2f, Color.white);
-                Art.Prim(PrimitiveType.Sphere, body, new Vector3(0.17f * s, hy + 0.12f, hz + 0.31f), Vector3.one * 0.1f, Art.Hex("#1B1B1B"));
-                if (!lizard)
-                    Art.Prim(PrimitiveType.Capsule, body, new Vector3(0.17f * s, hy + 0.36f, hz - 0.08f), new Vector3(0.09f, 0.14f, 0.09f), belly, new Vector3(-35f, 0, 15f * s));
-                var leg = Art.Empty("Leg", body, new Vector3(0.3f * s, 0.3f, 0.3f)).transform;
-                Paint(Art.Prim(PrimitiveType.Capsule, leg, new Vector3(0, -0.14f, 0), new Vector3(0.22f, 0.16f, 0.22f), main), main);
-                legs.Add(leg);
-                var back = Art.Empty("Leg", body, new Vector3(0.3f * s, 0.3f, -0.3f)).transform;
-                Paint(Art.Prim(PrimitiveType.Capsule, back, new Vector3(0, -0.14f, 0), new Vector3(0.24f, 0.16f, 0.24f), main), main);
-                legs.Add(back);
-            }
-            float ty = lizard ? 0.36f : 0.52f;
-            Paint(Art.Prim(PrimitiveType.Sphere, body, new Vector3(0, ty, -0.62f), Vector3.one * 0.42f, main), main);
-            Paint(Art.Prim(PrimitiveType.Sphere, body, new Vector3(0, ty + 0.06f, -0.95f), Vector3.one * 0.3f, main), main);
-            Paint(Art.Prim(PrimitiveType.Sphere, body, new Vector3(0, ty + 0.14f, -1.2f), Vector3.one * 0.2f, main), main);
-            Art.Prim(PrimitiveType.Cube, body, new Vector3(0, ty + 0.2f, -1.36f), Vector3.one * 0.16f, belly, new Vector3(45, 0, 0));
-            for (int i = 0; i < 3; i++)
-                Art.Prim(PrimitiveType.Cube, body, new Vector3(0, h + (lizard ? 0.22f : 0.38f) - i * 0.04f, 0.2f - i * 0.28f), Vector3.one * 0.14f, wing, new Vector3(45, 0, 0));
-            if (!lizard)
-            {
-                wingL = Art.Empty("WingL", body, new Vector3(-0.38f, 0.98f, -0.05f)).transform;
-                wingR = Art.Empty("WingR", body, new Vector3(0.38f, 0.98f, -0.05f)).transform;
-                Paint(Art.Prim(PrimitiveType.Cube, wingL, new Vector3(-0.42f, 0, 0), new Vector3(0.85f, 0.05f, 0.52f), wing, new Vector3(0, 0, 0)), wing);
-                Paint(Art.Prim(PrimitiveType.Cube, wingR, new Vector3(0.42f, 0, 0), new Vector3(0.85f, 0.05f, 0.52f), wing), wing);
-                Art.Prim(PrimitiveType.Cube, wingL, new Vector3(-0.42f, 0.03f, 0.22f), new Vector3(0.9f, 0.07f, 0.07f), main * 0.8f);
-                Art.Prim(PrimitiveType.Cube, wingR, new Vector3(0.42f, 0.03f, 0.22f), new Vector3(0.9f, 0.07f, 0.07f), main * 0.8f);
-            }
+            Art.Decal(transform, Vector3.zero, s.Height * (flying ? 1.1f : 1.25f), Sprites.SoftShadow, new Color(1, 1, 1, 0.9f));
+            hover = Art.Empty("Hover", transform).transform;
+            puppet = Puppet.Create(hover, s.Model, s.Height);
+            puppet.Paint(s.Paint);
+            if (flying) { walkState = runState = "Flying"; attackState = "Attack"; hover.localPosition = Vector3.up * s.Height * 0.25f; }
+            else { walkState = "Walk"; runState = "Run"; attackState = "Attack"; }
+            puppet.Loop(flying ? "Flying" : "Idle");
 
-            hpBar = Art.Empty("Hp", transform, new Vector3(0, (lizard ? 1.15f : 1.75f) * baseScale + 0.2f, 0));
-            var bg = Art.Prim(PrimitiveType.Quad, hpBar.transform, Vector3.zero, new Vector3(0.9f, 0.13f, 1f), Color.black, default, false);
+            float top = s.Height * (flying ? 1.25f : 1.05f) + 0.3f;
+            hpBar = Art.Empty("Hp", transform, new Vector3(0, top, 0));
+            float w = BarWidth;
+            var bg = Art.Prim(PrimitiveType.Quad, hpBar.transform, Vector3.zero, new Vector3(w + 0.06f, 0.16f, 1f), Color.black, default, false);
             bg.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#2B1B17"));
-            hpFill = Art.Prim(PrimitiveType.Quad, hpBar.transform, new Vector3(0, 0, -0.01f), new Vector3(0.84f, 0.08f, 1f), Color.red, default, false).transform;
+            hpFill = Art.Prim(PrimitiveType.Quad, hpBar.transform, new Vector3(0, 0, -0.01f), new Vector3(w, 0.1f, 1f), Color.red, default, false).transform;
             hpFill.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Wave ? Art.Hex("#FF5252") : Art.Hex("#FFB300"));
-            hpBar.SetActive(false);
+            hpBar.SetActive(Kind == DragonKind.Elder);
         }
 
-        private void Paint(GameObject g, Color c)
-        {
-            var r = g.GetComponent<MeshRenderer>();
-            paint.Add((r, r.sharedMaterial));
-        }
+        private float BarWidth => Mathf.Clamp(Size * 0.7f, 0.9f, 2.2f);
 
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
 
-        public void Hit(int damage, Vector3 from)
+        public bool CanBeHurtBy(int weaponTier) => Wave || weaponTier >= Tier;
+
+        // weaponTier < 0: towers and soldiers (never blocked).
+        public void Hit(int damage, Vector3 from, int weaponTier = -1, bool crit = false)
         {
             if (Dead) return;
+            Vector3 head = transform.position + Vector3.up * Size * 0.8f;
+            if (weaponTier >= 0 && !CanBeHurtBy(weaponTier))
+            {
+                // Too tough for this weapon: sparks and a hint.
+                Art.Burst(head, Art.Hex("#CFD8DC"), 8, 0.12f, 4f, 0.25f, 0.5f);
+                Sfx.Play(Sfx.Hit, 0.4f, 1.8f);
+                Tween.Pop(hover, 0.06f, 0.12f, Vector3.one);
+                if (Time.time > lockedHintAt)
+                {
+                    lockedHintAt = Time.time + 1.2f;
+                    Game.I.Hud.Float(head + Vector3.up * 0.4f, Loc.F("need.weapon", Loc.T("w" + Tier)), Art.Hex("#ECEFF1"), 0.8f);
+                }
+                return;
+            }
+            if (weaponTier >= 0 && Wave && weaponTier < Tier) damage = Mathf.Max(1, damage / 2);
             Hp = Mathf.Max(0, Hp - damage);
-            flashTimer = 0.08f;
-            foreach (var p in paint) p.r.sharedMaterial = Art.Unlit(Color.white);
+            bool byPlayer = weaponTier >= 0;
+            if (byPlayer || Hp == 0) { flashTimer = 0.07f; puppet.Flash(true, Color.white); }
             Vector3 dir = transform.position - from;
             dir.y = 0f;
-            knock = dir.normalized * 2.5f;
-            stunTimer = 0.15f;
-            Tween.Pop(model, 0.22f, 0.18f, Vector3.one * baseScale);
+            float heavy = Kind == DragonKind.Elder ? 0.25f : Kind == DragonKind.Brute || Kind == DragonKind.FireDrake ? 0.5f : 1f;
+            knock = dir.normalized * (crit ? 5f : byPlayer ? 3f : 1.2f) * heavy;
+            stunTimer = (byPlayer ? 0.14f : 0.05f) * heavy;
+            Tween.Pop(hover, crit ? 0.32f : byPlayer ? 0.2f : 0.08f, 0.18f, Vector3.one);
+            if (Hp > 0 && byPlayer) puppet.Shot(puppet.Has("Hit") ? "Hit" : attackState, 2.2f);
             hpBar.SetActive(true);
-            hpFill.localScale = new Vector3(0.84f * Hp / MaxHp, 0.08f, 1f);
-            hpFill.localPosition = new Vector3(-0.42f * (1f - (float)Hp / MaxHp), 0, -0.01f);
-            Sfx.Play(Sfx.Hit, 0.45f, Random.Range(0.9f, 1.15f));
-            Art.Burst(transform.position + Vector3.up * 0.7f, Color.white, 5, 0.18f, 3f, 0.3f, 0.5f);
-            if (Hp == 0) Die();
+            SetBar();
+            Sfx.Play(Sfx.Hit, crit ? 0.7f : 0.5f, Random.Range(0.9f, 1.15f) * (crit ? 0.8f : 1f));
+            Art.Burst(head, Color.white, crit ? 12 : 6, 0.16f, 4.5f, 0.28f, 0.5f);
+            Art.Burst(head, bodyColor, crit ? 8 : 4, 0.2f, 3.5f, 0.45f, 2f);
+            if (weaponTier >= 0)
+            {
+                Game.I.Hud.Float(head, crit ? damage + "!" : damage.ToString(), crit ? Art.Hex("#FF5252") : Art.Hex("#FFE082"), crit ? 1.35f : 0.95f);
+                if (crit) { Game.I.Hud.Float(head + Vector3.up * 0.55f, Loc.T("crit"), Art.Hex("#FF8A65"), 0.7f); Juice.Shake(0.18f, 0.15f); Juice.HitStop(0.05f); }
+                else Juice.Shake(0.07f, 0.08f);
+                Haptics.Light();
+            }
+            if (Hp == 0) Die(weaponTier >= 0);
         }
 
-        private void Die()
+        private void SetBar()
         {
-            LooseItem.Drop(ItemType.Meat, transform.position, drops);
-            Art.Burst(transform.position + Vector3.up * 0.5f, Art.Hex("#FFF3E0"), 14, 0.45f, 3f, 0.6f, 0.2f);
+            float w = BarWidth;
+            float k = (float)Hp / MaxHp;
+            hpFill.localScale = new Vector3(w * k, 0.1f, 1f);
+            hpFill.localPosition = new Vector3(-w * 0.5f * (1f - k), 0, -0.01f);
+        }
+
+        private void Die(bool byPlayer)
+        {
             Died?.Invoke(this);
             enabled = false;
             All.Remove(this);
             hpBar.SetActive(false);
-            Tween.ScaleOut(model, 0.25f, () => Destroy(gameObject));
+            puppet.Flash(false, Color.white);
+            puppet.Final("Death", 1.4f);
+            bool big = Kind == DragonKind.Elder || Kind == DragonKind.Brute || Kind == DragonKind.FireDrake;
+            Juice.HitStop(Kind == DragonKind.Elder ? 0.35f : big ? 0.12f : 0.06f, Kind == DragonKind.Elder ? 0.15f : 0.04f);
+            Juice.Shake(Kind == DragonKind.Elder ? 0.6f : big ? 0.35f : 0.2f, big ? 0.35f : 0.2f);
+            Sfx.Play(Sfx.Roar, 0.55f, Kind == DragonKind.Lizard ? 1.6f : big ? 0.65f : 1.1f);
+            Vector3 c = transform.position + Vector3.up * Size * 0.5f;
+            Art.Burst(c, Art.Hex("#FFF3E0"), 18, 0.35f, 5f, 0.5f, 0.6f);
+            Art.Burst(c, Art.Hex("#FFD54F"), 14, 0.22f, 7f, 0.6f, 2.5f);
+            if (byPlayer)
+            {
+                if (Time.time < comboUntil) combo++; else combo = 1;
+                comboUntil = Time.time + 2.5f;
+                if (combo >= 2) Game.I.Hud.Float(c + Vector3.up * 1.2f, Loc.F("combo", combo), Art.Hex("#FFCA28"), 1.1f);
+            }
+            if (Kind == DragonKind.Elder) Game.I.Hud.Banner(Loc.T("boss.down"), Art.Hex("#F9A825"));
+            Vector3 at = transform.position;
+            int n = drops;
+            Tween.Delay(0.3f, () =>
+            {
+                LooseItem.Drop(ItemType.Meat, at, n);
+                Art.Burst(at + Vector3.up * 0.4f, Art.Hex("#BCAAA4"), 10, 0.6f, 1.5f, 0.8f, -0.2f);
+                Sfx.Play(Sfx.Pick, 0.5f, 0.7f);
+            });
+            Tween.Delay(1.1f, () =>
+            {
+                if (this == null) return;
+                Art.Burst(transform.position + Vector3.up * 0.5f, Art.Hex("#ECEFF1"), 16, 0.7f, 1.2f, 0.9f, -0.3f);
+                Tween.ScaleOut(hover, 0.25f, () => Destroy(gameObject));
+            });
         }
 
         private void Update()
@@ -158,58 +213,71 @@ namespace DragonKebab
             if (flashTimer > 0f)
             {
                 flashTimer -= dt;
-                if (flashTimer <= 0f) foreach (var p in paint) p.r.sharedMaterial = p.m;
+                if (flashTimer <= 0f) puppet.Flash(false, Color.white);
             }
             if (hpBar.activeSelf) hpBar.transform.rotation = Game.I.Cam.transform.rotation;
-            knock = Vector3.MoveTowards(knock, Vector3.zero, dt * 12f);
+            if (flying) hover.localPosition = Vector3.up * (Size * 0.25f + Mathf.Sin(Time.time * 2.2f + seed) * 0.08f);
+            knock = Vector3.MoveTowards(knock, Vector3.zero, dt * 14f);
             transform.position += knock * dt;
-            if (stunTimer > 0f) { stunTimer -= dt; Animate(dt, 0f); return; }
+            if (stunTimer > 0f) { stunTimer -= dt; return; }
 
             Vector3 move = Wave ? WaveBrain(dt) : ForestBrain(dt);
-            moving = Mathf.MoveTowards(moving, move.sqrMagnitude > 0.0001f ? 1f : 0f, dt * 5f);
-            if (move.sqrMagnitude > 0.0001f)
+            float mag = move.magnitude;
+            if (mag > 0.01f)
             {
                 transform.position += move * dt;
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move), dt * 8f);
+                if (!puppet.InShot) puppet.Loop(mag > speed * 0.7f ? runState : walkState, flying ? 1f : Mathf.Clamp(mag / speed * 1.2f, 0.6f, 1.4f));
             }
+            else puppet.Loop(flying ? "Flying" : "Idle");
             Vector3 clamped = transform.position;
             clamped.y = 0f;
             clamped.x = Mathf.Clamp(clamped.x, -11f, 11f);
+            clamped.z = Mathf.Min(clamped.z, World.MaxZ);
             transform.position = clamped;
-            Animate(dt, moving);
         }
+
+        private bool InOwnArea(Vector3 p) => Kind == DragonKind.Brute ? p.z > World.DeepMinZ : p.z < World.ForestMaxZ + 0.5f;
 
         private Vector3 ForestBrain(float dt)
         {
-            Vector3 player = Game.I.Player.transform.position;
-            Vector3 toPlayer = player - transform.position;
+            var player = Game.I.Player;
+            Vector3 toPlayer = player.transform.position - transform.position;
             toPlayer.y = 0f;
             float dist = toPlayer.magnitude;
-            if (Kind == DragonKind.Lizard && dist < 3.2f)
+            if (Kind == DragonKind.Lizard && dist < 3.2f && !player.Fainted)
             {
                 Vector3 away = -toPlayer.normalized;
-                if (transform.position.z < 11f) away.z = Mathf.Abs(away.z) + 0.3f;
+                if (transform.position.z < World.ForestMinZ + 1f) away.z = Mathf.Abs(away.z) + 0.3f;
                 return away.normalized * speed * 0.85f;
             }
-            if (Kind != DragonKind.Lizard && dist < 4f)
+            float aggro = Kind == DragonKind.Brute ? 5.5f : 4.2f;
+            if (bite > 0 && dist < aggro && !player.Fainted && player.transform.position.z > World.WallZ - 0.5f)
             {
                 attackTimer -= dt;
-                if (dist > 1.2f) return toPlayer.normalized * speed;
+                float reach = 0.9f + Size * 0.3f;
+                if (dist > reach) return toPlayer.normalized * speed * 1.1f;
                 if (attackTimer <= 0f)
                 {
-                    attackTimer = 1.4f;
-                    Game.I.Player.Bump(transform.position);
-                    Tween.Pop(model, 0.3f, 0.2f, Vector3.one * baseScale);
+                    attackTimer = Kind == DragonKind.Brute ? 1.7f : 1.4f;
+                    puppet.Shot(attackState, 1.4f);
+                    Vector3 from = transform.position;
+                    int dmg = bite;
+                    Tween.Delay(0.25f, () =>
+                    {
+                        if (this != null && !Dead && (Game.I.Player.transform.position - from).magnitude < reach + 0.8f) Game.I.Player.Hurt(dmg, from);
+                    });
                 }
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(toPlayer), dt * 10f);
                 return Vector3.zero;
             }
             wanderTimer -= dt;
             Vector3 d = wanderTarget - transform.position;
             d.y = 0f;
-            if (wanderTimer <= 0f || d.magnitude < 0.3f)
+            if (wanderTimer <= 0f || d.magnitude < 0.3f || !InOwnArea(wanderTarget))
             {
                 wanderTimer = Random.Range(2f, 5f);
-                wanderTarget = World.RandomForestPoint();
+                wanderTarget = Kind == DragonKind.Brute ? World.RandomDeepPoint() : World.RandomForestPoint();
                 return Vector3.zero;
             }
             return d.normalized * speed * 0.45f;
@@ -222,7 +290,7 @@ namespace DragonKebab
             bool walled = gate != null && gate.Built;
             if (walled && pos.z > World.WallZ)
             {
-                Vector3 front = new Vector3(0f, 0f, World.WallZ + 1.2f);
+                Vector3 front = new Vector3(0f, 0f, World.WallZ + 1.2f + Size * 0.2f);
                 if (gate.Alive)
                 {
                     Vector3 to = front - pos;
@@ -232,8 +300,8 @@ namespace DragonKebab
                     if (attackTimer <= 0f)
                     {
                         attackTimer = 1.2f;
-                        gate.Damage(Kind == DragonKind.FireDrake ? 12 : 5);
-                        Tween.Pop(model, 0.3f, 0.2f, Vector3.one * baseScale);
+                        puppet.Shot(attackState, 1.3f);
+                        gate.Damage(Kind == DragonKind.Elder ? 25 : Kind == DragonKind.FireDrake ? 12 : 5);
                     }
                     return Vector3.zero;
                 }
@@ -247,14 +315,15 @@ namespace DragonKebab
             if (burnTarget == null) return (new Vector3(0, 0, -6f) - pos).normalized * speed * 0.3f;
             Vector3 dir = burnTarget.Position - pos;
             dir.y = 0f;
-            if (dir.magnitude > 2.0f) return dir.normalized * speed;
+            if (dir.magnitude > 2.0f + Size * 0.3f) return dir.normalized * speed;
             attackTimer -= dt;
             if (attackTimer <= 0f)
             {
                 attackTimer = 1.5f;
+                puppet.Shot(puppet.Has("Attack2") ? "Attack2" : attackState, 1.2f);
                 burnTarget.Burn(Balance.BurnSeconds);
                 Art.Burst(burnTarget.Position + Vector3.up, Art.Hex("#FF7043"), 18, 0.5f, 3f, 0.7f, -0.3f);
-                Sfx.Play(Sfx.Roar, 0.5f, Kind == DragonKind.FireDrake ? 0.7f : 1.1f);
+                Sfx.Play(Sfx.Roar, 0.5f, Kind == DragonKind.Whelp ? 1.1f : 0.7f);
                 burnTarget = null;
             }
             return Vector3.zero;
@@ -271,20 +340,6 @@ namespace DragonKebab
                 if (d < bestD) { bestD = d; best = t; }
             }
             return best;
-        }
-
-        private void Animate(float dt, float walk)
-        {
-            float t = Time.time * (6f + walk * 6f) + seed;
-            body.localPosition = Vector3.up * Mathf.Abs(Mathf.Sin(t)) * 0.08f * (0.4f + walk);
-            for (int i = 0; i < legs.Count; i++)
-                legs[i].localRotation = Quaternion.Euler(Mathf.Sin(t + i * Mathf.PI) * 35f * walk, 0, 0);
-            if (wingL != null)
-            {
-                float flap = Mathf.Sin(Time.time * 14f + seed) * (Wave ? 35f : 18f);
-                wingL.localRotation = Quaternion.Euler(0, 0, -15f + flap);
-                wingR.localRotation = Quaternion.Euler(0, 0, 15f - flap);
-            }
         }
     }
 }
