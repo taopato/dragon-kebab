@@ -4,7 +4,7 @@ namespace DragonKebab
 {
     public static class Sfx
     {
-        public static AudioClip Pick, Drop, Coin, Hit, Unlock, Whoosh, Roar, Sizzle, Horn;
+        public static AudioClip Pick, Drop, Coin, Hit, Unlock, Whoosh, Roar, Sizzle, Horn, BowShot, ArrowHit;
         private static AudioSource[] sources;
         private static int next;
         public static bool Muted;
@@ -27,6 +27,8 @@ namespace DragonKebab
             Roar = Load("ImpactSounds/impactSoft_heavy_001");
             Sizzle = Load("ImpactSounds/footstep_grass_001");
             if (Horn == null) Horn = CreateHorn();
+            if (BowShot == null) BowShot = CreateBowShot();
+            if (ArrowHit == null) ArrowHit = CreateArrowHit();
         }
 
         public static void Play(AudioClip clip, float volume = 0.5f, float pitch = 1f)
@@ -37,6 +39,21 @@ namespace DragonKebab
             s.pitch = pitch;
             s.PlayOneShot(clip, volume);
         }
+
+        // A sound from somewhere in the world: full volume near the player, fading out with distance,
+        // so a tower fighting at the far wall is only a faint background noise.
+        public static void PlayAt(Vector3 position, AudioClip clip, float volume = 0.5f, float pitch = 1f)
+        {
+            var game = Game.I;
+            if (game == null || game.Player == null) { Play(clip, volume, pitch); return; }
+            Vector3 d = position - game.Player.transform.position;
+            d.y = 0f;
+            float k = Falloff(d.magnitude);
+            if (k > 0.02f) Play(clip, volume * k, pitch);
+        }
+
+        public static float Falloff(float distance)
+            => 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Balance.SoundFullDistance, Balance.SoundSilentDistance, distance));
 
         private static AudioClip CreateHorn()
         {
@@ -53,6 +70,66 @@ namespace DragonKebab
             var horn = AudioClip.Create("Service horn", samples.Length, 1, sampleRate, false);
             horn.SetData(samples, 0);
             return horn;
+        }
+
+        // Bow release: a plucked string (Karplus-Strong) with a quick pitch bend, then the arrow's airy whiz.
+        private static AudioClip CreateBowShot()
+        {
+            const int rate = 24000;
+            var rng = new System.Random(7);
+            var samples = new float[Mathf.RoundToInt(rate * 0.42f)];
+            int period = rate / 150;
+            var line = new float[period];
+            for (int i = 0; i < period; i++) line[i] = (float)(rng.NextDouble() * 2 - 1);
+            int idx = 0;
+            float low = 0f, hiss = 0f;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t = i / (float)rate;
+                // String: average neighbours (low-pass) and decay; the buffer loop gives the pitch.
+                int n = (idx + 1) % period;
+                float v = line[idx];
+                line[idx] = 0.5f * (line[idx] + line[n]) * 0.993f;
+                idx = n;
+                float stringEnv = Mathf.Exp(-t * 11f);
+                float snap = t < 0.006f ? (float)(rng.NextDouble() * 2 - 1) * (1f - t / 0.006f) : 0f;
+                // Whiz: band-limited noise swelling then fading, a little brighter as it leaves.
+                float noise = (float)(rng.NextDouble() * 2 - 1);
+                float cutoff = Mathf.Lerp(0.08f, 0.22f, Mathf.Clamp01(t / 0.3f));
+                low += (noise - low) * cutoff;
+                hiss += (low - hiss) * 0.5f;
+                float band = low - hiss * 0.6f;
+                float whizEnv = t < 0.03f ? 0f : Mathf.Sin(Mathf.Clamp01((t - 0.03f) / 0.36f) * Mathf.PI);
+                samples[i] = Mathf.Clamp(v * stringEnv * 0.9f + snap * 0.5f + band * whizEnv * 0.9f, -1f, 1f);
+            }
+            var clip = AudioClip.Create("Bow shot", samples.Length, 1, rate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
+        // Arrow strike: sharp tip click, a dull body thud and the shaft quivering for a moment.
+        private static AudioClip CreateArrowHit()
+        {
+            const int rate = 24000;
+            var rng = new System.Random(11);
+            var samples = new float[Mathf.RoundToInt(rate * 0.26f)];
+            float phase = 0f, low = 0f;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t = i / (float)rate;
+                float click = t < 0.004f ? (float)(rng.NextDouble() * 2 - 1) * (1f - t / 0.004f) : 0f;
+                float freq = Mathf.Lerp(170f, 70f, Mathf.Clamp01(t / 0.08f));
+                phase += 2f * Mathf.PI * freq / rate;
+                float thud = Mathf.Sin(phase) * Mathf.Exp(-t * 30f);
+                float noise = (float)(rng.NextDouble() * 2 - 1);
+                low += (noise - low) * 0.25f;
+                float body = low * Mathf.Exp(-t * 60f);
+                float quiver = Mathf.Sin(2f * Mathf.PI * 420f * t) * Mathf.Sin(2f * Mathf.PI * 28f * t) * Mathf.Exp(-t * 14f) * Mathf.Clamp01((t - 0.01f) * 200f);
+                samples[i] = Mathf.Clamp(click * 0.7f + thud * 0.85f + body * 0.6f + quiver * 0.22f, -1f, 1f);
+            }
+            var clip = AudioClip.Create("Arrow hit", samples.Length, 1, rate, false);
+            clip.SetData(samples, 0);
+            return clip;
         }
 
         private static AudioClip Load(string path)

@@ -22,9 +22,7 @@ namespace DragonKebab
             for (int i = 0; i < count; i++)
             {
                 Vector2 r = Random.insideUnitCircle * 0.9f;
-                Vector3 land = new Vector3(from.x + r.x, 0f, from.z + r.y);
-                land.x = Mathf.Clamp(land.x, World.MinX, World.MaxX);
-                if (VillageNavigation.TryPoint(land, out var reachable)) land = reachable;
+                Vector3 land = Reachable(new Vector3(from.x + r.x, 0f, from.z + r.y));
                 var holder = new GameObject("Loose " + type);
                 holder.transform.position = land;
                 var loose = holder.AddComponent<LooseItem>();
@@ -35,6 +33,25 @@ namespace DragonKebab
                 Tween.FlyTo(loose.item.transform, holder.transform, Vector3.up * 0.08f, 0.4f, 1.4f);
                 All.Add(loose);
             }
+        }
+
+        // Drops land where the player can stand: inside the play bounds and connected to the village by a path,
+        // never wedged behind a rock or tree trunk.
+        private static readonly UnityEngine.AI.NavMeshPath probe = new UnityEngine.AI.NavMeshPath();
+
+        public static Vector3 Reachable(Vector3 land)
+        {
+            const float inset = 0.4f;
+            land.x = Mathf.Clamp(land.x, World.MinX + inset, World.MaxX - inset);
+            land.z = Mathf.Clamp(land.z, World.MinZ + inset, World.MaxZ - inset);
+            if (!VillageNavigation.TryPoint(land, out var point)) return land;
+            if (VillageNavigation.TryPoint(World.PlayerStart, out var start)
+                && UnityEngine.AI.NavMesh.CalculatePath(start, point, UnityEngine.AI.NavMesh.AllAreas, probe)
+                && probe.status == UnityEngine.AI.NavMeshPathStatus.PathPartial && probe.corners.Length > 0)
+                point = probe.corners[probe.corners.Length - 1];
+            point.x = Mathf.Clamp(point.x, World.MinX + inset, World.MaxX - inset);
+            point.z = Mathf.Clamp(point.z, World.MinZ + inset, World.MaxZ - inset);
+            return point;
         }
 
         public Item Claim()

@@ -18,6 +18,7 @@ namespace DragonKebab
         public int WeaponTier { get; private set; }
         public float SpeedMul = 1f;
         public bool Fainted { get; private set; }
+        public bool Moving => velocity.sqrMagnitude > 0.3f;
 
         private NavMeshAgent agent;
         private Transform backPivot, weapon, hpBar, hpFill;

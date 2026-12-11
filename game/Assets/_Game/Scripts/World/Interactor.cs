@@ -117,7 +117,8 @@ namespace DragonKebab
                 if (l == null || !l.Ready || !Back.CanAccept(l.Type)) continue;
                 Vector3 d = l.transform.position - p;
                 d.y = 0f;
-                if (d.sqrMagnitude > Balance.PickupRadius * Balance.PickupRadius) continue;
+                float reach = IsPlayer ? Balance.PlayerPickupRadius : Balance.PickupRadius;
+                if (d.sqrMagnitude > reach * reach) continue;
                 Item item = l.Claim();
                 Back.Add(item, true, 1.1f);
                 if (IsPlayer) Sfx.Play(Sfx.Pick, 0.4f, 1f + Back.Count * 0.04f);

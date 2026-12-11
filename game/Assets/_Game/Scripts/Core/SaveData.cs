@@ -12,6 +12,8 @@ namespace DragonKebab
         public int money;
         public int wave;
         public int tutorialStep;
+        public int questIndex, questProgress;
+        public string questUnlock = "";
         public List<string> unlocked = new List<string>();
         public List<string> partialIds = new List<string>();
         public List<int> partialPaid = new List<int>();

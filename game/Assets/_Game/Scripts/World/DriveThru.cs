@@ -199,14 +199,14 @@ namespace DragonKebab
             path.Clear();
             if (angry)
             {
-                Sfx.Play(Sfx.Horn, 0.45f);
+                Sfx.PlayAt(transform.position, Sfx.Horn, 0.45f);
                 float shoulder = DriveThru.LaneZ - Balance.CarExitShoulder;
                 path.Add(new Vector3(transform.position.x, 0f, shoulder));
                 path.Add(new Vector3(0.4f, 0f, shoulder));
             }
             else
             {
-                Sfx.Play(Sfx.Unlock, 0.25f, 1.6f);
+                Sfx.PlayAt(transform.position, Sfx.Unlock, 0.25f, 1.6f);
                 Art.Burst(transform.position + Vector3.up * 2.2f, Art.Hex("#FF5A7A"), 6, 0.35f, 2f, 0.8f, -0.2f);
                 path.Add(new Vector3(0.4f, 0, DriveThru.LaneZ));
             }

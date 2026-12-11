@@ -47,6 +47,7 @@ namespace DragonKebab
 
         private Vector3 Decide(Game g, Player p)
         {
+            if (g.Quests != null && g.Quests.Done) g.Quests.Claim();
             var back = p.Back;
             int meat = back.CountOf(ItemType.Meat);
             var counter = g.Counter;

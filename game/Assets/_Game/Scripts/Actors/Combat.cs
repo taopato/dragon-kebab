@@ -110,7 +110,7 @@ namespace DragonKebab
             a.lastTarget = target.transform.position + Vector3.up * 0.6f;
             a.duration = Mathf.Clamp(Vector3.Distance(from, a.lastTarget) / 18f, 0.15f, 0.5f);
             g.transform.position = from;
-            Sfx.Play(Sfx.Whoosh, 0.15f, 1.6f);
+            Sfx.PlayAt(from, Sfx.BowShot, 0.55f, Random.Range(0.92f, 1.1f));
         }
 
         private void Update()
@@ -122,7 +122,11 @@ namespace DragonKebab
             if (dir.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(dir);
             transform.position = p;
             if (t < 1f) return;
-            if (target != null && !target.Dead) target.Hit(damage, from);
+            if (target != null && !target.Dead)
+            {
+                Sfx.PlayAt(transform.position, Sfx.ArrowHit, 0.6f, Random.Range(0.9f, 1.12f));
+                target.Hit(damage, from, silent: true);
+            }
             Destroy(gameObject);
         }
     }
@@ -205,7 +209,7 @@ namespace DragonKebab
             if (!Alive) return;
             Hp = Mathf.Max(0, Hp - amount);
             Tween.Pop(visual.transform, 0.08f, 0.15f, GateScale);
-            Sfx.Play(Sfx.Hit, 0.5f, 0.6f);
+            Sfx.PlayAt(transform.position, Sfx.Hit, 0.5f, 0.6f);
             Art.Burst(transform.position + Vector3.up * 1.5f, Art.Hex("#A1887F"), 6, 0.3f, 3f, 0.5f, 1f);
             UpdateBar();
             if (Hp == 0)
