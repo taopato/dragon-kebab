@@ -47,9 +47,9 @@ namespace DragonKebab
         public const float TransferInterval = 0.08f;
         public const float PickupRadius = 1.4f;
 
-        public const float CookTime = 1.6f;
+        public const float CookTime = 2f;
         public const int KebabPrice = 5;
-        public const float AdanaCookTime = 3f;
+        public const float AdanaCookTime = 3.5f;
         public const int AdanaPrice = 14;
         public const int BillValue = 5;
         public const int GrillInputCap = 14;
@@ -61,6 +61,30 @@ namespace DragonKebab
         public const float AyranOrderChance = 0.45f;
         public const int MaxQueue = 6;
         public const float ServeInterval = 0.16f;
+        public const float StaffSpeed = 3.6f;
+        public const int StaffCapacity = 4;
+        public const float StaffThinkInterval = 0.25f;
+        public const float StaffSafeDistance = 2.2f;
+        public const float ChefAssist = 1.5f;
+        public const float CashierAssist = 2f;
+        public const int ServiceOrderNeed = 6;
+        public const int CashierPrice = 60;
+        public const int ServicePorterPrice = 180;
+        public const int DriveWindowPrice = 600;
+        public const int LegacyPorterPrice = 450;
+        public static readonly int[] ChefPrices = { 100, 250, 350 };
+        public static readonly Vector3 ChefUnlockOffset = new Vector3(0f, 0f, -3.8f);
+        public static readonly Vector3 MarketPorterHome = new Vector3(1f, 0f, -5.2f);
+        public static readonly Vector3 MarketPorterPad = new Vector3(-1.2f, 0f, -4.45f);
+        public static readonly Vector3 LegacyPorterHome = new Vector3(3.2f, 0f, -5.2f);
+        public static readonly Vector3 DriveCashierOffset = new Vector3(1.8f, 0f, 1.4f);
+
+        public static float CookRate(bool player, bool chef) => player && chef ? ChefAssist : 1f;
+
+        public static float SaleRate(bool player, bool cashier) => player && cashier ? CashierAssist : 1f;
+
+        public static int StockNeed(int freeSlots, bool frontNeedsProduct)
+            => freeSlots + (frontNeedsProduct ? ServiceOrderNeed : 0);
         public const int MaxOfflineSeconds = 2 * 60 * 60;
         public const double OfflineEfficiency = 0.5d;
 

@@ -14,6 +14,14 @@ namespace DragonKebab
         public Zone WindowZone, MoneyZone;
         public readonly List<Car> Cars = new List<Car>();
         public int Served;
+        public Transform Cashier;
+
+        public bool OrderNeeds(ItemType product)
+        {
+            if (Cars.Count == 0) return false;
+            var front = Cars[0];
+            return (product == ItemType.Ayran ? front.WantsAyran : front.Wants) > Tray.CountOf(product);
+        }
         private float spawnTimer = 3f, serveTimer;
 
         public static DriveThru Create(Transform parent)
@@ -65,7 +73,7 @@ namespace DragonKebab
             }
             if (Cars.Count == 0) return;
             Car front = Cars[0];
-            if (!front.AtWindow) return;
+            if (!front.AtWindow || Cashier == null || !Cashier.gameObject.activeInHierarchy) return;
             serveTimer -= Time.deltaTime;
             if (serveTimer > 0f) return;
             serveTimer = Balance.ServeInterval;

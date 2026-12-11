@@ -10,7 +10,6 @@ namespace DragonKebab
         public bool CanFeedGrills = true;
         public bool CanTakeKebabs = true;
         public bool CanCollectLoose = true;
-        public Counter Restocks;
         public System.Action OnTransfer;
 
         private float timer;
@@ -78,11 +77,6 @@ namespace DragonKebab
         private void Take(ItemStack source, ItemType type)
         {
             if (source == null || source.CountOf(type) == 0 || Back.IsFull) return;
-            if (Restocks != null)
-            {
-                var display = Restocks.DisplayFor(type);
-                if (display.Count + Back.CountOf(type) >= display.Capacity) return;
-            }
             Item item = source.TakeTop(type);
             Back.Add(item, true, 0.7f);
             OnTransfer?.Invoke();
