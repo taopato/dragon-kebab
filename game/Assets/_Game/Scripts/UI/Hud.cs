@@ -148,10 +148,10 @@ namespace DragonKebab
             resetLabel.text = Loc.T(resetArmed ? "menu.reset.sure" : "menu.reset");
         }
 
-        public void Toast(string text)
+        public void Toast(string text, float seconds = 1.8f)
         {
             toast.text = text;
-            toastUntil = Time.unscaledTime + 1.8f;
+            toastUntil = Time.unscaledTime + seconds;
             Tween.Pop(toast.transform, 0.3f, 0.3f, Vector3.one);
         }
 

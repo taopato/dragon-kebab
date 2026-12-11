@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace DragonKebab
@@ -20,8 +21,12 @@ namespace DragonKebab
         public const int CounterCap = 24;
 
         public const float CustomerInterval = 3.2f;
+        public const float KnightChance = 0.3f;
+        public const float AyranOrderChance = 0.45f;
         public const int MaxQueue = 6;
         public const float ServeInterval = 0.16f;
+        public const int MaxOfflineSeconds = 2 * 60 * 60;
+        public const double OfflineEfficiency = 0.5d;
 
         public const int PlayerHp = 100;
         public const int HpPerLevel = 40;
@@ -67,6 +72,9 @@ namespace DragonKebab
         public static (int Meat, float Seconds) GrillRecipe(ItemType product)
             => product == ItemType.Adana ? (2, AdanaCookTime) : (1, CookTime);
 
+        public static float GrillSpeed(int level) => 1f + level * 0.25f;
+        public static int UpgradedKebabPrice(int level) => KebabPrice + level;
+
         public static int CustomerOrder(bool knight, float roll)
             => knight ? 3 + Mathf.Min(2, Mathf.FloorToInt(roll * 3f)) : 1 + Mathf.Min(1, Mathf.FloorToInt(roll * 2f));
 
@@ -75,6 +83,28 @@ namespace DragonKebab
 
         public static int OrderValue(ItemType dish, int quantity, int ayrans, int tip, int kebabPrice)
             => quantity * (dish == ItemType.Adana ? AdanaPrice : kebabPrice) + ayrans * AyranPrice + tip;
+
+        public static int OfflineCoins(SaveData save, long nowUtcTicks)
+        {
+            if (!save.IsUnlocked("cashier") || !save.IsUnlocked("cook")
+                || save.lastSavedUtcTicks <= 0 || nowUtcTicks <= save.lastSavedUtcTicks) return 0;
+
+            double seconds = Math.Min(MaxOfflineSeconds, (nowUtcTicks - save.lastSavedUtcTicks) / (double)TimeSpan.TicksPerSecond);
+            double speed = GrillSpeed(Math.Max(0, save.GetLevel("grill")));
+            double knightRate = KnightChance / CustomerInterval;
+            double totalDemand = (1d - KnightChance) / CustomerInterval * 1.5d + knightRate * 4d;
+            double adanaRate = save.IsUnlocked("grill3") ? Math.Min(knightRate * 4d, speed / AdanaCookTime) : 0d;
+            int kebabGrills = save.IsUnlocked("grill2") ? 2 : 1;
+            double kebabRate = Math.Min(totalDemand - adanaRate, kebabGrills * speed / CookTime);
+
+            // Estimate the staffed counter's sales from grill capacity and order sizes.
+            double serviceShare = (kebabRate + adanaRate) / totalDemand;
+            double tipsPerSecond = knightRate * 2d * serviceShare;
+            double drinksPerSecond = save.IsUnlocked("ayran") ? AyranOrderChance * 1.5d / CustomerInterval * serviceShare : 0d;
+            double coinsPerSecond = kebabRate * UpgradedKebabPrice(Math.Max(0, save.GetLevel("taste")))
+                + adanaRate * AdanaPrice + drinksPerSecond * AyranPrice + tipsPerSecond;
+            return (int)Math.Min(int.MaxValue, Math.Floor(seconds * coinsPerSecond * OfflineEfficiency));
+        }
 
         // Splits a payment into bills of BillValue; the last bill carries the remainder.
         public static int[] Bills(int amount)

@@ -56,6 +56,7 @@ namespace DragonKebab
             { "unlocked", ("{0} açıldı!", "{0} unlocked!") },
 
             // HUD
+            { "offline.earned", ("Çevrimdışı kazanç +{0}", "Offline earnings +{0}") },
             { "village.safe", ("Köy güvende", "Village is safe") },
             { "wave.attack", ("Dalga {0}: SALDIRI!", "Wave {0}: ATTACK!") },
             { "wave.next", ("Dalga {0}  {1}", "Wave {0}  {1}") },
