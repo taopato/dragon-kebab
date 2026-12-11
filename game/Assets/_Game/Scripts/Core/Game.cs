@@ -116,6 +116,7 @@ namespace DragonKebab
             TrashBin.Create(root, World.TrashPos);
             tent.gameObject.SetActive(false);
             if (Regions.Playing.Theme == RegionTheme.Ice) Warmth.Build(root);
+            if (Regions.Playing.Theme == RegionTheme.Fire) Volcano.Build(root);
             Ayran = AyranBarrel.Create(root, World.AyranPos);
             Ayran.gameObject.SetActive(false);
             Drive = DriveThru.Create(root);
@@ -167,6 +168,15 @@ namespace DragonKebab
                     a => Lumberjack.Create(Balance.LumberPad, a), () => u.IsUnlocked("cashier"));
                 u.Add("heaters", "u.heaters", Balance.HeaterPrice, Balance.HeaterPad,
                     a => Warmth.AddHeaters(Grills, a), () => u.IsUnlocked("grill2") && u.IsUnlocked("lumber"));
+            }
+            if (Volcano.Active)
+            {
+                // Fire Valley: a well and a bucket carrier who puts out every flare-up.
+                u.Add("well", "u.well", Balance.WellPrice, Balance.WellPad, a =>
+                {
+                    WaterWell.Create(root, Balance.WellPos, a);
+                    Bucketeer.Create(Balance.BucketHome, a);
+                }, () => u.IsUnlocked("cashier"));
             }
             u.Add("wall", "u.wall", 120, new Vector3(0, 0, World.WallZ - 2.2f), a =>
             {

@@ -72,6 +72,9 @@ namespace DragonKebab
             if (counter.MoneyPile.Count > 0) { Doing = "money"; return counter.MoneyZone.transform.position; }
             foreach (var d in g.Unlocks.VisiblePads())
                 if (g.Economy.Money >= d.Pad.Remaining) { Doing = "unlock " + d.Id; return d.PadPos; }
+            if (Volcano.Active && Bucketeer.All.Count == 0)
+                foreach (var t in Grill.Targets)
+                    if (t.Active && t.Burning) { Doing = "douse"; return t.Position + Vector3.back * 1.9f; }
             if (Warmth.Active)
             {
                 if (back.CountOf(ItemType.Wood) > 0) { Doing = "fuel"; return Warmth.Fire.FuelZone.transform.position; }
