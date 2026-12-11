@@ -47,10 +47,10 @@ namespace DragonKebab
                 (l, a) => { g.Player.MaxHp = Balance.PlayerHp + l * Balance.HpPerLevel; g.Player.Hp = g.Player.MaxHp; });
             Add("grill", new[] { 80, 200, 450, 900, 1800 },
                 l => Loc.F("eff.speed", 100 + l * 25, 125 + l * 25),
-                (l, a) => { foreach (var gr in g.Grills) gr.Speed = 1f + l * 0.25f; });
+                (l, a) => { foreach (var gr in g.Grills) gr.Speed = Balance.GrillSpeed(l); });
             Add("taste", new[] { 150, 400, 900, 2000, 4000 },
-                l => Loc.F("eff.price", Balance.KebabPrice + l, Balance.KebabPrice + l + 1),
-                (l, a) => g.KebabPrice = Balance.KebabPrice + l);
+                l => Loc.F("eff.price", Balance.UpgradedKebabPrice(l), Balance.UpgradedKebabPrice(l + 1)),
+                (l, a) => g.KebabPrice = Balance.UpgradedKebabPrice(l));
             Add("tower", new[] { 120, 300, 700, 1500, 3000 },
                 l => Loc.F("eff.tower", Balance.TowerDamage + l, Balance.TowerDamage + l + 1),
                 (l, a) => Tower.Damage = Balance.TowerDamage + l,

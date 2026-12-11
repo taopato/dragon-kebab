@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -34,6 +35,8 @@ namespace DragonKebab
         public int IncomeMultiplier => BoostLeft > 0f ? 2 : 1;
 
         private float saveTimer;
+        private bool paused;
+        private int pendingOfflineCoins;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
@@ -92,6 +95,7 @@ namespace DragonKebab
             MakeIcons();
             Tutorial = Tutorial.Create();
             Economy.Changed += m => Save.money = m;
+            ResumeEarnings();
             if (Dev.Autoplay) gameObject.AddComponent<AutoPilot>();
             if (Dev.UnlockAll) Tween.Delay(0.2f, () => { foreach (var d in Unlocks.Defs) if (!Unlocks.IsUnlocked(d.Id)) Unlocks.Complete(d); });
             gameObject.AddComponent<DevRunner>();
@@ -235,16 +239,44 @@ namespace DragonKebab
 
         public void SaveNow()
         {
+            if (Dev.Fresh || paused) return;
+            WriteSave(DateTime.UtcNow.Ticks);
+        }
+
+        private void ResumeEarnings()
+        {
             if (Dev.Fresh) return;
-            Save.money = Economy.Money;
+            long now = DateTime.UtcNow.Ticks;
+            pendingOfflineCoins = Balance.OfflineCoins(Save, now);
+            WriteSave(now);
+        }
+
+        private void WriteSave(long nowUtcTicks)
+        {
+            int award = Math.Min(pendingOfflineCoins, int.MaxValue - Economy.Money);
+            Save.money = Economy.Money + award;
             Save.boostLeft = BoostLeft;
-            try { Save.Write(); } catch (System.Exception e) { Debug.LogWarning("[Save] " + e.Message); }
+            try { Save.Write(nowUtcTicks); }
+            catch (Exception e)
+            {
+                Save.money = Economy.Money;
+                Debug.LogWarning("[Save] " + e.Message);
+                return;
+            }
+
+            pendingOfflineCoins = 0;
+            if (award <= 0) return;
+            Economy.Add(award);
+            Tween.Delay(0f, () =>
+            {
+                if (Hud != null) Hud.Toast(Loc.F("offline.earned", Ui.Money(award)), 4f);
+            });
         }
 
         public void ResetProgress()
         {
             string lang = Save.lang;
-            if (!Dev.Fresh) new SaveData { lang = lang }.Write();
+            if (!Dev.Fresh) new SaveData { lang = lang }.Write(DateTime.UtcNow.Ticks);
             Reload();
         }
 
@@ -268,12 +300,26 @@ namespace DragonKebab
 
         private void Update()
         {
+            if (paused) return;
             if (BoostLeft > 0f) BoostLeft = Mathf.Max(0f, BoostLeft - Time.unscaledDeltaTime);
             saveTimer += Time.unscaledDeltaTime;
             if (saveTimer > 5f) { saveTimer = 0f; SaveNow(); }
         }
 
-        private void OnApplicationPause(bool paused) { if (paused) SaveNow(); }
+        private void OnApplicationPause(bool isPaused)
+        {
+            if (isPaused == paused) return;
+            if (isPaused)
+            {
+                SaveNow();
+                paused = true;
+            }
+            else
+            {
+                paused = false;
+                ResumeEarnings();
+            }
+        }
         private void OnApplicationQuit() => SaveNow();
         private void OnDestroy() { if (I == this) I = null; }
     }

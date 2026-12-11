@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 
 namespace DragonKebab.Tests
@@ -82,6 +83,43 @@ namespace DragonKebab.Tests
             Assert.AreEqual(ItemType.Kebab, Balance.CustomerDish(true, 4, 0));
             Assert.AreEqual(ItemType.Kebab, Balance.CustomerDish(true, 4, 3));
             Assert.AreEqual(ItemType.Adana, Balance.CustomerDish(true, 4, 4));
+        }
+
+        [Test]
+        public void OfflineCoinsRequiresBothWorkersAndAValidCheckpoint()
+        {
+            long now = new DateTime(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc).Ticks;
+            var save = new SaveData { lastSavedUtcTicks = now - TimeSpan.TicksPerHour };
+            save.Unlock("cook");
+            Assert.AreEqual(0, Balance.OfflineCoins(save, now));
+            save = new SaveData { lastSavedUtcTicks = now - TimeSpan.TicksPerHour };
+            save.Unlock("cashier");
+            Assert.AreEqual(0, Balance.OfflineCoins(save, now));
+            save.Unlock("cook");
+            Assert.AreEqual(0, Balance.OfflineCoins(save, save.lastSavedUtcTicks));
+            Assert.AreEqual(0, Balance.OfflineCoins(save, save.lastSavedUtcTicks - 1));
+
+            var legacy = SaveData.FromJson("{\"money\":42,\"unlocked\":[\"cook\",\"cashier\"]}");
+            Assert.AreEqual(42, legacy.money);
+            Assert.AreEqual(0, Balance.OfflineCoins(legacy, now));
+        }
+
+        [Test]
+        public void OfflineCoinsPaysHalfTheEstimateForAtMostTwoHours()
+        {
+            long now = new DateTime(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc).Ticks;
+            var save = new SaveData { lastSavedUtcTicks = now };
+            save.Unlock("cook");
+            save.Unlock("cashier");
+            save.Unlock("grill2");
+            double unitDemand = ((1d - Balance.KnightChance) * 1.5d + Balance.KnightChance * 4d) / Balance.CustomerInterval;
+            double tips = Balance.KnightChance * 2d / Balance.CustomerInterval;
+            int oneHour = (int)Math.Floor((unitDemand * Balance.KebabPrice + tips) * 1800d);
+            int twoHours = (int)Math.Floor((unitDemand * Balance.KebabPrice + tips) * 3600d);
+            Assert.AreEqual(oneHour, Balance.OfflineCoins(save, now + TimeSpan.TicksPerHour));
+            Assert.AreEqual(twoHours, Balance.OfflineCoins(save, now + 2 * TimeSpan.TicksPerHour));
+            Assert.AreEqual(twoHours, Balance.OfflineCoins(save, now + 10 * TimeSpan.TicksPerHour));
+            Assert.AreEqual(0, Balance.OfflineCoins(SaveData.FromJson(save.ToJson()), now));
         }
 
         [Test]

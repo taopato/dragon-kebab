@@ -26,7 +26,7 @@ namespace DragonKebab
             g.transform.position = new Vector3(counter.Position.x + Random.Range(-1.5f, 1.5f), 0f, -19f);
             var c = g.AddComponent<Customer>();
             c.counter = counter;
-            bool knight = Random.value < 0.3f;
+            bool knight = Random.value < Balance.KnightChance;
             if (knight) c.rig = Rig.Knight(g.transform, 1.65f);
             else
             {
@@ -41,7 +41,7 @@ namespace DragonKebab
             c.Order = c.Wants = Balance.CustomerOrder(knight, Random.value);
             c.Dish = Balance.CustomerDish(knight, c.Order, counter.AvailableAdana());
             c.Tip = knight ? Random.Range(1, 4) : 0;
-            if (counter.SellsAyran && Random.value < 0.45f) c.AyranOrder = c.WantsAyran = Random.Range(1, 3);
+            if (counter.SellsAyran && Random.value < Balance.AyranOrderChance) c.AyranOrder = c.WantsAyran = Random.Range(1, 3);
             c.hands = Art.Empty("Hands", g.transform, new Vector3(0, 0.95f, 0.42f)).AddComponent<ItemStack>();
             c.hands.Capacity = 20;
             c.BuildBubble();

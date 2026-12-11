@@ -19,6 +19,7 @@ namespace DragonKebab
         public List<int> levelVals = new List<int>();
         public string lang = "";
         public float boostLeft;
+        public long lastSavedUtcTicks;
 
         public int GetLevel(string id)
         {
@@ -78,12 +79,22 @@ namespace DragonKebab
 
         public static SaveData Load() => File.Exists(FilePath) ? FromJson(File.ReadAllText(FilePath)) : new SaveData();
 
-        public void Write()
+        public void Write(long nowUtcTicks)
         {
+            long previousCheckpoint = lastSavedUtcTicks;
+            lastSavedUtcTicks = Math.Max(lastSavedUtcTicks, nowUtcTicks);
             string tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, ToJson());
-            if (File.Exists(FilePath)) File.Delete(FilePath);
-            File.Move(tmp, FilePath);
+            try
+            {
+                File.WriteAllText(tmp, ToJson());
+                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null);
+                else File.Move(tmp, FilePath);
+            }
+            catch
+            {
+                lastSavedUtcTicks = previousCheckpoint;
+                throw;
+            }
         }
     }
 }
