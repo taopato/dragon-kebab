@@ -208,6 +208,7 @@ namespace DragonKebab
             Tween.Delay(0.3f, () =>
             {
                 LooseItem.Drop(ItemType.Meat, at, n);
+                Game.I.RecordHarvest(n);
                 Art.Burst(at + Vector3.up * 0.4f, Art.Hex("#BCAAA4"), 10, 0.6f, 1.5f, 0.8f, -0.2f);
                 Sfx.Play(Sfx.Pick, 0.5f, 0.7f);
             });
@@ -274,12 +275,24 @@ namespace DragonKebab
         private Vector3 ForestBrain(float dt)
         {
             var player = Game.I.Player;
-            Vector3 toPlayer = player.transform.position - transform.position;
-            toPlayer.y = 0f;
-            float dist = toPlayer.magnitude;
-            if (Kind == DragonKind.Lizard && dist < 3.2f && !player.Fainted)
+            var soldier = SoldierThreat();
+            Vector3 toTarget = player.transform.position - transform.position;
+            toTarget.y = 0f;
+            float dist = player.Fainted ? float.PositiveInfinity : toTarget.magnitude;
+            if (soldier != null)
             {
-                Vector3 away = -toPlayer.normalized;
+                Vector3 toSoldier = soldier.transform.position - transform.position;
+                toSoldier.y = 0f;
+                if (toSoldier.magnitude < dist)
+                {
+                    toTarget = toSoldier;
+                    dist = toSoldier.magnitude;
+                }
+                else soldier = null;
+            }
+            if (Kind == DragonKind.Lizard && dist < 3.2f)
+            {
+                Vector3 away = -toTarget.normalized;
                 if (transform.position.z < World.ForestMinZ + 1f) away.z = Mathf.Abs(away.z) + 0.3f;
                 Vector3 escape = transform.position + away.normalized * Balance.NavigationEscapeDistance;
                 escape.x = Mathf.Clamp(escape.x, World.MinX, World.MaxX);
@@ -287,23 +300,14 @@ namespace DragonKebab
                 return Toward(escape, speed * 0.85f);
             }
             float aggro = Kind == DragonKind.Brute ? 5.5f : 4.2f;
-            if (bite > 0 && dist < aggro && !player.Fainted && player.transform.position.z > World.WallZ - 0.5f)
+            Vector3 targetPosition = soldier != null ? soldier.transform.position : player.transform.position;
+            if (bite > 0 && dist < aggro && targetPosition.z > World.WallZ - 0.5f)
             {
-                attackTimer -= dt;
                 float reach = 0.9f + Size * 0.3f;
-                if (dist > reach) return Toward(player.transform.position, speed * 1.1f);
-                if (attackTimer <= 0f)
-                {
-                    attackTimer = Kind == DragonKind.Brute ? 1.7f : 1.4f;
-                    puppet.Shot(attackState, 1.4f);
-                    Vector3 from = transform.position;
-                    int dmg = bite;
-                    Tween.Delay(0.25f, () =>
-                    {
-                        if (this != null && !Dead && (Game.I.Player.transform.position - from).magnitude < reach + 0.8f) Game.I.Player.Hurt(dmg, from);
-                    });
-                }
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(toPlayer), dt * 10f);
+                if (dist > reach) return Toward(targetPosition, speed * 1.1f);
+                Bite(soldier, reach, dt);
+                if (toTarget.sqrMagnitude > 0f)
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(toTarget), dt * 10f);
                 return Vector3.zero;
             }
             wanderTimer -= dt;
@@ -316,6 +320,43 @@ namespace DragonKebab
                 return Vector3.zero;
             }
             return Toward(wanderTarget, speed * 0.45f);
+        }
+
+        private Soldier SoldierThreat()
+        {
+            Soldier nearest = null;
+            float best = float.PositiveInfinity;
+            foreach (var soldier in Soldier.All)
+            {
+                if (soldier.Fainted || !soldier.Hunts(this)) continue;
+                float distance = (transform.position - soldier.transform.position).sqrSqr();
+                if (distance >= best) continue;
+                best = distance;
+                nearest = soldier;
+            }
+            return nearest;
+        }
+
+        private void Bite(Soldier soldier, float reach, float dt)
+        {
+            attackTimer -= dt;
+            if (attackTimer > 0f) return;
+            attackTimer = Kind == DragonKind.Brute ? 1.7f : 1.4f;
+            puppet.Shot(attackState, 1.4f);
+            Vector3 from = transform.position;
+            float range = reach + 0.8f;
+            bool attackingPlayer = soldier == null;
+            Tween.Delay(0.25f, () =>
+            {
+                if (this == null || Dead) return;
+                if (attackingPlayer)
+                {
+                    var player = Game.I.Player;
+                    if ((player.transform.position - from).sqrSqr() < range * range) player.Hurt(bite, from);
+                }
+                else if (soldier != null && (soldier.transform.position - from).sqrSqr() < range * range)
+                    soldier.Hurt(bite);
+            });
         }
 
         private Vector3 WaveBrain(float dt)

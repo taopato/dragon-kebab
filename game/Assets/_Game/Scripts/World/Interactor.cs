@@ -44,6 +44,16 @@ namespace DragonKebab
                     z.MarkOccupied();
                     Take(z.Stack, z.Item);
                     break;
+                case ZoneKind.DepotIn:
+                    if (!IsPlayer) return;
+                    z.MarkOccupied();
+                    Give(z.Stack, ItemType.Meat);
+                    break;
+                case ZoneKind.DepotOut:
+                    if (!IsPlayer) return;
+                    z.MarkOccupied();
+                    Take(z.Stack, ItemType.Meat);
+                    break;
                 case ZoneKind.CounterStock:
                     if (!CanTakeKebabs && !IsPlayer) return;
                     z.MarkOccupied();
@@ -76,7 +86,7 @@ namespace DragonKebab
 
         private void Take(ItemStack source, ItemType type)
         {
-            if (source == null || source.CountOf(type) == 0 || Back.IsFull) return;
+            if (source == null || source.CountOf(type) == 0 || !Back.CanAccept(type)) return;
             Item item = source.TakeTop(type);
             Back.Add(item, true, 0.7f);
             OnTransfer?.Invoke();
@@ -104,7 +114,7 @@ namespace DragonKebab
             for (int i = loose.Count - 1; i >= 0; i--)
             {
                 LooseItem l = loose[i];
-                if (l == null || !l.Ready || Back.IsFull) continue;
+                if (l == null || !l.Ready || !Back.CanAccept(l.Type)) continue;
                 Vector3 d = l.transform.position - p;
                 d.y = 0f;
                 if (d.sqrMagnitude > Balance.PickupRadius * Balance.PickupRadius) continue;

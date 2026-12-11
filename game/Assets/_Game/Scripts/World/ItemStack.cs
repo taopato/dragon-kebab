@@ -9,6 +9,7 @@ namespace DragonKebab
     {
         public int Capacity = 999;
         public bool AnyType = true;
+        public bool SeparateFoodTypes;
         public ItemType Accepts;
         public int Columns = 1, Rows = 1;
         public float CellX = 0.6f, CellZ = 0.6f;
@@ -36,7 +37,8 @@ namespace DragonKebab
             return n;
         }
 
-        public bool CanAccept(ItemType t) => !IsFull && (AnyType || t == Accepts);
+        public bool CanAccept(ItemType t) => !IsFull && (AnyType || t == Accepts)
+            && (!SeparateFoodTypes || IsEmpty || Balance.CarryGroup(items[0].Type) == Balance.CarryGroup(t));
 
         public void Add(Item item, bool animate = true, float arc = 0.9f)
         {
@@ -65,6 +67,15 @@ namespace DragonKebab
                 return item;
             }
             return null;
+        }
+
+        public bool TransferTo(ItemStack destination, ItemType type)
+        {
+            if (destination == null || !destination.CanAccept(type)) return false;
+            Item item = TakeTop(type);
+            if (item == null) return false;
+            destination.Add(item);
+            return true;
         }
 
         public void Clear()

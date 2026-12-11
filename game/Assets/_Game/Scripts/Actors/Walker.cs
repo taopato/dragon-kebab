@@ -37,6 +37,13 @@ namespace DragonKebab
             if (agent != null && agent.isOnNavMesh) agent.ResetPath();
         }
 
+        public void Warp(Vector3 position)
+        {
+            if (agent == null) { transform.position = position; return; }
+            agent.enabled = true;
+            VillageNavigation.Place(agent, position);
+        }
+
         public void Nudge(Vector3 step)
         {
             if (agent != null && agent.isOnNavMesh) agent.Move(step);

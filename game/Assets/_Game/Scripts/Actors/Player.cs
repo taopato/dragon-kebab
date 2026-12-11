@@ -41,6 +41,7 @@ namespace DragonKebab
             p.backPivot = Art.Empty("BackPivot", g.transform, new Vector3(0, 0.95f, -0.42f)).transform;
             p.Back = Art.Empty("Back", p.backPivot).AddComponent<ItemStack>();
             p.Back.Capacity = Balance.StartCapacity;
+            p.Back.SeparateFoodTypes = true;
             p.Fighter = g.AddComponent<Fighter>();
             p.Fighter.Interval = Balance.PlayerAttackInterval;
             p.Fighter.Range = Balance.PlayerAttackRange;
@@ -113,6 +114,7 @@ namespace DragonKebab
         private void Faint()
         {
             Fainted = true;
+            Interactor.enabled = false;
             Rig.Puppet.Flash(false, Color.white);
             Rig.Die();
             int meat = 0;
@@ -129,6 +131,7 @@ namespace DragonKebab
             Warp(World.PlayerStart);
             Hp = MaxHp;
             Fainted = false;
+            Interactor.enabled = true;
             Rig.Revive();
             Tween.Pop(Rig.transform, 0.3f, 0.3f, Vector3.one);
             Art.Burst(transform.position + Vector3.up, Art.Hex("#A5D6A7"), 20, 0.3f, 3f, 0.8f, -0.4f);

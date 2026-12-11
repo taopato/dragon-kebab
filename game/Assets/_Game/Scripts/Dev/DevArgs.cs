@@ -65,7 +65,8 @@ namespace DragonKebab
 
     public sealed class DevRunner : MonoBehaviour
     {
-        private int shot, collisionSamples, insideSolidFrames;
+        private int shot, collisionSamples, insideSolidFrames, meatSamples, meatMismatches;
+        private float nextMeatSample;
 
         private void Start()
         {
@@ -88,6 +89,7 @@ namespace DragonKebab
             if (Debug.isDebugBuild && (dev.Autoplay || dev.Shots.Count > 0))
             {
                 collisionSamples++;
+                CheckMeat();
                 var position = Game.I.Player.transform.position + Vector3.up * Balance.NavigationProbeHeight;
                 if (Physics.CheckSphere(position, Balance.NavigationProbeRadius, Physics.AllLayers, QueryTriggerInteraction.Ignore))
                 {
@@ -120,14 +122,35 @@ namespace DragonKebab
                     $"task={pilot?.Doing} player={game.Player.transform.position} bag={game.Player.Back.Count} front={front?.AtCounter}/{front?.Wants}/{front?.transform.position} " +
                     $"grill2={game.Grills[1].Input.Count}/{game.Grills[1].Received}/{game.Grills[1].CookZone.PlayerPresent} " +
                     $"chefs={game.Grills[0].ChefPresent}/{game.Grills[1].ChefPresent}/{game.Grills[2].ChefPresent} " +
-                    $"cashier={counter.RegisterZone.ActorPresent(counter.Cashier)} driveSold={game.Drive.Served}");
+                    $"cashier={counter.RegisterZone.ActorPresent(counter.Cashier)} driveSold={game.Drive.Served} " +
+                    $"depot={game.Depot.Stock.Count} delivered={game.Depot.Delivered} supplied={game.Depot.Supplied}");
                 shot++;
             }
             if (dev.QuitAfter > 0f && Time.time >= dev.QuitAfter)
             {
-                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep + " insideSolid=" + insideSolidFrames + "/" + collisionSamples);
+                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep + " insideSolid=" + insideSolidFrames + "/" + collisionSamples + " meatMismatches=" + meatMismatches + "/" + meatSamples);
                 Application.Quit();
             }
+        }
+
+        private void CheckMeat()
+        {
+            if (Time.time < nextMeatSample) return;
+            nextMeatSample = Time.time + Balance.ConservationSampleInterval;
+            meatSamples++;
+
+            var game = Game.I;
+            int counted = game.Depot.Stock.Count + game.Player.Back.CountOf(ItemType.Meat);
+            foreach (var grill in game.Grills) counted += grill.Input.Count + grill.MeatCommitted;
+            foreach (var soldier in Soldier.All) counted += soldier.MeatCarried;
+            foreach (var porter in SupplyPorter.All) counted += porter.MeatCarried;
+            foreach (var item in LooseItem.All)
+                if (item.Type == ItemType.Meat) counted++;
+
+            if (counted == game.MeatHarvested) return;
+            meatMismatches++;
+            if (meatMismatches == 1)
+                Debug.LogWarning($"[Dev] Meat mismatch at {Time.time:F1}s: harvested={game.MeatHarvested}, counted={counted}");
         }
     }
 }

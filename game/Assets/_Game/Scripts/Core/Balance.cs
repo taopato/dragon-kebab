@@ -64,6 +64,8 @@ namespace DragonKebab
         public const float StaffSpeed = 3.6f;
         public const int StaffCapacity = 4;
         public const float StaffThinkInterval = 0.25f;
+        public const float StaffSpeedPerLevel = 0.1f;
+        public static float StaffSpeedFactor(int level) => 1f + StaffSpeedPerLevel * level;
         public const float StaffSafeDistance = 2.2f;
         public const float ChefAssist = 1.5f;
         public const float CashierAssist = 2f;
@@ -78,6 +80,8 @@ namespace DragonKebab
         public static readonly Vector3 MarketPorterPad = new Vector3(-1.2f, 0f, -4.45f);
         public static readonly Vector3 LegacyPorterHome = new Vector3(3.2f, 0f, -5.2f);
         public static readonly Vector3 DriveCashierOffset = new Vector3(1.8f, 0f, 1.4f);
+
+        public static ItemType CarryGroup(ItemType type) => type == ItemType.Adana ? ItemType.Kebab : type;
 
         public static float CookRate(bool player, bool chef) => player && chef ? ChefAssist : 1f;
 
@@ -109,7 +113,31 @@ namespace DragonKebab
         public const float PlayerAttackInterval = 0.38f;
         public const float PlayerAttackRange = 2.1f;
 
-        public const int SoldierDamage = 1;
+        public const int SoldierDamage = 2;
+        public const int SoldierHealth = 60;
+        public const float SoldierRespawnTime = 5f;
+        public const float SoldierReach = 1.7f;
+        public const float SoldierHuntTimeout = 12f;
+        public const float SoldierLootRange = 4f;
+        public const float SoldierLootWait = 0.9f;
+        public const float SoldierDefenseRange = 8f;
+        public const int SoldiersPerTarget = 2;
+        public const int DepotCapacity = 40;
+        public const int DepotCapacityPerLevel = 20;
+        public const int SupplyFillPercent = 60;
+        public const int SupplyPorterPrice = 350;
+        public const int SupplyPorter2Price = 600;
+        public const int BarracksDepotPrice = 300;
+        public const float ConservationSampleInterval = 1f;
+        public static readonly Vector3 DepotPosition = new Vector3(3.6f, 0f, 3.2f);
+        public static readonly Vector3 DepotInputOffset = new Vector3(0f, 0f, 1.85f);
+        public static readonly Vector3 DepotOutputOffset = new Vector3(0f, 0f, -1.8f);
+        public static readonly Vector3 SupplyPorterPad = new Vector3(5.85f, 0f, 1.6f);
+        public static readonly Vector3 SupplyPorter2Pad = new Vector3(5.85f, 0f, 3.95f);
+        public static readonly Vector3 DefenseRallyOffset = Vector3.back * 1.15f;
+
+        public static bool NeedsMeat(int count, int capacity)
+            => capacity > 0 && (long)count * 100 < (long)capacity * SupplyFillPercent;
         public const float SoldierAttackInterval = 0.55f;
         public const int SoldierCapacity = 5;
 

@@ -113,7 +113,7 @@ namespace DragonKebab
             Box("Chimney cap", house, new Vector3(0.72f, 3.62f, 0.61f), new Vector3(0.50f, 0.16f, 0.54f), Sandstone);
         }
 
-        public static void MarketStall(Transform parent, string signKey, Color awning)
+        public static void MarketStall(Transform parent, string signKey, Color awning, Texture2D signIcon = null)
         {
             Box("Counter stone base", parent, new Vector3(0, 0.22f, 0.08f), new Vector3(2.82f, 0.44f, 1.34f), DarkStone);
             Box("Wooden counter", parent, new Vector3(0, 0.54f, 0.08f), new Vector3(2.80f, 0.63f, 1.30f), HoneyWood);
@@ -139,7 +139,7 @@ namespace DragonKebab
             sign.gameObject.AddComponent<Billboard>();
             Ui.Image(sign.transform, Sprites.RoundRect, Art.Hex("#D7AB66"), Vector2.zero, new Vector2(354, 66));
             Ui.Image(sign.transform, Sprites.RoundRect, Timber, Vector2.zero, new Vector2(342, 54));
-            Ui.Image(sign.transform, Sprites.Of(Sprites.KebabIcon), Color.white, new Vector2(-132, 0), new Vector2(45, 45));
+            Ui.Image(sign.transform, Sprites.Of(signIcon != null ? signIcon : Sprites.KebabIcon), Color.white, new Vector2(-132, 0), new Vector2(45, 45));
             Ui.Label(sign.transform, Loc.T(signKey), 29, Art.Hex("#FFF1D2"), new Vector2(21, 0), new Vector2(285, 55));
         }
 

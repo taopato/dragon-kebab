@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum ZoneKind { GrillIn, GrillCook, GrillOut, CounterStock, Register, Money, Unlock, Upgrade }
+    public enum ZoneKind { GrillIn, GrillCook, GrillOut, DepotIn, DepotOut, CounterStock, Register, Money, Unlock, Upgrade }
 
     // Ground areas for item transfers and staffed work.
     public sealed class Zone : MonoBehaviour

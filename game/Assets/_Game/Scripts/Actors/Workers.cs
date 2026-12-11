@@ -3,101 +3,226 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    // Knight from the barracks: defends against waves, otherwise hunts in the forest and brings meat to the grills.
     public sealed class Soldier : MonoBehaviour
     {
+        private enum Duty { Idle, Hunting, Looting, Delivering, Defending, Fainted }
+
         public static readonly List<Soldier> All = new List<Soldier>();
         private Walker walker;
         private Fighter fighter;
         private ItemStack back;
         private Rig rig;
-        private float think;
+        private Vector3 home, lootCenter;
+        private Dragon target;
+        private Duty duty;
+        private float think, transfer, timeout;
+        private int health = Balance.SoldierHealth;
 
-        public static Soldier Create(Vector3 pos)
+        public int MeatCarried => back.Count;
+        public bool Fainted => duty == Duty.Fainted;
+
+        public static Soldier Create(Vector3 home)
         {
-            var g = new GameObject("Soldier");
-            g.transform.position = pos;
-            var s = g.AddComponent<Soldier>();
-            s.rig = Rig.Knight(g.transform, 1.7f);
-            var sword = Art.Model("Weapons/Sword", s.rig.Hand, Vector3.zero, 0.8f);
-            sword.transform.localRotation = Quaternion.Euler(0, 0, 0);
+            var soldier = Art.Empty("Soldier", null, home).AddComponent<Soldier>();
+            soldier.home = home;
+            soldier.rig = Rig.Knight(soldier.transform, 1.7f);
+            var sword = Art.Model("Weapons/Sword", soldier.rig.Hand, Vector3.zero, 0.8f);
+            sword.transform.localRotation = Quaternion.identity;
             Art.SetLayerShadows(sword, false);
-            s.walker = g.AddComponent<Walker>();
-            s.walker.Rig = s.rig;
-            s.walker.Speed = 3.6f;
-            s.fighter = g.AddComponent<Fighter>();
-            s.fighter.Damage = Balance.SoldierDamage * 2;
-            s.fighter.Interval = Balance.SoldierAttackInterval;
-            s.fighter.Range = 1.7f;
-            s.fighter.Rig = s.rig;
-            s.back = Art.Empty("Back", g.transform, new Vector3(0, 1.0f, -0.45f)).AddComponent<ItemStack>();
-            s.back.Capacity = Balance.SoldierCapacity;
-            var it = g.AddComponent<Interactor>();
-            it.Back = s.back;
-            it.CanTakeKebabs = false;
-            Tween.ScaleIn(s.rig.transform, Vector3.one);
-            All.Add(s);
-            return s;
+            soldier.walker = soldier.gameObject.AddComponent<Walker>();
+            soldier.walker.Rig = soldier.rig;
+            soldier.fighter = soldier.gameObject.AddComponent<Fighter>();
+            soldier.fighter.Interval = Balance.SoldierAttackInterval;
+            soldier.fighter.Range = Balance.SoldierReach;
+            soldier.fighter.Rig = soldier.rig;
+            soldier.fighter.TargetFilter = dragon => dragon == soldier.target;
+            soldier.back = Art.Empty("Back", soldier.transform, new Vector3(0, 1f, -0.45f)).AddComponent<ItemStack>();
+            soldier.back.AnyType = false;
+            soldier.back.Accepts = ItemType.Meat;
+            Tween.ScaleIn(soldier.rig.transform, Vector3.one);
+            All.Add(soldier);
+            return soldier;
         }
 
         private void OnDestroy() => All.Remove(this);
 
+        public bool Hunts(Dragon dragon) => target == dragon && duty == Duty.Hunting;
+
+        public void Hurt(int damage)
+        {
+            if (Fainted || damage <= 0) return;
+            health -= damage;
+            if (health > 0) return;
+
+            duty = Duty.Fainted;
+            target = null;
+            timeout = Time.time + Balance.SoldierRespawnTime;
+            LooseItem.Drop(ItemType.Meat, transform.position, back.Count);
+            back.Clear();
+            fighter.enabled = false;
+            walker.enabled = false;
+            rig.gameObject.SetActive(false);
+        }
+
         private void Update()
         {
-            think -= Time.deltaTime;
-            if (think > 0f) return;
-            think = 0.25f;
-            Vector3 p = transform.position;
-            // 1) Wave dragons anywhere get priority.
-            Dragon enemy = Fighter.Nearest(p, 40f, true);
-            if (enemy != null) { Chase(enemy); return; }
-            // 2) Full (or nothing left to hunt) -> feed the emptiest grill.
-            Dragon prey = NearestPrey(p);
-            LooseItem drop = NearestDrop(p);
-            if (back.IsFull || (back.Count > 0 && prey == null && drop == null))
+            if (Fainted)
             {
-                Grill g = Game.I.EmptiestGrill();
-                if (g != null) { walker.GoTo(g.InZone.transform.position, 0.3f); return; }
+                if (Time.time < timeout) return;
+                health = Balance.SoldierHealth;
+                walker.Warp(home);
+                walker.enabled = true;
+                fighter.enabled = true;
+                rig.gameObject.SetActive(true);
+                duty = Duty.Idle;
             }
-            // 3) Pick up meat lying around, else hunt.
-            if (drop != null && !back.IsFull) { walker.GoTo(drop.transform.position, 0.4f); return; }
-            if (prey != null) { Chase(prey); return; }
-            walker.GoTo(Game.I.Barracks.transform.position + new Vector3(Random.Range(-1.5f, 1.5f), 0, -2f), 0.3f);
+
+            var game = Game.I;
+            walker.Speed = Balance.StaffSpeed * Balance.StaffSpeedFactor(game.Save.GetLevel("staffspeed"));
+            fighter.Damage = Balance.SoldierDamage + game.Save.GetLevel("soldierpower");
+            back.Capacity = Balance.SoldierCapacity + game.Save.GetLevel("staffbag");
+            rig.Carrying = !back.IsEmpty;
+
+            think -= Time.deltaTime;
+            if (game.Waves.Active != (duty == Duty.Defending))
+            {
+                target = null;
+                duty = game.Waves.Active ? Duty.Defending : Duty.Idle;
+                think = 0f;
+            }
+            if (think <= 0f)
+            {
+                think = Balance.StaffThinkInterval;
+                Decide(game);
+            }
+            transfer -= Time.deltaTime;
+            if (transfer > 0f) return;
+            transfer = Balance.TransferInterval;
+            if (duty == Duty.Delivering && game.Depot.InZone.ActorPresent(transform))
+                game.Depot.Receive(back);
+            else if (duty == Duty.Looting && !back.IsFull)
+            {
+                var drop = FindDrop();
+                if (drop != null && (drop.transform.position - transform.position).sqrSqr() <= Balance.PickupRadius * Balance.PickupRadius)
+                    back.Add(drop.Claim());
+            }
         }
 
-        // Soldiers hunt the small forest dragons only; the deep forest is the player's job.
-        private static Dragon NearestPrey(Vector3 p)
+        private void Decide(Game game)
+        {
+            Vector3 position = transform.position;
+            if (duty == Duty.Defending)
+            {
+                Vector3 rally = World.GatePos + Balance.DefenseRallyOffset;
+                target = Fighter.Nearest(rally, Balance.SoldierDefenseRange, waveOnly: true);
+                if (target == null) walker.GoTo(rally);
+                else Chase(target);
+                return;
+            }
+
+            if (duty == Duty.Hunting)
+            {
+                if (target != null && target.Dead)
+                {
+                    lootCenter = target.transform.position;
+                    timeout = Time.time + Balance.SoldierLootWait;
+                    target = null;
+                    duty = Duty.Looting;
+                }
+                else if (target != null && Time.time < timeout && target.transform.position.z <= World.MaxZ)
+                {
+                    if ((target.transform.position - position).sqrSqr() <= fighter.Range * fighter.Range)
+                        timeout = float.PositiveInfinity;
+                    Chase(target);
+                    return;
+                }
+                else
+                {
+                    target = null;
+                    duty = Duty.Idle;
+                    walker.GoTo(home);
+                    return;
+                }
+            }
+
+            if (duty == Duty.Looting && !back.IsFull)
+            {
+                var drop = FindDrop();
+                if (drop != null) { walker.GoTo(drop.transform.position); return; }
+                if (Time.time < timeout) { walker.GoTo(lootCenter); return; }
+                duty = Duty.Idle;
+            }
+
+            if (duty == Duty.Delivering && back.IsEmpty) duty = Duty.Idle;
+            if (duty != Duty.Delivering && !back.IsFull)
+                target = FindPrey(position, game.Save.GetLevel("soldierarmor") > 0);
+            if (target != null)
+            {
+                duty = Duty.Hunting;
+                timeout = Time.time + Balance.SoldierHuntTimeout;
+                Chase(target);
+            }
+            else if (!back.IsEmpty && game.Depot.isActiveAndEnabled)
+            {
+                duty = Duty.Delivering;
+                walker.GoTo(game.Depot.InZone.transform.position);
+            }
+            else
+            {
+                duty = Duty.Idle;
+                walker.GoTo(home);
+            }
+        }
+
+        private void Chase(Dragon dragon)
+        {
+            Vector3 position = dragon.transform.position;
+            if ((position - transform.position).sqrSqr() > fighter.Range * fighter.Range)
+                walker.GoTo(position, fighter.Range - Balance.NavigationArrivalTolerance * 2f);
+            else
+            {
+                walker.Halt();
+                walker.Face(position);
+            }
+        }
+
+        private static Dragon FindPrey(Vector3 position, bool armor)
         {
             Dragon best = null;
-            float bestD = 40f * 40f;
-            foreach (var d in Dragon.All)
+            float nearest = float.PositiveInfinity;
+            foreach (var dragon in Dragon.All)
             {
-                if (d.Dead || d.Wave || d.Tier > 1) continue;
-                float sq = (d.transform.position - p).sqrMagnitude;
-                if (sq < bestD) { bestD = sq; best = d; }
+                if (dragon.Dead || dragon.Wave || dragon.Tier > (armor ? 2 : 1)
+                    || dragon.transform.position.z > (armor ? World.MaxZ : Mathf.Min(World.MaxZ, World.DeepMinZ))) continue;
+
+                float distance = (position - dragon.transform.position).sqrSqr();
+                if (distance >= nearest) continue;
+                int hunters = 0;
+                foreach (var soldier in All)
+                    if (soldier.Hunts(dragon)) hunters++;
+                if (hunters >= Balance.SoldiersPerTarget) continue;
+                nearest = distance;
+                best = dragon;
             }
             return best;
         }
 
-        private void Chase(Dragon d)
+        private LooseItem FindDrop()
         {
-            Vector3 to = d.transform.position - transform.position;
-            to.y = 0f;
-            if (to.magnitude > fighter.Range * 0.8f) walker.GoTo(d.transform.position, fighter.Range * 0.7f);
-            else walker.Face(d.transform.position);
-        }
-
-        private static LooseItem NearestDrop(Vector3 p)
-        {
-            LooseItem best = null;
-            float bestD = 18f * 18f;
-            foreach (var l in LooseItem.All)
+            LooseItem nearest = null;
+            float best = float.PositiveInfinity;
+            foreach (var drop in LooseItem.All)
             {
-                if (l.transform.position.z > World.DeepMinZ) continue;
-                float d = (l.transform.position - p).sqrSqr();
-                if (d < bestD) { bestD = d; best = l; }
+                if (!drop.Ready || drop.Type != ItemType.Meat
+                    || drop.transform.position.z > World.MaxZ
+                    || (drop.transform.position - lootCenter).sqrSqr() > Balance.SoldierLootRange * Balance.SoldierLootRange) continue;
+
+                float distance = (drop.transform.position - transform.position).sqrSqr();
+                if (distance >= best) continue;
+                nearest = drop;
+                best = distance;
             }
-            return best;
+            return nearest;
         }
     }
 
@@ -129,6 +254,7 @@ namespace DragonKebab
             if (think > 0f) return;
             think = Balance.StaffThinkInterval;
 
+            walker.Speed = Balance.StaffSpeed * Balance.StaffSpeedFactor(Game.I.Save.GetLevel("staffspeed"));
             Vector3 station = grill.CookZone.transform.position;
             if (grill.Burning)
                 walker.GoTo(station + Vector3.back * Balance.StaffSafeDistance);
@@ -180,6 +306,9 @@ namespace DragonKebab
                 ChooseWork();
             }
 
+            var save = Game.I.Save;
+            walker.Speed = Balance.StaffSpeed * Balance.StaffSpeedFactor(save.GetLevel("staffspeed"));
+            back.Capacity = Balance.StaffCapacity + save.GetLevel("staffbag");
             walker.Rig.Carrying = !back.IsEmpty;
             if (transfer > 0f || (market != null && market.Burning)) return;
             transfer = Balance.TransferInterval;
@@ -252,6 +381,97 @@ namespace DragonKebab
                 && (zone.Grill == null || !zone.Grill.Burning);
 
         private ItemStack DisplayFor(ItemType type) => drive != null ? drive.Tray : market.DisplayFor(type);
+    }
+
+    public sealed class SupplyPorter : MonoBehaviour
+    {
+        public static readonly List<SupplyPorter> All = new List<SupplyPorter>();
+        private MeatDepot depot;
+        private Walker walker;
+        private ItemStack back;
+        private Grill target;
+        private float think, transfer;
+        private bool delivering;
+
+        public int MeatCarried => back.Count;
+
+        public static void Create(MeatDepot depot, Vector3 start, string look, bool animate)
+        {
+            var porter = Art.Empty("Supply porter", null, start).AddComponent<SupplyPorter>();
+            porter.depot = depot;
+            porter.walker = porter.gameObject.AddComponent<Walker>();
+            porter.walker.Rig = Rig.Character(porter.transform, look, 1.6f, Hat.Fez);
+            porter.back = Art.Empty("Back", porter.transform, new Vector3(0f, 0.95f, -0.42f)).AddComponent<ItemStack>();
+            porter.back.AnyType = false;
+            porter.back.Accepts = ItemType.Meat;
+            if (animate) Tween.ScaleIn(porter.walker.Rig.transform, Vector3.one);
+            All.Add(porter);
+        }
+
+        private void OnDestroy() => All.Remove(this);
+
+        private void Update()
+        {
+            var save = Game.I.Save;
+            walker.Speed = Balance.StaffSpeed * Balance.StaffSpeedFactor(save.GetLevel("staffspeed"));
+            back.Capacity = Balance.StaffCapacity + save.GetLevel("staffbag");
+            walker.Rig.Carrying = !back.IsEmpty;
+
+            think -= Time.deltaTime;
+            if (think <= 0f)
+            {
+                think = Balance.StaffThinkInterval;
+                Decide();
+            }
+            transfer -= Time.deltaTime;
+            if (transfer > 0f || !CanDeliver(target)) return;
+            transfer = Balance.TransferInterval;
+            if (delivering)
+            {
+                if (target.InZone.ActorPresent(transform)) depot.Supply(target, back);
+            }
+            else if (depot.OutZone.ActorPresent(transform) && target.Input.Capacity - target.Input.Count > back.Count
+                && depot.Stock.TransferTo(back, ItemType.Meat))
+                depot.OutZone.MarkOccupied();
+        }
+
+        private void Decide()
+        {
+            if (delivering && back.IsEmpty)
+            {
+                delivering = false;
+                target = null;
+            }
+            if (!CanDeliver(target) || (back.IsEmpty && !Balance.NeedsMeat(target.Input.Count, target.Input.Capacity)))
+                target = ChooseGrill();
+            if (!back.IsEmpty && (back.IsFull || depot.Stock.IsEmpty || target == null
+                || target.Input.Capacity - target.Input.Count <= back.Count))
+                delivering = true;
+
+            if (delivering && target != null) walker.GoTo(target.InZone.transform.position);
+            else walker.GoTo(depot.OutZone.transform.position);
+        }
+
+        private Grill ChooseGrill()
+        {
+            Grill best = null;
+            float lowestFill = float.PositiveInfinity;
+            float nearest = float.PositiveInfinity;
+            foreach (var grill in Game.I.Grills)
+            {
+                if (!CanDeliver(grill) || !Balance.NeedsMeat(grill.Input.Count, grill.Input.Capacity)) continue;
+                float fill = (float)grill.Input.Count / grill.Input.Capacity;
+                float distance = (transform.position - grill.InZone.transform.position).sqrSqr();
+                if (fill > lowestFill || (fill == lowestFill && distance >= nearest)) continue;
+                best = grill;
+                lowestFill = fill;
+                nearest = distance;
+            }
+            return best;
+        }
+
+        private static bool CanDeliver(Grill grill)
+            => grill != null && grill.Active && !grill.Burning && !grill.Input.IsFull;
     }
 
     public sealed class Barracks : MonoBehaviour

@@ -81,7 +81,7 @@ namespace DragonKebab
                 if (!gr.Output.IsEmpty && (ready == null || gr.Output.Count > ready.Output.Count)) ready = gr;
                 if (gr.CanCook && !gr.ChefPresent && (cooking == null || gr.Received < cooking.Received)) cooking = gr;
             }
-            if (!back.IsFull && ready != null && (cooking == null || ready.Output.IsFull || ready.Output.Count >= 3))
+            if (ready != null && back.CanAccept(ready.Output.Accepts) && (cooking == null || ready.Output.IsFull || ready.Output.Count >= 3))
             { Doing = "take"; return ready.OutZone.transform.position; }
             if (cooking != null && !back.IsFull)
             { Doing = "cook"; return cooking.CookZone.transform.position; }
@@ -98,6 +98,9 @@ namespace DragonKebab
                 feeding = g.EmptiestGrill();
                 if (feeding != null) { Doing = "feed"; return feeding.InZone.transform.position; }
             }
+            if (back.CanAccept(ItemType.Meat) && meat == 0 && g.Depot.isActiveAndEnabled && !g.Depot.Stock.IsEmpty
+                && SupplyPorter.All.Count == 0 && g.EmptiestGrill() != null)
+            { Doing = "take meat from depot"; return g.Depot.OutZone.transform.position; }
             LooseItem nearest = null;
             float best = float.MaxValue;
             foreach (var l in LooseItem.All)
@@ -105,8 +108,8 @@ namespace DragonKebab
                 float dd = (l.transform.position - p.transform.position).sqrMagnitude;
                 if (dd < best) { best = dd; nearest = l; }
             }
-            if (nearest != null && !back.IsFull) { Doing = "loot"; return nearest.transform.position; }
-            if (prey != null && !back.IsFull) { Doing = "hunt"; return prey.transform.position; }
+            if (nearest != null && back.CanAccept(nearest.Type)) { Doing = "loot"; return nearest.transform.position; }
+            if (prey != null && back.CanAccept(ItemType.Meat)) { Doing = "hunt"; return prey.transform.position; }
             Doing = "idle";
             return new Vector3(0, 0, 10f);
         }
