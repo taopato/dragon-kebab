@@ -79,7 +79,7 @@ namespace DragonKebab
             {
                 if (!gr.Active || counter.DisplayFor(gr.Output.Accepts).IsFull) continue;
                 if (!gr.Output.IsEmpty && (ready == null || gr.Output.Count > ready.Output.Count)) ready = gr;
-                if (gr.CanCook && (cooking == null || gr.Received < cooking.Received)) cooking = gr;
+                if (gr.CanCook && !gr.ChefPresent && (cooking == null || gr.Received < cooking.Received)) cooking = gr;
             }
             if (!back.IsFull && ready != null && (cooking == null || ready.Output.IsFull || ready.Output.Count >= 3))
             { Doing = "take"; return ready.OutZone.transform.position; }

@@ -11,6 +11,7 @@ namespace DragonKebab
         public string Title;
         public int Price;
         public Vector3 PadPos;
+        public Func<bool> Available;
         public Action<bool> Apply;   // argument: animate (false when restoring a save)
         public UnlockPad Pad;
     }
@@ -83,8 +84,8 @@ namespace DragonKebab
         public int VisibleAtOnce = 2;
         public event Action<UnlockDef> Unlocked;
 
-        public void Add(string id, string titleKey, int price, Vector3 pad, Action<bool> apply)
-            => Defs.Add(new UnlockDef { Id = id, Title = Loc.T(titleKey), Price = price, PadPos = pad, Apply = apply });
+        public void Add(string id, string titleKey, int price, Vector3 pad, Action<bool> apply, Func<bool> available = null)
+            => Defs.Add(new UnlockDef { Id = id, Title = Loc.T(titleKey), Price = price, PadPos = pad, Apply = apply, Available = available });
 
         public bool IsUnlocked(string id) => Game.I.Save.IsUnlocked(id);
 
@@ -115,7 +116,7 @@ namespace DragonKebab
 
         public UnlockDef NextLocked()
         {
-            foreach (var d in Defs) if (!IsUnlocked(d.Id)) return d;
+            foreach (var d in Defs) if (!IsUnlocked(d.Id) && (d.Available?.Invoke() ?? true)) return d;
             return null;
         }
 
@@ -130,7 +131,7 @@ namespace DragonKebab
             foreach (var d in Defs)
             {
                 if (IsUnlocked(d.Id)) continue;
-                if (shown < VisibleAtOnce)
+                if (shown < VisibleAtOnce && (d.Available?.Invoke() ?? true))
                 {
                     if (d.Pad == null) UnlockPad.Create(d, transform);
                     shown++;

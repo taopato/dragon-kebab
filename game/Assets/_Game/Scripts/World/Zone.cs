@@ -16,6 +16,7 @@ namespace DragonKebab
         public float Radius = 0.95f;
         public UnlockPad Pad;
         public Counter Counter;
+        public Grill Grill;
         public ItemStack Stack2;    // stock areas can take ayran into a second display
         public ItemType Item2;
         public bool Usable = true;
@@ -82,7 +83,8 @@ namespace DragonKebab
         private void Update()
         {
             if (ring == null) return;
-            bool on = IsWorkArea ? PlayerPresent || (Counter != null && ActorPresent(Counter.Cashier)) : Time.time < occupiedUntil;
+            bool staffed = (Counter != null && ActorPresent(Counter.Cashier)) || (Grill != null && Grill.ChefPresent);
+            bool on = IsWorkArea ? PlayerPresent || staffed : Time.time < occupiedUntil;
             if (!IsWorkArea)
             {
                 float s = Radius * 2.15f * (on ? 1.08f + Mathf.Sin(Time.time * 10f) * 0.03f : 1f);

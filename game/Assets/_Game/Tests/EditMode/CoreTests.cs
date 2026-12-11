@@ -125,7 +125,7 @@ namespace DragonKebab.Tests
         [Test]
         public void AdanaRecipeUsesTwoMeatsAndSellsForFourteen()
         {
-            Assert.AreEqual((2, 3f), Balance.GrillRecipe(ItemType.Adana));
+            Assert.AreEqual((2, 3.5f), Balance.GrillRecipe(ItemType.Adana));
             Assert.AreEqual((1, Balance.CookTime), Balance.GrillRecipe(ItemType.Kebab));
             Assert.AreEqual(14, Balance.OrderValue(ItemType.Adana, 1, 0, 0, 8));
             Assert.AreEqual(61, Balance.OrderValue(ItemType.Adana, 4, 1, 2, 8));
@@ -139,6 +139,24 @@ namespace DragonKebab.Tests
             Assert.AreEqual(ItemType.Kebab, Balance.CustomerDish(true, 4, 0));
             Assert.AreEqual(ItemType.Kebab, Balance.CustomerDish(true, 4, 3));
             Assert.AreEqual(ItemType.Adana, Balance.CustomerDish(true, 4, 4));
+        }
+
+        [Test]
+        public void StaffingBonusesRequireBothOperators()
+        {
+            Assert.AreEqual(1f, Balance.CookRate(true, false));
+            Assert.AreEqual(1f, Balance.CookRate(false, true));
+            Assert.AreEqual(1.5f, Balance.CookRate(true, true));
+            Assert.AreEqual(1f, Balance.SaleRate(true, false));
+            Assert.AreEqual(1f, Balance.SaleRate(false, true));
+            Assert.AreEqual(2f, Balance.SaleRate(true, true));
+        }
+
+        [Test]
+        public void PorterScoringAccountsForCounterSpaceAndUnfilledOrders()
+        {
+            Assert.Greater(Balance.StockNeed(8, true), Balance.StockNeed(13, false));
+            Assert.Less(Balance.StockNeed(8, true), Balance.StockNeed(15, false));
         }
 
         [Test]

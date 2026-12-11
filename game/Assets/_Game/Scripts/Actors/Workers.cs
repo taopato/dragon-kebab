@@ -106,60 +106,152 @@ namespace DragonKebab
         public static float sqrSqr(this Vector3 v) => v.x * v.x + v.z * v.z;
     }
 
-    // Carries finished kebabs from the grills (and ayran from the barrel) to the stall.
-    public sealed class Cook : MonoBehaviour
+    public sealed class GrillChef : MonoBehaviour
     {
+        private Grill grill;
         private Walker walker;
-        private ItemStack back;
         private float think;
 
-        public static Cook Create(Vector3 pos, string look)
+        public static void Create(Grill grill, Vector3 start, string look, bool animate)
         {
-            var g = new GameObject("Cook");
-            g.transform.position = pos;
-            var c = g.AddComponent<Cook>();
-            var rig = Rig.Character(g.transform, look, 1.6f, Hat.Chef);
-            c.walker = g.AddComponent<Walker>();
-            c.walker.Rig = rig;
-            c.walker.Speed = 3.2f;
-            c.back = Art.Empty("Back", g.transform, new Vector3(0, 0.95f, 0.42f)).AddComponent<ItemStack>();
-            c.back.Capacity = 6;
-            var it = g.AddComponent<Interactor>();
-            it.Back = c.back;
-            it.CanFeedGrills = false;
-            it.CanCollectLoose = false;
-            it.Restocks = Game.I.Counter;
-            Tween.ScaleIn(rig.transform, Vector3.one);
-            return c;
+            var worker = Art.Empty("Grill chef", null, start).AddComponent<GrillChef>();
+            worker.grill = grill;
+            worker.walker = worker.gameObject.AddComponent<Walker>();
+            worker.walker.Speed = Balance.StaffSpeed;
+            worker.walker.Rig = Rig.Character(worker.transform, look, 1.6f, Hat.Chef);
+            grill.Chef = worker.transform;
+            if (animate) Tween.ScaleIn(worker.walker.Rig.transform, Vector3.one);
         }
 
         private void Update()
         {
             think -= Time.deltaTime;
             if (think > 0f) return;
-            think = 0.25f;
-            var counter = Game.I.Counter;
-            Zone source = null;
-            int most = 0;
-            int lowestStock = int.MaxValue;
-            foreach (var g in Game.I.Grills)
+            think = Balance.StaffThinkInterval;
+
+            Vector3 station = grill.CookZone.transform.position;
+            if (grill.Burning)
+                walker.GoTo(station + Vector3.back * Balance.StaffSafeDistance);
+            else if (!grill.ChefPresent)
+                walker.GoTo(station);
+            else
             {
-                if (!g.isActiveAndEnabled || g.Output.IsEmpty) continue;
-                var display = counter.DisplayFor(g.Output.Accepts);
-                int stock = display.Count + back.CountOf(g.Output.Accepts);
-                if (stock >= display.Capacity || stock > lowestStock || (stock == lowestStock && g.Output.Count <= most)) continue;
-                lowestStock = stock;
-                most = g.Output.Count;
-                source = g.OutZone;
+                walker.Halt();
+                walker.Face(grill.Position);
             }
-            var barrel = Game.I.Ayran;
-            if (barrel != null && barrel.isActiveAndEnabled && barrel.Output.Count >= 2
-                && counter.AyranDisplay.Count + back.CountOf(ItemType.Ayran) < 4 && barrel.Output.Count >= most / 2)
-                source = barrel.OutZone;
-            if ((back.IsFull || source == null) && counter.CanReceive(back))
-                walker.GoTo(counter.StockZone.transform.position + new Vector3(0.5f, 0, 0), 0.3f);
-            else if (source != null && !back.IsFull) walker.GoTo(source.transform.position, 0.3f);
         }
+    }
+
+    // Each porter serves a single destination and carries one product per trip.
+    public sealed class ServicePorter : MonoBehaviour
+    {
+        private Walker walker;
+        private ItemStack back;
+        private Counter market;
+        private DriveThru drive;
+        private Zone destination, source;
+        private Vector3 home;
+        private ItemType product;
+        private float think, transfer;
+        private bool delivering;
+
+        public static void Create(Vector3 home, string look, Counter market, DriveThru drive, bool animate)
+        {
+            var worker = Art.Empty("Service porter", null, home).AddComponent<ServicePorter>();
+            worker.market = market;
+            worker.drive = drive;
+            worker.destination = drive != null ? drive.WindowZone : market.StockZone;
+            worker.home = home;
+            worker.walker = worker.gameObject.AddComponent<Walker>();
+            worker.walker.Speed = Balance.StaffSpeed;
+            worker.walker.Rig = Rig.Character(worker.transform, look, 1.6f, Hat.Fez);
+            worker.back = Art.Empty("Back", worker.transform, new Vector3(0f, 0.95f, -0.42f)).AddComponent<ItemStack>();
+            worker.back.Capacity = Balance.StaffCapacity;
+            if (animate) Tween.ScaleIn(worker.walker.Rig.transform, Vector3.one);
+        }
+
+        private void Update()
+        {
+            think -= Time.deltaTime;
+            transfer -= Time.deltaTime;
+            if (think <= 0f)
+            {
+                think = Balance.StaffThinkInterval;
+                ChooseWork();
+            }
+
+            walker.Rig.Carrying = !back.IsEmpty;
+            if (transfer > 0f || (market != null && market.Burning)) return;
+            transfer = Balance.TransferInterval;
+            var display = DisplayFor(product);
+            if (delivering)
+            {
+                if (destination.ActorPresent(transform) && display.CanAccept(product) && !back.IsEmpty)
+                {
+                    destination.MarkOccupied();
+                    display.Add(back.TakeTop(product));
+                }
+            }
+            else if (CanCollect(source) && source.ActorPresent(transform) && !back.IsFull
+                && display.Capacity - display.Count > back.Count)
+            {
+                source.MarkOccupied();
+                back.Add(source.Stack.TakeTop(product));
+            }
+        }
+
+        private void ChooseWork()
+        {
+            if (market != null && market.Burning)
+            {
+                walker.GoTo(home);
+                return;
+            }
+
+            if (delivering && back.IsEmpty)
+            {
+                delivering = false;
+                source = null;
+            }
+            if (!back.IsEmpty && (!CanCollect(source) || back.IsFull || DisplayFor(product).Capacity - DisplayFor(product).Count <= back.Count))
+                delivering = true;
+            if (delivering)
+            {
+                walker.GoTo(destination.transform.position);
+                return;
+            }
+            if (back.IsEmpty && (!CanCollect(source) || DisplayFor(product).IsFull)) SelectSource();
+            walker.GoTo(source != null ? source.transform.position : home);
+        }
+
+        private void SelectSource()
+        {
+            source = null;
+            int bestNeed = -1;
+            int mostStock = 0;
+            void Consider(Zone candidate)
+            {
+                if (!CanCollect(candidate) || (drive != null && candidate.Item == ItemType.Adana)) return;
+                var display = DisplayFor(candidate.Item);
+                if (display.IsFull) return;
+                bool shortage = drive != null ? drive.OrderNeeds(candidate.Item) : market.OrderNeeds(candidate.Item);
+                int need = Balance.StockNeed(display.Capacity - display.Count, shortage);
+                if (need < bestNeed || (need == bestNeed && candidate.Stack.Count <= mostStock)) return;
+                source = candidate;
+                product = candidate.Item;
+                bestNeed = need;
+                mostStock = candidate.Stack.Count;
+            }
+
+            foreach (var grill in Game.I.Grills) Consider(grill.OutZone);
+            Consider(Game.I.Ayran.OutZone);
+        }
+
+        private static bool CanCollect(Zone zone)
+            => zone != null && zone.isActiveAndEnabled && !zone.Stack.IsEmpty
+                && (zone.Grill == null || !zone.Grill.Burning);
+
+        private ItemStack DisplayFor(ItemType type) => drive != null ? drive.Tray : market.DisplayFor(type);
     }
 
     public sealed class Barracks : MonoBehaviour

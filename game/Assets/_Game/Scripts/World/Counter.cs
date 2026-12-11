@@ -34,6 +34,14 @@ namespace DragonKebab
                     || (front.WantsAyran > 0 && !AyranDisplay.IsEmpty);
             }
         }
+        public bool OrderNeeds(ItemType product)
+        {
+            if (Queue.Count == 0) return false;
+            var front = Queue[0];
+            return product == ItemType.Ayran ? front.WantsAyran > AyranDisplay.Count
+                : front.Dish == product && front.Wants > DisplayFor(product).Count;
+        }
+
         public Vector3 QueueSlot(int i) => queueStart + (i < 2 ? new Vector3(0, 0, -1.2f * i) : new Vector3(-1.25f * (i - 1), 0, -1.2f));
         public Vector3 ExitPoint => transform.position + new Vector3(-9f, 0, -9f);
 
@@ -133,7 +141,7 @@ namespace DragonKebab
             if (Queue.Count == 0) return;
             Customer front = Queue[0];
             if (!front.AtCounter || !Serving) return;
-            serveTimer -= Time.deltaTime;
+            serveTimer -= Time.deltaTime * Balance.SaleRate(RegisterZone.PlayerPresent, RegisterZone.ActorPresent(Cashier));
             if (serveTimer > 0f) return;
             serveTimer = Balance.ServeInterval;
             ItemStack display = DisplayFor(front.Dish);

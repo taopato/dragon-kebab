@@ -115,20 +115,16 @@ namespace DragonKebab
                 Waves.Enable(a);
                 Forest.Whelps = Balance.ForestWhelps;
             });
-            u.Add("cashier", "u.cashier", 80, World.CounterPos + new Vector3(2.4f, 0, 1.8f), a =>
-            {
-                var g = Art.Empty("Cashier", root, Counter.RegisterZone.transform.position);
-                Counter.Cashier = g.transform;
-                g.transform.rotation = Quaternion.Euler(0, 180f, 0);
-                Rig.Character(g.transform, "character-female-d", 1.5f, Hat.Fez);
-                if (a) Tween.ScaleIn(g.transform, Vector3.one);
-            });
+            u.Add("cashier", "u.cashier", Balance.CashierPrice, World.CounterPos + new Vector3(2.4f, 0, 1.8f), a =>
+                Counter.Cashier = CreateCashier(root, Counter.RegisterZone.transform.position, a), () => u.IsUnlocked("grill2"));
+            AddChef(0, "chef1", "character-male-e", () => u.IsUnlocked("cashier"));
             u.Add("wall", "u.wall", 120, new Vector3(0, 0, World.WallZ - 2.2f), a =>
             {
                 Show(World.BuildWall(root), a);
                 Gate.Build();
             });
-            u.Add("cook", "u.cook", 150, new Vector3(1.0f, 0, -6.4f), a => Cook.Create(new Vector3(1.0f, 0, -5.2f), "character-male-e"));
+            u.Add("cook", "u.cook", Balance.ServicePorterPrice, Balance.MarketPorterPad, a =>
+                ServicePorter.Create(Balance.MarketPorterHome, "character-male-a", Counter, null, a), () => u.IsUnlocked("chef1"));
             u.Add("ayran", "u.ayran", 160, World.AyranPos + new Vector3(0, 0, -1.6f), a =>
             {
                 Show(Ayran.gameObject, a);
@@ -139,21 +135,48 @@ namespace DragonKebab
                 Show(Barracks.gameObject, a);
                 Barracks.Recruit(a);
             });
+            AddChef(1, "chef2", "character-female-a", () => u.IsUnlocked("barracks") && u.IsUnlocked("grill2"));
             u.Add("tower2", "u.tower2", 200, World.TowerPos[1] + new Vector3(0, 0, -1.6f), a => Show(Tower.Create(root, World.TowerPos[1]).gameObject, a));
             u.Add("grill3", "u.grill3", 300, World.GrillPos[2] + Balance.GrillUnlockOffset, a =>
             {
                 Show(Grills[2].gameObject, a);
                 Counter.EnableAdana();
             });
-            u.Add("drive", "u.drive", 400, DriveThru.WindowPos + new Vector3(0, 0, 2.3f), a => Show(Drive.gameObject, a));
+            AddChef(2, "chef3", "character-male-d", () => u.IsUnlocked("grill3"));
+            u.Add("drive", "u.drive", Balance.DriveWindowPrice, Drive.WindowZone.transform.position, a =>
+            {
+                Show(Drive.gameObject, a);
+                Drive.Cashier = CreateCashier(root, DriveThru.WindowPos + Balance.DriveCashierOffset, a);
+                ServicePorter.Create(Drive.WindowZone.transform.position, "character-female-b", null, Drive, a);
+            }, () => u.IsUnlocked("chef3"));
             u.Add("soldier2", "u.soldier", 220, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
             u.Add("deep", "u.deep", 500, new Vector3(0, 0, 27.2f), a =>
             {
                 World.OpenDeepForest(a);
                 Forest.Brutes = 3;
             });
-            u.Add("cook2", "u.cook2", 450, new Vector3(3.2f, 0, -6.4f), a => Cook.Create(new Vector3(3.2f, 0, -5.2f), "character-female-a"));
+            // Preserve a second market porter already purchased or partially paid for in an older save.
+            u.Add("cook2", "u.cook2", Balance.LegacyPorterPrice, Balance.LegacyPorterHome, a =>
+                ServicePorter.Create(Balance.LegacyPorterHome, "character-female-a", Counter, null, a),
+                () => Save.GetPaid("cook2") > 0);
             u.Add("soldier3", "u.soldier", 400, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
+
+            void AddChef(int index, string id, string look, Func<bool> available)
+            {
+                var grill = Grills[index];
+                Vector3 pad = grill.Position + Balance.ChefUnlockOffset;
+                u.Add(id, "u." + id, Balance.ChefPrices[index], pad,
+                    animate => GrillChef.Create(grill, pad, look, animate), available);
+            }
+        }
+
+        private static Transform CreateCashier(Transform parent, Vector3 position, bool animate)
+        {
+            var cashier = Art.Empty("Cashier", parent, position);
+            cashier.transform.rotation = Quaternion.Euler(0, 180f, 0);
+            var rig = Rig.Character(cashier.transform, "character-female-d", 1.5f, Hat.Fez);
+            if (animate) Tween.ScaleIn(rig.transform, Vector3.one);
+            return cashier.transform;
         }
 
         // 3D-rendered icons for the upgrade rows.

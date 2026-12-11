@@ -43,6 +43,8 @@ namespace DragonKebab
         public ItemStack Input, Output;
         public Zone InZone, CookZone, OutZone;
         public int Received;
+        public Transform Chef;
+        public bool ChefPresent => CookZone.ActorPresent(Chef);
 
         private GrillBatch batch;
         private float burnUntil;
@@ -77,7 +79,9 @@ namespace DragonKebab
 
             g.InZone = Zone.Create(ZoneKind.GrillIn, root.transform, new Vector3(0, 0, 1.95f), g.Input, ItemType.Meat, Art.Hex("#FFB74D"));
             g.CookZone = Zone.Create(ZoneKind.GrillCook, root.transform, cookOffset, null, product, Art.Hex("#FFF0C3"), 0.70f);
+            g.CookZone.Grill = g;
             g.OutZone = Zone.Create(ZoneKind.GrillOut, root.transform, new Vector3(0, 0, -2.0f), g.Output, product, Art.Hex("#81C784"));
+            g.OutZone.Grill = g;
             return g;
         }
 
@@ -140,8 +144,10 @@ namespace DragonKebab
             var fe = fire.emission;
             fe.rateOverTime = burning ? 30f : 0f;
             var recipe = Balance.GrillRecipe(Output.Accepts);
-            bool staffed = CookZone.PlayerPresent;
-            bool finished = batch.Advance(Time.deltaTime * Speed, recipe.Seconds, staffed, burning,
+            bool player = CookZone.PlayerPresent;
+            bool chef = ChefPresent;
+            bool staffed = player || chef;
+            bool finished = batch.Advance(Time.deltaTime * Speed * Balance.CookRate(player, chef), recipe.Seconds, staffed, burning,
                 Input.Count >= recipe.Meat, Output.IsFull, out bool reserveMeat);
             if (reserveMeat)
             {
