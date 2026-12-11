@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace DragonKebab.Tests
 {
@@ -121,6 +123,111 @@ namespace DragonKebab.Tests
             Assert.AreEqual(twoHours, Balance.OfflineCoins(save, now + 10 * TimeSpan.TicksPerHour));
             Assert.AreEqual(0, Balance.OfflineCoins(SaveData.FromJson(save.ToJson()), now));
         }
+
+        [Test]
+        public void ItemStackChecksCapacityAndAcceptedType()
+        {
+            var root = new GameObject("Test stack");
+            try
+            {
+                var stack = root.AddComponent<ItemStack>();
+                stack.Capacity = 1;
+                stack.AnyType = false;
+                stack.Accepts = ItemType.Kebab;
+
+                Assert.IsTrue(stack.CanAccept(ItemType.Kebab));
+                Assert.IsFalse(stack.CanAccept(ItemType.Adana));
+                Item kebab = AddItem(stack, ItemType.Kebab);
+                Assert.IsTrue(stack.IsFull);
+                Assert.IsFalse(stack.CanAccept(ItemType.Kebab));
+                Assert.AreSame(kebab, stack.TakeTop());
+                Assert.IsTrue(stack.CanAccept(ItemType.Kebab));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void ItemStackTakesNewestMatchingItemAndKeepsTheOtherOrder()
+        {
+            var root = new GameObject("Test stack");
+            Tween existingTween = UnityEngine.Object.FindAnyObjectByType<Tween>();
+            Item ayran = null;
+            try
+            {
+                var stack = root.AddComponent<ItemStack>();
+                Item firstMeat = AddItem(stack, ItemType.Meat);
+                Item lastMeat = AddItem(stack, ItemType.Meat);
+                ayran = AddItem(stack, ItemType.Ayran);
+
+                Assert.IsNull(stack.TakeTop(ItemType.Adana));
+                Assert.AreSame(lastMeat, stack.TakeTop(ItemType.Meat));
+                Assert.That(stack.Items, Is.EqualTo(new[] { firstMeat, ayran }));
+                Assert.AreSame(ayran, stack.TakeTop());
+                Assert.AreSame(firstMeat, stack.TakeTop());
+                Assert.IsNull(stack.TakeTop());
+            }
+            finally
+            {
+                if (ayran != null) Tween.Kill(ayran.transform);
+                Tween currentTween = UnityEngine.Object.FindAnyObjectByType<Tween>();
+                if (existingTween == null && currentTween != null)
+                    UnityEngine.Object.DestroyImmediate(currentTween.gameObject);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static Item AddItem(ItemStack stack, ItemType type)
+        {
+            var item = new GameObject(type.ToString()).AddComponent<Item>();
+            item.Type = type;
+            stack.Add(item, animate: false);
+            return item;
+        }
+
+        [Test]
+        public void UnlockManagerUsesDefinitionOrderAndSkipsCompletedUnlocks()
+        {
+            var root = new GameObject("Test unlocks");
+            root.SetActive(false);
+            Game originalGame = Game.I;
+            try
+            {
+                var game = root.AddComponent<Game>();
+                game.Save = new SaveData();
+                Game.I = game;
+                var unlocks = root.AddComponent<UnlockManager>();
+                unlocks.VisibleAtOnce = 0;
+                var restored = new List<string>();
+                unlocks.Add("grill2", "u.grill2", 30, Vector3.zero, _ => restored.Add("grill2"));
+                unlocks.Add("tower1", "u.tower1", 60, Vector3.zero, _ => restored.Add("tower1"));
+                unlocks.Add("cashier", "u.cashier", 80, Vector3.zero, _ => restored.Add("cashier"));
+
+                game.Save.SetPaid("grill2", 20);
+                game.Save.Unlock("tower1");
+                Assert.AreEqual("grill2", unlocks.NextLocked().Id);
+                game.Save.Unlock("grill2");
+                Assert.AreEqual("cashier", unlocks.NextLocked().Id);
+                unlocks.RestoreAll();
+                Assert.That(restored, Is.EqualTo(new[] { "grill2", "tower1" }));
+                game.Save.Unlock("cashier");
+                Assert.IsNull(unlocks.NextLocked());
+            }
+            finally
+            {
+                Game.I = originalGame;
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [TestCase(0, 3)]
+        [TestCase(1, 5)]
+        [TestCase(2, 6)]
+        [TestCase(3, 7)]
+        [TestCase(4, 9)]
+        [TestCase(5, 11)]
+        [TestCase(8, 15)]
+        public void WavePointsFollowTheWaveBudget(int wave, int expected)
+            => Assert.AreEqual(expected, Balance.WavePoints(wave));
 
         [Test]
         public void TranslationsAreComplete()
