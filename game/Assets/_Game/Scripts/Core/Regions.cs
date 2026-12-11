@@ -17,8 +17,8 @@ namespace DragonKebab
         public static readonly Def[] All =
         {
             new Def { Id = "forest", Theme = RegionTheme.Forest, Playable = true },
+            new Def { Id = "ice", Theme = RegionTheme.Ice, Playable = true },
             new Def { Id = "fire", Theme = RegionTheme.Fire },
-            new Def { Id = "ice", Theme = RegionTheme.Ice },
             new Def { Id = "desert", Theme = RegionTheme.Desert },
             new Def { Id = "peak", Theme = RegionTheme.Peak },
         };
@@ -55,16 +55,24 @@ namespace DragonKebab
             return i == c + 1 ? State.Next : State.Locked;
         }
 
-        // Where the chef marker stands: the current region if it can be played, else the last finished one.
-        public static int MarkerIndex
+        // The region whose village is being played (saved; empty means the first one).
+        public static int PlayingIndex
         {
             get
             {
-                int c = CurrentIndex;
-                while (c > 0 && !All[c].Playable) c--;
-                return c;
+                string id = Save.region;
+                for (int i = 0; i < All.Length; i++) if (All[i].Id == id) return i;
+                return 0;
             }
         }
+
+        public static Def Playing => All[PlayingIndex];
+
+        // Where the chef marker stands: the village being played.
+        public static int MarkerIndex => PlayingIndex;
+
+        // The next region can be travelled to once the one before it is finished.
+        public static bool CanTravel(int i) => i != PlayingIndex && All[i].Playable && !IsDone(All[i].Id) && i == CurrentIndex;
 
         public static string ChestId(int afterRegion) => "chest" + afterRegion;
         public static int ChestReward(int afterRegion) => Balance.MapChestRewards[System.Math.Min(afterRegion, Balance.MapChestRewards.Length - 1)];
@@ -96,6 +104,6 @@ namespace DragonKebab
             return false;
         }
 
-        public static readonly List<string> NameKeys = new List<string> { "r.forest", "r.fire", "r.ice", "r.desert", "r.peak" };
+        public static readonly List<string> NameKeys = new List<string> { "r.forest", "r.ice", "r.fire", "r.desert", "r.peak" };
     }
 }

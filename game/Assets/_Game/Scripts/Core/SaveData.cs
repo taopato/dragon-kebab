@@ -23,6 +23,7 @@ namespace DragonKebab
         public bool muted;
         public float boostLeft;
         public long lastSavedUtcTicks;
+        public string region = "";   // village being played; empty = forest
         public List<string> regionsDone = new List<string>();
         public List<string> chestsClaimed = new List<string>();
 

@@ -437,7 +437,7 @@ namespace DragonKebab
                 shownMoney = shownMoney < target ? Mathf.Min(target, shownMoney + step) : Mathf.Max(target, shownMoney - step);
             }
             money.text = Ui.Money(shownMoney);
-            bool chest = Regions.AnyChestReady();
+            bool chest = Regions.AnyChestReady() || Regions.CanTravel(Regions.CurrentIndex);
             if (mapDot.gameObject.activeSelf != chest) mapDot.gameObject.SetActive(chest);
             int streak = Game.I.HappyStreak;
             if (streakPill.gameObject.activeSelf != (streak > 0)) streakPill.gameObject.SetActive(streak > 0);

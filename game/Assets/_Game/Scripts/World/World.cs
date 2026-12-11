@@ -232,6 +232,34 @@ namespace DragonKebab
             }
         }
 
+        // The region finale, bought at the gate: the Dragon King with an escort. Beating him ends the region.
+        public void SummonKing()
+        {
+            Game.I.Gate.SetClosed(true);
+            Game.I.Hud.Banner(Loc.T("wave.boss"), Art.Hex("#F9A825"));
+            Sfx.Play(Sfx.Roar, 0.8f, 0.7f);
+            spawning++;
+            Tween.Delay(1.5f, () =>
+            {
+                spawning--;
+                var king = Dragon.Spawn(DragonKind.Elder, new Vector3(0, 0, World.ForestMaxZ + 1f), true);
+                Alive++;
+                king.Died += _ => { OnDragonDied(); Game.I.CompleteRegion(); };
+                Juice.Shake(0.5f, 0.7f);
+            });
+            for (int i = 0; i < 4 + Regions.PlayingIndex * 2; i++)
+            {
+                spawning++;
+                Tween.Delay(2f + i * 0.8f, () =>
+                {
+                    spawning--;
+                    var d = Dragon.Spawn(DragonKind.Whelp, new Vector3(Random.Range(-8f, 8f), 0, World.ForestMaxZ + 1f), true);
+                    Alive++;
+                    d.Died += _ => OnDragonDied();
+                });
+            }
+        }
+
         private void OnDragonDied()
         {
             Alive--;
