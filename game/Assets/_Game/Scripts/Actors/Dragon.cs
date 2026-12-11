@@ -47,8 +47,9 @@ namespace DragonKebab
             switch (k)
             {
                 case DragonKind.Lizard:
-                    return new Spec { Model = "Velociraptor", Height = 1.05f, Hp = 3, Tier = 0, Drops = 2, Bite = 0, Speed = 2.4f, Body = Art.Hex("#5DAA4C"), Paint = new Dictionary<string, Color>
-                        { { "Brown", Art.Hex("#5DAA4C") }, { "LightBrown", Art.Hex("#D6E88A") }, { "Black", Art.Hex("#1E1E1E") } } };
+                    return new Spec { Model = "Velociraptor", Height = 1.05f, Hp = 3, Tier = 0, Drops = 2, Bite = 0, Speed = 2.4f, Body = Art.Hex("#2F8FE8"), Paint = new Dictionary<string, Color>
+                        // Bright blue so the little raptors stand out from the green forest.
+                        { { "Brown", Art.Hex("#2F8FE8") }, { "LightBrown", Art.Hex("#CDEBFF") }, { "Black", Art.Hex("#1B2A4A") } } };
                 case DragonKind.Whelp:
                     return new Spec { Model = "Dragon", Height = 1.35f, Hp = 10, Tier = 1, Drops = 3, Bite = 9, Speed = 2.5f, Flying = true, Body = Art.Hex("#E2553A"), Paint = new Dictionary<string, Color>
                         { { "Main", Art.Hex("#E2553A") }, { "Belly", Art.Hex("#FFD36B") }, { "Wings", Art.Hex("#8E2A1E") }, { "Claws", Art.Hex("#3B2A22") }, { "Eyes", Art.Hex("#141414") } } };
@@ -129,7 +130,7 @@ namespace DragonKebab
         public bool CanBeHurtBy(int weaponTier) => Wave || weaponTier >= Tier;
 
         // weaponTier < 0: towers and soldiers (never blocked).
-        public void Hit(int damage, Vector3 from, int weaponTier = -1, bool crit = false)
+        public void Hit(int damage, Vector3 from, int weaponTier = -1, bool crit = false, bool silent = false)
         {
             if (Dead) return;
             Vector3 head = transform.position + Vector3.up * Size * 0.8f;
@@ -137,7 +138,7 @@ namespace DragonKebab
             {
                 // Too tough for this weapon: sparks and a hint.
                 Art.Burst(head, Art.Hex("#CFD8DC"), 8, 0.12f, 4f, 0.25f, 0.5f);
-                Sfx.Play(Sfx.Hit, 0.4f, 1.8f);
+                Sfx.PlayAt(transform.position, Sfx.Hit, 0.4f, 1.8f);
                 Tween.Pop(hover, 0.06f, 0.12f, Vector3.one);
                 if (Time.time > lockedHintAt)
                 {
@@ -159,7 +160,7 @@ namespace DragonKebab
             if (Hp > 0 && byPlayer) puppet.Shot(puppet.Has("Hit") ? "Hit" : attackState, 2.2f);
             hpBar.SetActive(true);
             SetBar();
-            Sfx.Play(Sfx.Hit, crit ? 0.7f : 0.5f, Random.Range(0.9f, 1.15f) * (crit ? 0.8f : 1f));
+            if (!silent) Sfx.PlayAt(transform.position, Sfx.Hit, crit ? 0.7f : 0.5f, Random.Range(0.9f, 1.15f) * (crit ? 0.8f : 1f));
             Art.Burst(head, Color.white, crit ? 12 : 6, 0.16f, 4.5f, 0.28f, 0.5f);
             Art.Burst(head, bodyColor, crit ? 8 : 4, 0.2f, 3.5f, 0.45f, 2f);
             if (weaponTier >= 0)
@@ -192,12 +193,13 @@ namespace DragonKebab
             bool big = Kind == DragonKind.Elder || Kind == DragonKind.Brute || Kind == DragonKind.FireDrake;
             Juice.HitStop(Kind == DragonKind.Elder ? 0.35f : big ? 0.12f : 0.06f, Kind == DragonKind.Elder ? 0.15f : 0.04f);
             Juice.Shake(Kind == DragonKind.Elder ? 0.6f : big ? 0.35f : 0.2f, big ? 0.35f : 0.2f);
-            Sfx.Play(Sfx.Roar, 0.55f, Kind == DragonKind.Lizard ? 1.6f : big ? 0.65f : 1.1f);
+            Sfx.PlayAt(transform.position, Sfx.Roar, 0.55f, Kind == DragonKind.Lizard ? 1.6f : big ? 0.65f : 1.1f);
             Vector3 c = transform.position + Vector3.up * Size * 0.5f;
             Art.Burst(c, Art.Hex("#FFF3E0"), 18, 0.35f, 5f, 0.5f, 0.6f);
             Art.Burst(c, Art.Hex("#FFD54F"), 14, 0.22f, 7f, 0.6f, 2.5f);
             if (byPlayer)
             {
+                Game.I.RecordKill();
                 if (Time.time < comboUntil) combo++; else combo = 1;
                 comboUntil = Time.time + 2.5f;
                 if (combo >= 2) Game.I.Hud.Float(c + Vector3.up * 1.2f, Loc.F("combo", combo), Art.Hex("#FFCA28"), 1.1f);
@@ -210,7 +212,7 @@ namespace DragonKebab
                 LooseItem.Drop(ItemType.Meat, at, n);
                 Game.I.RecordHarvest(n);
                 Art.Burst(at + Vector3.up * 0.4f, Art.Hex("#BCAAA4"), 10, 0.6f, 1.5f, 0.8f, -0.2f);
-                Sfx.Play(Sfx.Pick, 0.5f, 0.7f);
+                Sfx.PlayAt(at, Sfx.Pick, 0.5f, 0.7f);
             });
             Tween.Delay(1.1f, () =>
             {
@@ -397,7 +399,7 @@ namespace DragonKebab
                 puppet.Shot(puppet.Has("Attack2") ? "Attack2" : attackState, 1.2f);
                 burnTarget.Burn(Balance.BurnSeconds);
                 Art.Burst(burnTarget.Position + Vector3.up, Art.Hex("#FF7043"), 18, 0.5f, 3f, 0.7f, -0.3f);
-                Sfx.Play(Sfx.Roar, 0.5f, Kind == DragonKind.Whelp ? 1.1f : 0.7f);
+                Sfx.PlayAt(transform.position, Sfx.Roar, 0.5f, Kind == DragonKind.Whelp ? 1.1f : 0.7f);
                 burnTarget = null;
             }
             return Vector3.zero;

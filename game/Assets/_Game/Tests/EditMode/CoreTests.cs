@@ -330,6 +330,29 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void QuestsAlternateBuildingsAndGrowingActivities()
+        {
+            var first = QuestRules.Make(0, "grill2", 30, false, false, false);
+            Assert.AreEqual(QuestKind.Unlock, first.Kind);
+            Assert.AreEqual("grill2", first.UnlockId);
+            Assert.GreaterOrEqual(first.Reward, 10);
+
+            var activity = QuestRules.Make(1, "grill2", 30, false, false, false);
+            Assert.AreNotEqual(QuestKind.Unlock, activity.Kind);
+            Assert.Greater(activity.Target, 0);
+            Assert.Greater(activity.Reward, 0);
+
+            // With nothing left to build every quest is an activity, and later rounds ask for more.
+            var early = QuestRules.Make(1, null, 0, true, true, true);
+            var late = QuestRules.Make(1 + 2 * 6, null, 0, true, true, true);
+            Assert.AreNotEqual(QuestKind.Unlock, QuestRules.Make(4, null, 0, true, true, true).Kind);
+            Assert.AreEqual(early.Kind, QuestKind.Sell);
+            Assert.AreEqual(QuestKind.Sell, late.Kind);
+            Assert.Greater(late.Target, early.Target);
+            Assert.AreEqual(75, QuestRules.UnlockReward(300));
+        }
+
+        [Test]
         public void SharedTrayLimitsDrinksSoFoodAlwaysFits()
         {
             var root = new GameObject("Drive tray test");

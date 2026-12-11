@@ -10,7 +10,11 @@ namespace DragonKebab
         public UpgradePanel Upgrades;
         private Text money, wave, toast, banner, hint, boostText, streakText;
         private RectTransform streakPill;
+        private RectTransform offArrowIcon;
         private RectTransform moneyPill, hintPill, offArrow, gear, boostButton, mapButton;
+        private RectTransform questPill, questFill;
+        private Image questBg, questFillImage;
+        private Text questText, questCount, questReward;
         private RectTransform settings, settingsPanel, soundRow, langRow, privacyRow, resetRow, closeRow, closeX;
         private Image resetBg;
         private float timeScaleWas = 1f;
@@ -94,6 +98,7 @@ namespace DragonKebab
             hint.resizeTextMaxSize = 35;
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
 
+            BuildQuestBar();
             Upgrades = UpgradePanel.Create(this);
 
             toast = Ui.Label(Root, "", 49, Cream, new Vector2(0, 220), new Vector2(950, 105));
@@ -103,13 +108,55 @@ namespace DragonKebab
             Ui.Outline(banner, new Color(0, 0, 0, 0.28f), 2f);
             bannerBg.gameObject.SetActive(false);
 
-            offArrow = Ui.Image(Root, Sprites.Of(Sprites.Arrow), Art.Hex("#FFD793"), Vector2.zero, new Vector2(82, 82)).rectTransform;
-            Ui.Outline(offArrow.GetComponent<Image>(), new Color(0, 0, 0, 0.5f), 3f);
+            // Edge badge for an off-screen goal: a round gold-rimmed button with the arrow turning inside it.
+            offArrow = Ui.Image(Root, Sprites.Of(Sprites.Circle), Art.Hex("#5D3208"), Vector2.zero, new Vector2(112, 112)).rectTransform;
+            Ui.Image(offArrow, Sprites.Of(Sprites.Circle), Art.Hex("#FFC21A"), Vector2.zero, new Vector2(100, 100));
+            Ui.Image(offArrow, Sprites.Of(Sprites.Circle), Art.Hex("#3E2723"), Vector2.zero, new Vector2(84, 84));
+            offArrowIcon = Ui.Image(offArrow, Sprites.Of(Sprites.Arrow), Art.Hex("#FFC21A"), Vector2.zero, new Vector2(62, 62)).rectTransform;
             offArrow.gameObject.SetActive(false);
 
             Game.I.Economy.Changed += _ => Tween.Pop(moneyPill, 0.08f, 0.15f, Vector3.one);
             shownMoney = Game.I.Economy.Money;
             RefreshMenu();
+        }
+
+        // One goal at a time under the top bar: text, progress line and the reward; tap to collect when done.
+        private void BuildQuestBar()
+        {
+            questPill = FramedPanel(Safe, new Vector2(0, -262), new Vector2(760, 104), new Vector2(0.5f, 1));
+            questBg = questPill.GetChild(0).GetComponent<Image>();
+            Ui.Image(questPill, Sprites.Of(Sprites.Star), Art.Hex("#FFD54F"), new Vector2(-330, 6), new Vector2(54, 54));
+            questText = Ui.Label(questPill, "", 34, Cream, new Vector2(-60, 8), new Vector2(480, 60), null, TextAnchor.MiddleLeft);
+            questText.resizeTextForBestFit = true;
+            questText.resizeTextMinSize = 22;
+            questText.resizeTextMaxSize = 34;
+            questText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            questCount = Ui.Label(questPill, "", 28, Art.Hex("#FFE082"), new Vector2(170, 8), new Vector2(110, 50));
+            var chip = Ui.Image(questPill, Sprites.RoundRect, Art.Hex("#3D6656"), new Vector2(295, 6), new Vector2(140, 62)).rectTransform;
+            Ui.Image(chip, Sprites.Of(Sprites.Bill), Art.Hex("#DADF9C"), new Vector2(-40, 0), new Vector2(44, 30));
+            questReward = Ui.Label(chip, "", 32, Cream, new Vector2(20, 0), new Vector2(90, 56));
+            var track = Ui.Image(questPill, Sprites.RoundRect, new Color(0f, 0f, 0f, 0.35f), new Vector2(0, -38), new Vector2(700, 12)).rectTransform;
+            questFillImage = Ui.Image(track, Sprites.RoundRect, Art.Hex("#8BC34A"), Vector2.zero, new Vector2(700, 12));
+            questFill = questFillImage.rectTransform;
+            questFill.anchorMin = questFill.anchorMax = new Vector2(0f, 0.5f);
+            questFill.pivot = new Vector2(0f, 0.5f);
+            questFill.anchoredPosition = Vector2.zero;
+            questPill.gameObject.SetActive(false);
+        }
+
+        private void UpdateQuestBar()
+        {
+            var q = Game.I.Quests;
+            bool show = q != null && q.Active && !Upgrades.IsOpen && !hintPill.gameObject.activeSelf;
+            if (questPill.gameObject.activeSelf != show) questPill.gameObject.SetActive(show);
+            if (!show) return;
+            bool done = q.Done;
+            questText.text = done ? Loc.T("q.claim") : q.Text();
+            questCount.text = done ? "" : q.ProgressText;
+            questReward.text = "+" + Ui.Money(q.Current.Reward * Game.I.IncomeMultiplier);
+            questFill.sizeDelta = new Vector2(700f * q.Fraction, 12f);
+            questBg.color = done ? Color.Lerp(Panel, Art.Hex("#7CA34B"), 0.55f + Mathf.Sin(Time.unscaledTime * 6f) * 0.15f) : Panel;
+            questPill.localScale = Vector3.one * (done ? 1f + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 0.04f : 1f);
         }
 
         // Full-screen settings sheet: the game pauses behind it and every row is a big button.
@@ -192,6 +239,11 @@ namespace DragonKebab
             if (WorldMap.IsOpen) return true;
             if (SettingsOpen) { SettingsTap(screen); return true; }
             if (Upgrades.Tap(screen)) return true;
+            if (Inside(questPill, screen, 12f))
+            {
+                if (Game.I.Quests.Claim()) Tween.Pop(questPill, 0.12f, 0.25f, Vector3.one);
+                return true;
+            }
             if (Inside(mapButton, screen, TouchSlop))
             {
                 WorldMap.Open();
@@ -350,7 +402,8 @@ namespace DragonKebab
             Vector3 sp = Game.I.Cam.WorldToScreenPoint(world.Value);
             bool behind = sp.z < 0f;
             float m = 0.08f;
-            bool inside = !behind && sp.x > Screen.width * m && sp.x < Screen.width * (1 - m) && sp.y > Screen.height * m && sp.y < Screen.height * (1 - m * 2.5f);
+            // On screen (even under the top bar) the 3D arrow above the target already shows the way.
+            bool inside = !behind && sp.x > 0f && sp.x < Screen.width && sp.y > 0f && sp.y < Screen.height;
             offArrow.gameObject.SetActive(!inside);
             if (inside) return;
             Vector2 center = new Vector2(Screen.width, Screen.height) * 0.5f;
@@ -361,8 +414,10 @@ namespace DragonKebab
             float k = Mathf.Min(ex / Mathf.Max(0.001f, Mathf.Abs(dir.x)), ey / Mathf.Max(0.001f, Mathf.Abs(dir.y)));
             Vector2 pos = center + dir * k;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, pos, null, out Vector2 local);
-            offArrow.anchoredPosition = local + Vector2.up * Mathf.Sin(Time.unscaledTime * 6f) * 8f;
-            offArrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f);
+            offArrow.anchoredPosition = local;
+            offArrow.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 6f) * 0.06f);
+            offArrowIcon.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f);
+            offArrowIcon.anchoredPosition = dir * 6f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
         }
 
         private void Update()
@@ -416,6 +471,7 @@ namespace DragonKebab
             float low = p != null && !p.Fainted && p.Hp < p.MaxHp * 0.3f ? 0.25f + Mathf.Sin(Time.unscaledTime * 6f) * 0.1f : 0f;
             damage.color = new Color(0.85f, 0.05f, 0.02f, Mathf.Max(dmg * 0.55f, low));
             UpdateFloaters();
+            UpdateQuestBar();
 
             if (Time.unscaledTime > toastUntil) toast.text = "";
             if (bannerBg.gameObject.activeSelf && Time.unscaledTime > bannerUntil) bannerBg.gameObject.SetActive(false);

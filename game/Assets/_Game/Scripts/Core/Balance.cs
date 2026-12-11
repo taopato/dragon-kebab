@@ -44,9 +44,10 @@ namespace DragonKebab
         public static readonly Vector3 RoadEdgeCenter = new Vector3(12.7f, 0f, -11.25f);
 
         public const float PlayerSpeed = 5.4f;
-        public const int StartCapacity = 6;
+        public const int StartCapacity = 8;
         public const float TransferInterval = 0.08f;
         public const float PickupRadius = 1.6f;
+        public const float PlayerPickupRadius = 2.1f;
 
         // Ground areas are generous: a thumb on a phone cannot stop on a coin.
         public const float ZoneRadius = 1.2f;
@@ -56,7 +57,10 @@ namespace DragonKebab
         public const float LooseItemLife = 30f;
         public const float LooseItemBlink = 6f;
 
-        public const float CookTime = 2f;
+        public const float CookTime = 1.6f;
+        public const float FlipInterval = 0.75f;
+        public const float SoundFullDistance = 5f;
+        public const float SoundSilentDistance = 18f;
         public const int KebabPrice = 5;
         public const float AdanaCookTime = 3.5f;
         public const int AdanaPrice = 14;

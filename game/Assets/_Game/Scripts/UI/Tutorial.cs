@@ -7,7 +7,7 @@ namespace DragonKebab
     {
         // Keep the original saved values for the unlock goal and tutorial completion.
         private enum Stage { Hunt, Feed, Take, Stock, Money, Unlock, Complete, Cook, Register }
-        private Transform arrow;
+        private GuideArrow arrow;
 
         public bool IsComplete => Step == Stage.Complete;
 
@@ -24,9 +24,7 @@ namespace DragonKebab
             // The first batch can be lost on a reload because carried and station items are session state.
             if (Game.Dev.SkipTutorial || save.IsUnlocked("grill2") || t.IsComplete) save.tutorialStep = (int)Stage.Complete;
             else if (t.Step != Stage.Unlock) save.tutorialStep = (int)Stage.Hunt;
-            t.arrow = Art.Empty("GuideArrow", null).transform;
-            var marker = Art.Prim(PrimitiveType.Quad, t.arrow, Vector3.zero, new Vector3(0.73f, 0.73f, 1f), Color.white, default, false);
-            marker.GetComponent<MeshRenderer>().sharedMaterial = Art.Transparent(Sprites.Arrow, Art.Hex("#FFE0A0"));
+            t.arrow = GuideArrow.Create();
             return t;
         }
 
@@ -100,13 +98,9 @@ namespace DragonKebab
                     break;
             }
             g.Hud.Hint(text);
-            arrow.gameObject.SetActive(target.HasValue);
-            if (target.HasValue)
-            {
-                arrow.position = target.Value + Vector3.up * (2.2f + Mathf.Abs(Mathf.Sin(Time.time * 4f)) * 0.5f);
-                arrow.rotation = g.Cam.transform.rotation;
-            }
-            g.Hud.PointAt(IsComplete ? null : target);
+            if (target.HasValue) target = new Vector3(target.Value.x, 0f, target.Value.z);
+            arrow.Show(target);
+            g.Hud.PointAt(target);
         }
     }
 }

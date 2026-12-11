@@ -35,6 +35,11 @@ namespace DragonKebab
         public Hud Hud;
         public Camera Cam;
         public Tutorial Tutorial;
+        public Quests Quests;
+        public int PlayerKills { get; private set; }
+        public int FastServed { get; private set; }
+        public void RecordKill() => PlayerKills++;
+        public void RecordFastService() => FastServed++;
 
         public int KebabPrice = Balance.KebabPrice;
         public int Popularity;
@@ -125,6 +130,7 @@ namespace DragonKebab
             Upgrades.RestoreAll();
             MakeIcons();
             Tutorial = Tutorial.Create();
+            Quests = Quests.Create();
             Economy.Changed += m => Save.money = m;
             ResumeEarnings();
             if (Dev.Autoplay) gameObject.AddComponent<AutoPilot>();
@@ -136,6 +142,9 @@ namespace DragonKebab
         {
             var u = Unlocks;
             u.Add("grill2", "u.grill2", 30, World.GrillPos[1] + Balance.GrillUnlockOffset, a => Show(Grills[1].gameObject, a));
+            // Design §5: the cashier is the first automation, right after the second grill.
+            u.Add("cashier", "u.cashier", Balance.CashierPrice, World.CounterPos + new Vector3(2.4f, 0, 1.8f), a =>
+                Counter.Cashier = CreateCashier(root, Counter.RegisterZone.transform.position, a), () => u.IsUnlocked("grill2"));
             u.Add("smith", "u.smith", 40, World.TentPos + new Vector3(0, 0, -1.9f), a => Show(tent.gameObject, a));
             u.Add("tower1", "u.tower1", 60, World.TowerPos[0] + new Vector3(0, 0, -1.6f), a =>
             {
@@ -143,8 +152,6 @@ namespace DragonKebab
                 Waves.Enable(a);
                 Forest.Whelps = Balance.ForestWhelps;
             });
-            u.Add("cashier", "u.cashier", Balance.CashierPrice, World.CounterPos + new Vector3(2.4f, 0, 1.8f), a =>
-                Counter.Cashier = CreateCashier(root, Counter.RegisterZone.transform.position, a), () => u.IsUnlocked("grill2"));
             AddChef(0, "chef1", "character-male-e", () => u.IsUnlocked("cashier"));
             u.Add("wall", "u.wall", 120, new Vector3(0, 0, World.WallZ - 2.2f), a =>
             {

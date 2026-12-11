@@ -113,7 +113,7 @@ namespace DragonKebab
         public void Burn(float seconds)
         {
             burnUntil = Time.time + seconds;
-            Sfx.Play(Sfx.Whoosh, 0.5f, 0.7f);
+            Sfx.PlayAt(transform.position, Sfx.Whoosh, 0.5f, 0.7f);
         }
 
         // Pays an order into a money pile as bills flying from the buyer.
@@ -123,11 +123,12 @@ namespace DragonKebab
             game.FinishOrder(patienceRatio);
             int basePrice = Balance.OrderValue(dish, count, ayrans, 0, game.KebabPrice);
             int total = Balance.OrderPayment(basePrice, tip, patienceRatio, game.HappyStreak, game.IncomeMultiplier);
+            if (patienceRatio > Balance.FastServiceRatio) game.RecordFastService();
             if (patienceRatio > Balance.FastServiceRatio)
                 game.Hud.Float(from + Vector3.up * 2f, Loc.T("customer.fast"), Art.Hex("#FFE092"), 0.8f);
             foreach (int bill in Balance.Bills(total))
                 pile.Add(ItemFactory.Get(ItemType.Money, from + Vector3.up * 1.2f, bill), true, 1.2f);
-            Sfx.Play(Sfx.Coin, 0.5f, 0.9f);
+            Sfx.PlayAt(from, Sfx.Coin, 0.5f, 0.9f);
             return total;
         }
 

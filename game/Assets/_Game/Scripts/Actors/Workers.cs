@@ -244,6 +244,7 @@ namespace DragonKebab
             worker.walker = worker.gameObject.AddComponent<Walker>();
             worker.walker.Speed = Balance.StaffSpeed;
             worker.walker.Rig = Rig.Character(worker.transform, look, 1.6f, Hat.Chef);
+            Props.Tongs(worker.walker.Rig.Hand);
             grill.Chef = worker.transform;
             if (animate) Tween.ScaleIn(worker.walker.Rig.transform, Vector3.one);
         }

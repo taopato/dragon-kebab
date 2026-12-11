@@ -57,6 +57,20 @@ namespace DragonKebab
         private Transform coals;
 
         public Vector3 Position => transform.position;
+        public bool Working { get; private set; }
+        public Vector3 SkewerPosition => cookingSkewer.position;
+        private float flipAt;
+        private bool flipLeft;
+
+        // Turning the skewer: whoever cooks reaches over the coals, the meat spins and sparks jump.
+        public void Flip(Rig cook)
+        {
+            flipLeft = !flipLeft;
+            cook?.Act(flipLeft ? "interact-left" : "interact-right", 1.3f);
+            Tween.Pop(cookingSkewer, 0.25f, 0.18f, cookingSkewer.localScale);
+            Art.Burst(cookingSkewer.position + Vector3.up * 0.15f, Art.Hex("#FFB74D"), 7, 0.09f, 2.2f, 0.45f, 0.4f);
+            Sfx.PlayAt(transform.position, Sfx.Drop, 0.12f, 1.6f + Random.value * 0.3f);
+        }
         public bool Burning => Time.time < burnUntil;
         public bool Active => isActiveAndEnabled;
         public bool HasWork => batch.Started || Input.Count >= Balance.GrillRecipe(Output.Accepts).Meat;
@@ -134,7 +148,7 @@ namespace DragonKebab
             burnUntil = Time.time + seconds;
             var em = fire.emission; em.rateOverTime = 30f;
             fire.Play();
-            Sfx.Play(Sfx.Whoosh, 0.5f, 0.7f);
+            Sfx.PlayAt(transform.position, Sfx.Whoosh, 0.5f, 0.7f);
         }
 
         public float Speed = 1f;
@@ -162,6 +176,15 @@ namespace DragonKebab
             }
 
             bool working = staffed && !burning && batch.Started && batch.Elapsed < recipe.Seconds;
+            Working = working;
+            if (working && Time.time >= flipAt)
+            {
+                flipAt = Time.time + Balance.FlipInterval;
+                Rig cook = chef ? Chef.GetComponentInChildren<Rig>() : null;
+                var p = Game.I.Player;
+                if (cook == null && player && !p.Moving) cook = p.Rig;
+                Flip(cook);
+            }
             cookingSkewer.gameObject.SetActive(batch.Started);
             bool showProgress = batch.Started || (staffed && HasWork);
             progressBar.SetActive(showProgress);
