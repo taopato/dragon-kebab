@@ -7,12 +7,18 @@ namespace DragonKebab
 {
     // Command-line switches for automated test runs and screenshots (Windows build):
     //   --fresh --autoplay --mute --unlock-all --timescale 3 --money 500 --shot path.png@12 --quit-after 40 --player x,z
+    //   --lang tr|en --weapon 2 --wave-at 5 --boss --spawn Brute,0,14 --hurt 60
     public sealed class DevArgs
     {
         public bool Fresh, Autoplay, Mute, UnlockAll;
         public float TimeScale = 1f, QuitAfter = -1f;
         public int Money;
         public Vector3? PlayerPos;
+        public string Lang;
+        public int Weapon = -1, Hurt;
+        public float WaveAt = -1f, Zoom;
+        public bool Boss;
+        public readonly List<(DragonKind kind, Vector3 pos)> Spawns = new List<(DragonKind, Vector3)>();
         public readonly List<(string path, float time)> Shots = new List<(string, float)>();
 
         public static DevArgs Parse()
@@ -34,6 +40,16 @@ namespace DragonKebab
                     case "--player":
                         var xz = next.Split(',');
                         if (xz.Length == 2) a.PlayerPos = new Vector3(F(xz[0]), 0, F(xz[1]));
+                        break;
+                    case "--lang": a.Lang = next; break;
+                    case "--weapon": a.Weapon = (int)F(next); break;
+                    case "--hurt": a.Hurt = (int)F(next); break;
+                    case "--wave-at": a.WaveAt = F(next); break;
+                    case "--boss": a.Boss = true; break;
+                    case "--zoom": a.Zoom = F(next); break;
+                    case "--spawn":
+                        var sp = next.Split(',');
+                        if (sp.Length == 3 && Enum.TryParse(sp[0], out DragonKind kind)) a.Spawns.Add((kind, new Vector3(F(sp[1]), 0, F(sp[2]))));
                         break;
                     case "--shot":
                         int at = next.LastIndexOf('@');
@@ -60,11 +76,25 @@ namespace DragonKebab
                 Game.I.Player.transform.position = Game.Dev.PlayerPos.Value;
                 cc.enabled = true;
             }
+            var dev = Game.Dev;
+            if (dev.Zoom > 0f) Game.I.Cam.GetComponent<CameraFollow>().Distance = dev.Zoom;
+            if (dev.Weapon >= 0) Game.I.Player.SetWeapon(dev.Weapon, false);
+            foreach (var (kind, pos) in dev.Spawns) Dragon.Spawn(kind, pos, false);
+            if (dev.Hurt > 0) Game.I.Player.Hp = Mathf.Max(1, Game.I.Player.MaxHp - dev.Hurt);
         }
+
+        private bool waveStarted;
 
         private void Update()
         {
             var dev = Game.Dev;
+            if (!waveStarted && dev.WaveAt >= 0f && Time.time >= dev.WaveAt)
+            {
+                waveStarted = true;
+                if (dev.Boss) Game.I.Save.wave = 4;
+                Game.I.Waves.Enable(false);
+                Game.I.Waves.StartWave();
+            }
             if (shot < dev.Shots.Count && Time.time >= dev.Shots[shot].time)
             {
                 ScreenCapture.CaptureScreenshot(dev.Shots[shot].path);

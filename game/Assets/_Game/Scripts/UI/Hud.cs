@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,14 +7,18 @@ namespace DragonKebab
     public sealed class Hud : MonoBehaviour
     {
         public RectTransform Root, Safe;
-        private Text money, wave, toast, banner, hint;
-        private RectTransform moneyPill, hintPill, offArrow, gear, menu;
-        private Image bannerBg;
-        private float toastUntil, bannerUntil;
+        public UpgradePanel Upgrades;
+        private Text money, wave, toast, banner, hint, boostText;
+        private RectTransform moneyPill, hintPill, offArrow, gear, menu, boostButton;
+        private Image bannerBg, damage, boostBg;
+        private float toastUntil, bannerUntil, damageUntil;
         private int shownMoney;
-        private Text muteLabel, resetLabel;
+        private Text muteLabel, langLabel, resetLabel, privacyLabel;
         private bool resetArmed;
         private Rect lastSafe;
+
+        private sealed class Floater { public Text Text; public Vector3 World; public float Start, Life, Scale; public bool Busy; }
+        private readonly List<Floater> floaters = new List<Floater>();
 
         public static Hud Create()
         {
@@ -33,6 +38,9 @@ namespace DragonKebab
 
         private void Build()
         {
+            damage = Ui.Image(Root, Sprites.Of(Sprites.Vignette), new Color(0.9f, 0.1f, 0.05f, 0f), Vector2.zero, Vector2.zero);
+            damage.rectTransform.anchorMin = Vector2.zero; damage.rectTransform.anchorMax = Vector2.one;
+            damage.rectTransform.sizeDelta = Vector2.zero;
             Joystick.Create(Root);
             Safe = Ui.Rect("Safe", Root, Vector2.zero, Vector2.zero, Vector2.zero);
             Safe.anchorMin = Vector2.zero; Safe.anchorMax = Vector2.one; Safe.offsetMin = Safe.offsetMax = Vector2.zero;
@@ -44,23 +52,33 @@ namespace DragonKebab
             money = Ui.Label(moneyPill, "0", 60, Color.white, new Vector2(40, 0), new Vector2(200, 90), null, TextAnchor.MiddleLeft);
 
             var wavePill = Ui.Image(Safe, Sprites.RoundRect, pill, new Vector2(-300, -80), new Vector2(380, 92), new Vector2(1, 1)).rectTransform;
-            wave = Ui.Label(wavePill, "", 40, Color.white, Vector2.zero, new Vector2(360, 80));
+            wave = Ui.Label(wavePill, "", 38, Color.white, Vector2.zero, new Vector2(360, 80));
+
+            boostBg = Ui.Image(Safe, Sprites.RoundRect, Art.Hex("#1E88E5"), new Vector2(150, -200), new Vector2(250, 92), new Vector2(0, 1));
+            boostButton = boostBg.rectTransform;
+            Ui.Image(boostButton, Sprites.Of(Sprites.Play), Color.white, new Vector2(-88, 0), new Vector2(58, 58));
+            boostText = Ui.Label(boostButton, "", 36, Color.white, new Vector2(28, 0), new Vector2(180, 80));
+            Ui.Outline(boostText, new Color(0, 0, 0, 0.35f), 2f);
 
             gear = Ui.Image(Safe, Sprites.Of(Sprites.Circle), pill, new Vector2(-62, -80), new Vector2(92, 92), new Vector2(1, 1)).rectTransform;
             Ui.Label(gear, "≡", 56, Color.white, new Vector2(0, 4), new Vector2(90, 90));
-            menu = Ui.Image(Safe, Sprites.RoundRect, new Color(0.1f, 0.08f, 0.1f, 0.92f), new Vector2(-230, -290), new Vector2(420, 260), new Vector2(1, 1)).rectTransform;
-            muteLabel = Ui.Label(menu, "", 44, Color.white, new Vector2(0, 60), new Vector2(400, 90));
-            resetLabel = Ui.Label(menu, "", 40, Art.Hex("#FF8A80"), new Vector2(0, -60), new Vector2(400, 90));
+            menu = Ui.Image(Safe, Sprites.RoundRect, new Color(0.1f, 0.08f, 0.1f, 0.94f), new Vector2(-250, -380), new Vector2(480, 440), new Vector2(1, 1)).rectTransform;
+            muteLabel = Ui.Label(menu, "", 42, Color.white, new Vector2(0, 150), new Vector2(460, 90));
+            langLabel = Ui.Label(menu, "", 42, Color.white, new Vector2(0, 50), new Vector2(460, 90));
+            privacyLabel = Ui.Label(menu, "", 32, Art.Hex("#B3E5FC"), new Vector2(0, -50), new Vector2(460, 90));
+            resetLabel = Ui.Label(menu, "", 38, Art.Hex("#FF8A80"), new Vector2(0, -150), new Vector2(460, 90));
             menu.gameObject.SetActive(false);
             Joystick.BlocksStart = OnTap;
 
-            hintPill = Ui.Image(Safe, Sprites.RoundRect, new Color(1f, 0.97f, 0.9f, 0.95f), new Vector2(0, -215), new Vector2(760, 100), new Vector2(0.5f, 1)).rectTransform;
+            hintPill = Ui.Image(Safe, Sprites.RoundRect, new Color(1f, 0.97f, 0.9f, 0.95f), new Vector2(0, -300), new Vector2(760, 100), new Vector2(0.5f, 1)).rectTransform;
             hint = Ui.Label(hintPill, "", 42, Art.Hex("#4E342E"), Vector2.zero, new Vector2(740, 90));
 
-            toast = Ui.Label(Root, "", 64, Color.white, new Vector2(0, 260), new Vector2(1000, 120));
+            Upgrades = UpgradePanel.Create(this);
+
+            toast = Ui.Label(Root, "", 60, Color.white, new Vector2(0, 260), new Vector2(1000, 120));
             Ui.Outline(toast, new Color(0.2f, 0.1f, 0f, 0.9f), 4f);
-            bannerBg = Ui.Image(Root, Sprites.RoundRect, new Color(0.9f, 0.3f, 0.2f, 0.92f), new Vector2(0, 520), new Vector2(880, 150));
-            banner = Ui.Label(bannerBg.transform, "", 68, Color.white, Vector2.zero, new Vector2(860, 140));
+            bannerBg = Ui.Image(Root, Sprites.RoundRect, new Color(0.9f, 0.3f, 0.2f, 0.92f), new Vector2(0, 520), new Vector2(900, 150));
+            banner = Ui.Label(bannerBg.transform, "", 62, Color.white, Vector2.zero, new Vector2(880, 140));
             Ui.Outline(banner, new Color(0, 0, 0, 0.35f), 3f);
             bannerBg.gameObject.SetActive(false);
 
@@ -82,23 +100,35 @@ namespace DragonKebab
             Safe.anchorMax = new Vector2(s.xMax / Screen.width, s.yMax / Screen.height);
         }
 
+        private static bool Inside(RectTransform r, Vector2 screen) => r.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(r, screen, null);
+
         private bool OnTap(Vector2 screen)
         {
-            if (RectTransformUtility.RectangleContainsScreenPoint(gear, screen, null))
+            if (Upgrades.Tap(screen)) return true;
+            if (Inside(gear, screen))
             {
                 menu.gameObject.SetActive(!menu.gameObject.activeSelf);
                 resetArmed = false;
                 RefreshMenu();
                 return true;
             }
-            if (!menu.gameObject.activeSelf) return false;
-            if (RectTransformUtility.RectangleContainsScreenPoint(muteLabel.rectTransform, screen, null))
+            if (Inside(boostButton, screen))
             {
-                Sfx.Muted = !Sfx.Muted;
-                RefreshMenu();
+                if (Game.I.BoostLeft > 0f) return true;
+                AdService.ShowRewarded(ok =>
+                {
+                    if (!ok) { Toast(Loc.T("ad.notready")); return; }
+                    Game.I.StartBoost();
+                    Toast(Loc.T("ad.boost.got"));
+                    Banner(Loc.T("ad.boost.got"), Art.Hex("#1E88E5"));
+                });
                 return true;
             }
-            if (RectTransformUtility.RectangleContainsScreenPoint(resetLabel.rectTransform, screen, null))
+            if (!menu.gameObject.activeSelf) return false;
+            if (Inside(muteLabel.rectTransform, screen)) { Sfx.Muted = !Sfx.Muted; RefreshMenu(); return true; }
+            if (Inside(langLabel.rectTransform, screen)) { Game.I.SwitchLanguage(); return true; }
+            if (Inside(privacyLabel.rectTransform, screen)) { AdService.ShowPrivacyOptions(() => { }); return true; }
+            if (Inside(resetLabel.rectTransform, screen))
             {
                 if (resetArmed) { Game.I.ResetProgress(); return true; }
                 resetArmed = true;
@@ -111,8 +141,11 @@ namespace DragonKebab
 
         private void RefreshMenu()
         {
-            muteLabel.text = Sfx.Muted ? "Ses: Kapalı" : "Ses: Açık";
-            resetLabel.text = resetArmed ? "Emin misin? Tekrar dokun" : "İlerlemeyi sıfırla";
+            muteLabel.text = Loc.T(Sfx.Muted ? "menu.sound.off" : "menu.sound.on");
+            langLabel.text = Loc.English ? "Language: English  ›  TR" : "Dil: Türkçe  ›  EN";
+            privacyLabel.text = Loc.T("menu.privacy");
+            privacyLabel.gameObject.SetActive(AdService.PrivacyOptionsRequired);
+            resetLabel.text = Loc.T(resetArmed ? "menu.reset.sure" : "menu.reset");
         }
 
         public void Toast(string text)
@@ -133,12 +166,55 @@ namespace DragonKebab
 
         public void Hint(string text)
         {
-            bool show = !string.IsNullOrEmpty(text);
+            bool show = !string.IsNullOrEmpty(text) && !Upgrades.IsOpen;
             if (hintPill.gameObject.activeSelf != show) hintPill.gameObject.SetActive(show);
             if (show && hint.text != text)
             {
                 hint.text = text;
                 Tween.Pop(hintPill, 0.12f, 0.25f, Vector3.one);
+            }
+        }
+
+        public void DamageFlash() => damageUntil = Time.unscaledTime + 0.35f;
+
+        // Pop-up number or word floating up from a world position (damage, crits, combos).
+        public void Float(Vector3 world, string text, Color color, float scale = 1f)
+        {
+            Floater f = floaters.Find(x => !x.Busy);
+            if (f == null)
+            {
+                if (floaters.Count >= 40) return;
+                var t = Ui.Label(Root, "", 64, Color.white, Vector2.zero, new Vector2(500, 110));
+                Ui.Outline(t, new Color(0.15f, 0.05f, 0f, 0.95f), 4f);
+                f = new Floater { Text = t };
+                floaters.Add(f);
+            }
+            f.Busy = true;
+            f.Text.text = text;
+            f.Text.color = color;
+            f.World = world + new Vector3(Random.Range(-0.25f, 0.25f), 0, Random.Range(-0.1f, 0.1f));
+            f.Start = Time.unscaledTime;
+            f.Life = 0.85f;
+            f.Scale = scale;
+            f.Text.gameObject.SetActive(true);
+        }
+
+        private void UpdateFloaters()
+        {
+            var cam = Game.I.Cam;
+            foreach (var f in floaters)
+            {
+                if (!f.Busy) continue;
+                float k = (Time.unscaledTime - f.Start) / f.Life;
+                if (k >= 1f) { f.Busy = false; f.Text.gameObject.SetActive(false); continue; }
+                Vector3 sp = cam.WorldToScreenPoint(f.World + Vector3.up * k * 1.1f);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, sp, null, out Vector2 local);
+                f.Text.rectTransform.anchoredPosition = local;
+                float pop = k < 0.15f ? Mathf.Lerp(0.4f, 1.25f, k / 0.15f) : Mathf.Lerp(1.25f, 1f, Mathf.Clamp01((k - 0.15f) / 0.2f));
+                f.Text.transform.localScale = Vector3.one * pop * f.Scale;
+                var c = f.Text.color;
+                c.a = k > 0.65f ? 1f - (k - 0.65f) / 0.35f : 1f;
+                f.Text.color = c;
             }
         }
 
@@ -176,14 +252,40 @@ namespace DragonKebab
             money.text = Ui.Money(shownMoney);
 
             var w = Game.I.Waves;
-            if (!w.Enabled) wave.text = "Köy güvende";
-            else if (w.Active) wave.text = "Dalga " + w.Number + ": SALDIRI!";
+            if (!w.Enabled) wave.text = Loc.T("village.safe");
+            else if (w.Active) wave.text = Loc.F("wave.attack", w.Number);
             else
             {
                 int s = Mathf.CeilToInt(w.Countdown);
-                wave.text = "Dalga " + w.Number + "  " + (s / 60) + ":" + (s % 60).ToString("00");
+                wave.text = Loc.F("wave.next", w.Number, (s / 60) + ":" + (s % 60).ToString("00"));
             }
             wave.color = w.Active ? Art.Hex("#FF8A65") : Color.white;
+
+            // 2x income button: offered once the stall has made its first sales.
+            bool offer = Game.I.Counter.Sold >= 3 || Game.I.BoostLeft > 0f || Game.I.Save.tutorialStep >= 6;
+            if (boostButton.gameObject.activeSelf != offer) boostButton.gameObject.SetActive(offer);
+            if (offer)
+            {
+                float left = Game.I.BoostLeft;
+                if (left > 0f)
+                {
+                    int s = Mathf.CeilToInt(left);
+                    boostText.text = Loc.F("ad.boost.on", (s / 60) + ":" + (s % 60).ToString("00"));
+                    boostBg.color = Art.Hex("#F9A825");
+                }
+                else
+                {
+                    boostText.text = Loc.T("ad.boost");
+                    boostBg.color = AdService.RewardedReady ? Art.Hex("#1E88E5") : Art.Hex("#78909C");
+                    boostButton.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 3f) * 0.03f);
+                }
+            }
+
+            float dmg = Mathf.Clamp01((damageUntil - Time.unscaledTime) / 0.35f);
+            var p = Game.I.Player;
+            float low = p != null && !p.Fainted && p.Hp < p.MaxHp * 0.3f ? 0.25f + Mathf.Sin(Time.unscaledTime * 6f) * 0.1f : 0f;
+            damage.color = new Color(0.85f, 0.05f, 0.02f, Mathf.Max(dmg * 0.55f, low));
+            UpdateFloaters();
 
             if (Time.unscaledTime > toastUntil) toast.text = "";
             if (bannerBg.gameObject.activeSelf && Time.unscaledTime > bannerUntil) bannerBg.gameObject.SetActive(false);

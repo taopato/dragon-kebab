@@ -15,6 +15,23 @@ namespace DragonKebab
         public List<string> unlocked = new List<string>();
         public List<string> partialIds = new List<string>();
         public List<int> partialPaid = new List<int>();
+        public List<string> levelIds = new List<string>();
+        public List<int> levelVals = new List<int>();
+        public string lang = "";
+        public float boostLeft;
+
+        public int GetLevel(string id)
+        {
+            int i = levelIds.IndexOf(id);
+            return i >= 0 ? levelVals[i] : 0;
+        }
+
+        public void SetLevel(string id, int level)
+        {
+            int i = levelIds.IndexOf(id);
+            if (i >= 0) levelVals[i] = level;
+            else { levelIds.Add(id); levelVals.Add(level); }
+        }
 
         public bool IsUnlocked(string id) => unlocked.Contains(id);
 
@@ -51,6 +68,7 @@ namespace DragonKebab
             {
                 var data = JsonUtility.FromJson<SaveData>(json) ?? new SaveData();
                 if (data.partialIds.Count != data.partialPaid.Count) { data.partialIds.Clear(); data.partialPaid.Clear(); }
+                if (data.levelIds.Count != data.levelVals.Count) { data.levelIds.Clear(); data.levelVals.Clear(); }
                 return data;
             }
             catch (Exception) { return new SaveData(); }

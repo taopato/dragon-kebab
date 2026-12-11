@@ -3,12 +3,13 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    // Kebab stall: display of skewers, a customer queue in front and the money pile beside it.
+    // Kebab stall: displays of skewers (and ayran once the barrel is open), a customer queue in front and the money pile beside it.
     public sealed class Counter : MonoBehaviour, IBurnable
     {
-        public ItemStack Display, MoneyPile;
+        public ItemStack Display, AyranDisplay, MoneyPile;
         public Zone RegisterZone, MoneyZone;
         public bool CashierHired;
+        public bool SellsAyran;
         public int Sold;
         public readonly List<Customer> Queue = new List<Customer>();
 
@@ -31,12 +32,18 @@ namespace DragonKebab
             var root = Art.Empty("Counter", parent, pos);
             var c = root.AddComponent<Counter>();
             Art.Model("Kenney/Town/stallRed", root.transform, Vector3.zero, 2.9f, 180f, true);
-            c.Display = Art.Empty("Display", root.transform, new Vector3(0, 0.98f, -0.25f)).AddComponent<ItemStack>();
+            c.Display = Art.Empty("Display", root.transform, new Vector3(-0.35f, 0.98f, -0.25f)).AddComponent<ItemStack>();
             c.Display.AnyType = false; c.Display.Accepts = ItemType.Kebab; c.Display.Capacity = Balance.CounterCap;
-            c.Display.Columns = 4; c.Display.Rows = 1; c.Display.CellX = 0.55f;
+            c.Display.Columns = 3; c.Display.Rows = 1; c.Display.CellX = 0.5f;
+            c.AyranDisplay = Art.Empty("AyranDisplay", root.transform, new Vector3(0.95f, 0.98f, -0.25f)).AddComponent<ItemStack>();
+            c.AyranDisplay.AnyType = false; c.AyranDisplay.Accepts = ItemType.Ayran; c.AyranDisplay.Capacity = 0;
+            c.AyranDisplay.Columns = 2; c.AyranDisplay.Rows = 1; c.AyranDisplay.CellX = 0.34f;
             c.queueStart = pos + new Vector3(0, 0, -2.0f);
 
             c.RegisterZone = Zone.Create(ZoneKind.Register, parent, pos + new Vector3(0, 0, 1.75f), c.Display, ItemType.Kebab, Art.Hex("#4FC3F7"));
+            c.RegisterZone.Counter = c;
+            c.RegisterZone.Stack2 = c.AyranDisplay;
+            c.RegisterZone.Item2 = ItemType.Ayran;
             var money = Art.Empty("MoneyPile", parent, pos + new Vector3(-2.7f, 0, 1.2f));
             Art.Decal(money.transform, Vector3.zero, 2.0f, Sprites.SoftShadow, Color.white);
             c.MoneyPile = Art.Empty("Pile", money.transform, new Vector3(0, 0.02f, 0)).AddComponent<ItemStack>();
@@ -45,6 +52,12 @@ namespace DragonKebab
             c.MoneyZone = Zone.Create(ZoneKind.Money, parent, money.transform.position, c.MoneyPile, ItemType.Money, Art.Hex("#AED581"), 1.05f);
             c.fire = Art.Particles(root.transform, new Vector3(0, 1.4f, 0), new Color(1f, 0.45f, 0.1f, 0.9f), 0f, 0.8f, 1.6f, 0.7f, -0.3f);
             return c;
+        }
+
+        public void EnableAyran()
+        {
+            SellsAyran = true;
+            AyranDisplay.Capacity = 12;
         }
 
         private void OnEnable() { if (!Grill.Targets.Contains(this)) Grill.Targets.Add(this); }
@@ -56,6 +69,16 @@ namespace DragonKebab
         {
             burnUntil = Time.time + seconds;
             Sfx.Play(Sfx.Whoosh, 0.5f, 0.7f);
+        }
+
+        // Pays an order into a money pile as bills flying from the buyer.
+        public static int Pay(ItemStack pile, Vector3 from, int kebabs, int ayrans, int tip)
+        {
+            int total = (kebabs * Game.I.KebabPrice + ayrans * Balance.AyranPrice + tip) * Game.I.IncomeMultiplier;
+            foreach (int bill in Balance.Bills(total))
+                pile.Add(ItemFactory.Get(ItemType.Money, from + Vector3.up * 1.2f, bill), true, 1.2f);
+            Sfx.Play(Sfx.Coin, 0.5f, 0.9f);
+            return total;
         }
 
         private void Update()
@@ -76,21 +99,12 @@ namespace DragonKebab
             serveTimer -= Time.deltaTime;
             if (serveTimer > 0f) return;
             serveTimer = Balance.ServeInterval;
-            if (front.Wants > 0)
-            {
-                if (Display.IsEmpty) return;
-                front.Receive(Display.TakeTop());
-                return;
-            }
+            if (front.Wants > 0 && !Display.IsEmpty) { front.Receive(Display.TakeTop()); return; }
+            if (front.WantsAyran > 0 && !AyranDisplay.IsEmpty) { front.Receive(AyranDisplay.TakeTop()); return; }
+            if (front.Wants > 0 || front.WantsAyran > 0) return;
             // Order complete: pay and leave.
-            int total = front.Order * Balance.KebabPrice + front.Tip;
-            foreach (int bill in Balance.Bills(total))
-            {
-                Item money = ItemFactory.Get(ItemType.Money, front.transform.position + Vector3.up * 1.2f, bill);
-                MoneyPile.Add(money, true, 1.2f);
-            }
+            Pay(MoneyPile, front.transform.position, front.Order, front.AyranOrder, front.Tip);
             Sold += front.Order;
-            Sfx.Play(Sfx.Coin, 0.5f, 0.9f);
             front.Leave();
             Queue.RemoveAt(0);
             for (int i = 0; i < Queue.Count; i++) Queue[i].MoveToSlot(i);

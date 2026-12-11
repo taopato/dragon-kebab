@@ -6,7 +6,7 @@ namespace DragonKebab.EditorTools
     // Kenney FBX files: no colliders/cameras/lights/animation, materials converted to URP Lit with their colours.
     public sealed class KenneyImporter : AssetPostprocessor
     {
-        private bool IsKenney => assetPath.StartsWith("Assets/_Game/Resources/Kenney/");
+        private bool IsKenney => assetPath.StartsWith("Assets/_Game/Resources/Kenney/") || assetPath.StartsWith("Assets/_Game/Resources/Weapons/") || assetPath.StartsWith("Assets/_Game/Resources/Cars/");
 
         private void OnPreprocessModel()
         {

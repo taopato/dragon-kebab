@@ -18,8 +18,8 @@ namespace DragonKebab
         {
             var t = new GameObject("Tutorial").AddComponent<Tutorial>();
             t.arrow = Art.Empty("GuideArrow", null).transform;
-            var cone = Art.Prim(PrimitiveType.Cube, t.arrow, new Vector3(0, 0.5f, 0), new Vector3(0.22f, 0.7f, 0.22f), Art.Hex("#FFD54F"), default, false);
-            var head = Art.Prim(PrimitiveType.Cube, t.arrow, new Vector3(0, 0.05f, 0), new Vector3(0.48f, 0.48f, 0.22f), Art.Hex("#FFD54F"), new Vector3(0, 0, 45), false);
+            var cone = Art.Prim(PrimitiveType.Cylinder, t.arrow, new Vector3(0, 0.62f, 0), new Vector3(0.24f, 0.36f, 0.24f), Art.Hex("#FFD54F"), default, false);
+            var head = Art.Prim(PrimitiveType.Sphere, t.arrow, new Vector3(0, 0.12f, 0), new Vector3(0.5f, 0.42f, 0.5f), Art.Hex("#FFD54F"), default, false);
             cone.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#FFC107"));
             head.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#FFC107"));
             return t;
@@ -34,7 +34,7 @@ namespace DragonKebab
             switch (Step)
             {
                 case 0:
-                    text = "Ormana git, ejderhaları avla!";
+                    text = Loc.T("tut.hunt");
                     var prey = Fighter.Nearest(p.transform.position, 60f, false, true);
                     LooseItem drop = LooseItem.All.Count > 0 ? LooseItem.All[0] : null;
                     if (drop != null) target = drop.transform.position;
@@ -42,27 +42,27 @@ namespace DragonKebab
                     if (p.Back.CountOf(ItemType.Meat) >= 3 || p.Back.IsFull) Step = 1;
                     break;
                 case 1:
-                    text = "Eti ızgaraya bırak";
+                    text = Loc.T("tut.feed");
                     target = g.Grills[0].InZone.transform.position;
                     if (g.Grills[0].Input.Count > 0 && p.Back.CountOf(ItemType.Meat) == 0) Step = 2;
                     break;
                 case 2:
-                    text = "Pişen kebapları al";
+                    text = Loc.T("tut.take");
                     target = g.Grills[0].OutZone.transform.position;
                     if (p.Back.CountOf(ItemType.Kebab) >= 1 && g.Grills[0].Output.Count == 0) Step = 3;
                     break;
                 case 3:
-                    text = "Kebapları tezgâha götür, müşterilere sat";
+                    text = Loc.T("tut.sell");
                     target = g.Counter.RegisterZone.transform.position;
                     if (g.Counter.MoneyPile.Count > 0) Step = 4;
                     break;
                 case 4:
-                    text = "Parayı topla";
+                    text = Loc.T("tut.money");
                     target = g.Counter.MoneyZone.transform.position;
                     if (g.Counter.MoneyPile.Count == 0) Step = 5;
                     break;
                 case 5:
-                    text = "Para biriktir, 2. ızgarayı aç!";
+                    text = Loc.T("tut.unlock");
                     var def = g.Unlocks.Defs[0];
                     if (def.Pad != null && g.Economy.Money >= def.Pad.Remaining) target = def.PadPos;
                     if (g.Unlocks.IsUnlocked(def.Id)) Step = 6;

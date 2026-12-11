@@ -42,13 +42,17 @@ namespace DragonKebab
                 case ZoneKind.GrillOut:
                     if (!CanTakeKebabs) return;
                     z.MarkOccupied();
-                    Take(z.Stack, ItemType.Kebab);
+                    Take(z.Stack, z.Item);
                     break;
                 case ZoneKind.Register:
-                    if (IsPlayer) Game.I.Counter.PlayerAtRegister();
+                    if (IsPlayer && z.Counter != null) z.Counter.PlayerAtRegister();
                     if (!CanTakeKebabs && !IsPlayer) return;
                     z.MarkOccupied();
-                    Give(z.Stack, ItemType.Kebab);
+                    Give(z.Stack, z.Item);
+                    if (z.Stack2 != null) Give(z.Stack2, z.Item2);
+                    break;
+                case ZoneKind.Upgrade:
+                    if (IsPlayer) Game.I.Hud.Upgrades.StandingOn();
                     break;
                 case ZoneKind.Money:
                     if (!IsPlayer) return;

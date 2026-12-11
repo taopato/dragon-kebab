@@ -18,14 +18,17 @@ namespace DragonKebab
             var g = new GameObject("Soldier");
             g.transform.position = pos;
             var s = g.AddComponent<Soldier>();
-            s.rig = Rig.Model(g.transform, "Kenney/Castle/knightBlue", 1.5f);
+            s.rig = Rig.Knight(g.transform, 1.7f);
+            var sword = Art.Model("Weapons/Sword", s.rig.Hand, Vector3.zero, 0.8f);
+            sword.transform.localRotation = Quaternion.Euler(0, 0, 0);
+            Art.SetLayerShadows(sword, false);
             s.walker = g.AddComponent<Walker>();
             s.walker.Rig = s.rig;
             s.walker.Speed = 3.6f;
             s.fighter = g.AddComponent<Fighter>();
-            s.fighter.Damage = Balance.SoldierDamage;
+            s.fighter.Damage = Balance.SoldierDamage * 2;
             s.fighter.Interval = Balance.SoldierAttackInterval;
-            s.fighter.Range = 1.6f;
+            s.fighter.Range = 1.7f;
             s.fighter.Rig = s.rig;
             s.back = Art.Empty("Back", g.transform, new Vector3(0, 1.0f, -0.45f)).AddComponent<ItemStack>();
             s.back.Capacity = Balance.SoldierCapacity;
@@ -49,7 +52,7 @@ namespace DragonKebab
             Dragon enemy = Fighter.Nearest(p, 40f, true);
             if (enemy != null) { Chase(enemy); return; }
             // 2) Full (or nothing left to hunt) -> feed the emptiest grill.
-            Dragon prey = Fighter.Nearest(p, 40f, false, true);
+            Dragon prey = NearestPrey(p);
             LooseItem drop = NearestDrop(p);
             if (back.IsFull || (back.Count > 0 && prey == null && drop == null))
             {
@@ -60,6 +63,20 @@ namespace DragonKebab
             if (drop != null && !back.IsFull) { walker.GoTo(drop.transform.position, 0.4f); return; }
             if (prey != null) { Chase(prey); return; }
             walker.GoTo(Game.I.Barracks.transform.position + new Vector3(Random.Range(-1.5f, 1.5f), 0, -2f), 0.3f);
+        }
+
+        // Soldiers hunt the small forest dragons only; the deep forest is the player's job.
+        private static Dragon NearestPrey(Vector3 p)
+        {
+            Dragon best = null;
+            float bestD = 40f * 40f;
+            foreach (var d in Dragon.All)
+            {
+                if (d.Dead || d.Wave || d.Tier > 1) continue;
+                float sq = (d.transform.position - p).sqrMagnitude;
+                if (sq < bestD) { bestD = sq; best = d; }
+            }
+            return best;
         }
 
         private void Chase(Dragon d)
@@ -76,30 +93,36 @@ namespace DragonKebab
             float bestD = 18f * 18f;
             foreach (var l in LooseItem.All)
             {
-                float d = (l.transform.position - p).sqrMagnitude;
+                if (l.transform.position.z > World.DeepMinZ) continue;
+                float d = (l.transform.position - p).sqrSqr();
                 if (d < bestD) { bestD = d; best = l; }
             }
             return best;
         }
     }
 
-    // Carries finished kebabs from the grills to the stall.
+    internal static class VecExt
+    {
+        public static float sqrSqr(this Vector3 v) => v.x * v.x + v.z * v.z;
+    }
+
+    // Carries finished kebabs from the grills (and ayran from the barrel) to the stall.
     public sealed class Cook : MonoBehaviour
     {
         private Walker walker;
         private ItemStack back;
         private float think;
 
-        public static Cook Create(Vector3 pos)
+        public static Cook Create(Vector3 pos, string look)
         {
             var g = new GameObject("Cook");
             g.transform.position = pos;
             var c = g.AddComponent<Cook>();
-            var rig = Rig.Human(g.transform, Color.white, Art.Hex("#5D4037"), Art.Hex("#E0AC69"), Hat.Chef, false, 0.95f);
+            var rig = Rig.Character(g.transform, look, 1.6f, Hat.Chef);
             c.walker = g.AddComponent<Walker>();
             c.walker.Rig = rig;
             c.walker.Speed = 3.2f;
-            c.back = Art.Empty("Back", g.transform, new Vector3(0, 0.95f, 0.45f)).AddComponent<ItemStack>();
+            c.back = Art.Empty("Back", g.transform, new Vector3(0, 0.95f, 0.42f)).AddComponent<ItemStack>();
             c.back.Capacity = 6;
             var it = g.AddComponent<Interactor>();
             it.Back = c.back;
@@ -114,18 +137,20 @@ namespace DragonKebab
             think -= Time.deltaTime;
             if (think > 0f) return;
             think = 0.25f;
-            int kebabs = back.CountOf(ItemType.Kebab);
-            Grill best = null;
+            var counter = Game.I.Counter;
+            int carried = back.Count;
+            Zone source = null;
             int most = 0;
             foreach (var g in Game.I.Grills)
-                if (g.isActiveAndEnabled && g.Output.Count > most) { most = g.Output.Count; best = g; }
-            bool counterFull = Game.I.Counter.Display.IsFull;
-            if (kebabs > 0 && (back.IsFull || best == null) && !counterFull)
-                walker.GoTo(Game.I.Counter.RegisterZone.transform.position + new Vector3(0.5f, 0, 0), 0.3f);
-            else if (best != null && !back.IsFull)
-                walker.GoTo(best.OutZone.transform.position, 0.3f);
-            else if (kebabs > 0 && !counterFull)
-                walker.GoTo(Game.I.Counter.RegisterZone.transform.position + new Vector3(0.5f, 0, 0), 0.3f);
+                if (g.isActiveAndEnabled && g.Output.Count > most) { most = g.Output.Count; source = g.OutZone; }
+            var barrel = Game.I.Ayran;
+            if (barrel != null && barrel.isActiveAndEnabled && barrel.Output.Count >= 2 && counter.AyranDisplay.Count < 4 && barrel.Output.Count >= most / 2)
+                source = barrel.OutZone;
+            bool counterFull = counter.Display.IsFull && (!counter.SellsAyran || counter.AyranDisplay.IsFull);
+            Vector3 register = counter.RegisterZone.transform.position + new Vector3(0.5f, 0, 0);
+            if (carried > 0 && (back.IsFull || source == null) && !counterFull) walker.GoTo(register, 0.3f);
+            else if (source != null && !back.IsFull) walker.GoTo(source.transform.position, 0.3f);
+            else if (carried > 0 && !counterFull) walker.GoTo(register, 0.3f);
         }
     }
 
@@ -135,16 +160,13 @@ namespace DragonKebab
         {
             var root = Art.Empty("Barracks", parent, pos);
             var b = root.AddComponent<Barracks>();
-            Color wall = Art.Hex("#E7D7B9"), roof = Art.Hex("#3F6FB5"), wood = Art.Hex("#8D6E63");
-            Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0, 0.9f, 0.3f), new Vector3(3.2f, 1.8f, 2.4f), wall);
-            Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0, 2.05f, 0.3f), new Vector3(3.5f, 0.5f, 2.7f), roof);
-            Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0, 2.45f, 0.3f), new Vector3(2.6f, 0.35f, 1.9f), roof * 0.9f);
-            Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0, 0.65f, -0.92f), new Vector3(1.0f, 1.3f, 0.06f), wood);
-            Art.Model("Kenney/Castle/flagBannerShort", root.transform, new Vector3(1.3f, 0f, -1.1f), 2.6f);
-            Art.Model("Kenney/Town/bannerRed", root.transform, new Vector3(-1.2f, 0.4f, -0.95f), 1.3f);
-            // Training dummy.
-            Art.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(2.4f, 0.6f, -1.2f), new Vector3(0.1f, 0.6f, 0.1f), wood);
-            Art.Prim(PrimitiveType.Capsule, root.transform, new Vector3(2.4f, 1.15f, -1.2f), new Vector3(0.4f, 0.35f, 0.4f), Art.Hex("#D7B98E"));
+            var tower = Art.Model("Kenney/Castle/towerSquareBase", root.transform, new Vector3(0f, 0, 0.6f), 2.2f, 0f, true);
+            var roof = Art.Model("Kenney/Castle/towerSquareRoof", root.transform, new Vector3(0f, 0, 0.6f), 2.2f, 0f, true);
+            roof.transform.localPosition += Vector3.up * Art.Bounds(tower).size.y;
+            root.transform.localScale = new Vector3(1f, 0.8f, 1f);
+            Art.Model("Kenney/Castle/flagBannerShort", root.transform, new Vector3(-1.4f, 0f, -0.6f), 2.4f);
+            Art.Model("Kenney/Town/bannerRed", root.transform, new Vector3(1.4f, 0.0f, -0.5f), 1.5f);
+            Art.Model("Kenney/Castle/siegeBallista", root.transform, new Vector3(2.6f, 0f, -1.4f), 1.0f, -30f);
             return b;
         }
 

@@ -1,0 +1,212 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DragonKebab
+{
+    // Drive-thru lane along the south edge: cars queue at the service window, order big (kebab + ayran) and tip well.
+    // The player (or a cook) drops food into the window zone; the front car takes what it needs.
+    public sealed class DriveThru : MonoBehaviour
+    {
+        public static readonly Vector3 WindowPos = new Vector3(4.6f, 0, -10.4f);
+        public const float LaneZ = -12.6f;
+        public ItemStack Tray, MoneyPile;
+        public Zone WindowZone, MoneyZone;
+        public readonly List<Car> Cars = new List<Car>();
+        public int Served;
+        private float spawnTimer = 3f, serveTimer;
+
+        public static DriveThru Create(Transform parent)
+        {
+            var root = Art.Empty("DriveThru", parent);
+            var d = root.AddComponent<DriveThru>();
+            Color asphalt = Art.Hex("#6B6E76"), line = Art.Hex("#F5F1E6");
+            // Lane from the east edge to the window, then down to the south.
+            Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(12.5f, -0.46f, LaneZ), new Vector3(22f, 1f, 2.8f), asphalt).GetComponent<MeshRenderer>().receiveShadows = true;
+            Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.4f, -0.46f, -19f), new Vector3(2.8f, 1f, 15.6f), asphalt);
+            for (float x = 3f; x < 24f; x += 2.2f)
+                Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(x, 0.045f, LaneZ), new Vector3(1.1f, 0.01f, 0.12f), line, default, false);
+            for (float z = -15f; z > -27f; z -= 2.2f)
+                Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.4f, 0.045f, z), new Vector3(0.12f, 0.01f, 1.1f), line, default, false);
+
+            // Service kiosk with a window facing the lane.
+            var kiosk = Art.Model("Kenney/Town/stallGreen", root.transform, WindowPos + new Vector3(0, 0, 0.6f), 2.7f, 0f, true);
+            Art.Model("Kenney/Town/lantern", root.transform, WindowPos + new Vector3(1.7f, 0, 0.9f), 1.8f);
+            var sign = Ui.WorldCanvas(kiosk.transform, new Vector3(0, 3.9f, 0.4f), new Vector2(420, 90), 0.0075f);
+            var bg = Ui.Image(sign.transform, Sprites.RoundRect, Art.Hex("#2E7D32"), Vector2.zero, new Vector2(420, 90));
+            bg.type = Image.Type.Sliced;
+            Ui.Label(sign.transform, Loc.T("drive.window"), 44, Color.white, Vector2.zero, new Vector2(400, 80));
+            sign.gameObject.AddComponent<Billboard>();
+
+            d.Tray = Art.Empty("Tray", root.transform, WindowPos + new Vector3(0, 0.98f, 0.35f)).AddComponent<ItemStack>();
+            d.Tray.Capacity = 24; d.Tray.Columns = 4; d.Tray.Rows = 1; d.Tray.CellX = 0.45f;
+            d.WindowZone = Zone.Create(ZoneKind.Register, root.transform, WindowPos + new Vector3(0, 0, 2.3f), d.Tray, ItemType.Kebab, Art.Hex("#4FC3F7"));
+            d.WindowZone.Stack2 = d.Tray;
+            d.WindowZone.Item2 = ItemType.Ayran;
+
+            var money = Art.Empty("DriveMoney", root.transform, WindowPos + new Vector3(-2.6f, 0, 2.0f));
+            Art.Decal(money.transform, Vector3.zero, 2.0f, Sprites.SoftShadow, Color.white);
+            d.MoneyPile = Art.Empty("Pile", money.transform, new Vector3(0, 0.02f, 0)).AddComponent<ItemStack>();
+            d.MoneyPile.AnyType = false; d.MoneyPile.Accepts = ItemType.Money; d.MoneyPile.Capacity = 600;
+            d.MoneyPile.Columns = 2; d.MoneyPile.Rows = 3; d.MoneyPile.CellX = 0.56f; d.MoneyPile.CellZ = 0.34f;
+            d.MoneyZone = Zone.Create(ZoneKind.Money, root.transform, money.transform.position, d.MoneyPile, ItemType.Money, Art.Hex("#AED581"), 1.05f);
+            return d;
+        }
+
+        public Vector3 Slot(int i) => new Vector3(WindowPos.x + i * 3.6f, 0, LaneZ);
+
+        private void Update()
+        {
+            spawnTimer -= Time.deltaTime;
+            if (spawnTimer <= 0f && Cars.Count < Balance.MaxCars)
+            {
+                spawnTimer = Balance.CarInterval * Random.Range(0.8f, 1.25f);
+                Cars.Add(Car.Spawn(this, Cars.Count));
+            }
+            if (Cars.Count == 0) return;
+            Car front = Cars[0];
+            if (!front.AtWindow) return;
+            serveTimer -= Time.deltaTime;
+            if (serveTimer > 0f) return;
+            serveTimer = Balance.ServeInterval;
+            if (front.Wants > 0 && Tray.CountOf(ItemType.Kebab) > 0) { front.Receive(Tray.TakeTop(ItemType.Kebab)); return; }
+            if (front.WantsAyran > 0 && Tray.CountOf(ItemType.Ayran) > 0) { front.Receive(Tray.TakeTop(ItemType.Ayran)); return; }
+            if (front.Wants > 0 || front.WantsAyran > 0) return;
+            Counter.Pay(MoneyPile, front.transform.position + Vector3.up * 0.5f, front.Order, front.AyranOrder, front.Tip);
+            Served++;
+            front.Leave();
+            Cars.RemoveAt(0);
+            for (int i = 0; i < Cars.Count; i++) Cars[i].MoveTo(i);
+        }
+    }
+
+    public sealed class Billboard : MonoBehaviour
+    {
+        private void LateUpdate() { if (Game.I != null) transform.rotation = Game.I.Cam.transform.rotation; }
+    }
+
+    // A Kenney car that drives along the lane, waits at the window with an order bubble and leaves south.
+    public sealed class Car : MonoBehaviour
+    {
+        public int Order, Wants, AyranOrder, WantsAyran, Tip;
+        public bool AtWindow;
+        private DriveThru lane;
+        private int slot;
+        private bool leaving;
+        private readonly List<Vector3> path = new List<Vector3>();
+        private float speed = 6f;
+        private Transform body;
+        private GameObject bubble;
+        private Text kebabText, ayranText;
+        private ItemStack seat;
+
+        private static readonly string[] Models = { "sedan", "taxi", "suv", "van", "hatchbackSports", "delivery" };
+
+        public static Car Spawn(DriveThru lane, int slot)
+        {
+            var g = new GameObject("Car");
+            g.transform.position = new Vector3(24f, 0, DriveThru.LaneZ);
+            g.transform.rotation = Quaternion.LookRotation(Vector3.left);
+            var c = g.AddComponent<Car>();
+            c.lane = lane;
+            string model = Models[Random.Range(0, Models.Length)];
+            c.body = Art.Model("Cars/" + model, g.transform, Vector3.zero, 2.6f, 180f, true).transform;
+            Art.Decal(g.transform, Vector3.zero, 3.2f, Sprites.SoftShadow, Color.white);
+            c.Order = c.Wants = Random.Range(3, 7);
+            if (lane != null && Game.I.Counter.SellsAyran) c.AyranOrder = c.WantsAyran = Random.Range(1, 4);
+            c.Tip = Random.Range(3, 8);
+            c.seat = Art.Empty("Seat", g.transform, new Vector3(0, 0.9f, 0)).AddComponent<ItemStack>();
+            c.seat.Capacity = 30;
+            c.BuildBubble();
+            c.MoveTo(slot);
+            return c;
+        }
+
+        private void BuildBubble()
+        {
+            bubble = new GameObject("Bubble", typeof(RectTransform));
+            bubble.transform.SetParent(transform, false);
+            bubble.transform.localPosition = new Vector3(0, 2.6f, 0);
+            var canvas = bubble.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            ((RectTransform)bubble.transform).sizeDelta = new Vector2(150, 110);
+            bubble.transform.localScale = Vector3.one * 0.0095f;
+            bool ayran = AyranOrder > 0;
+            var bg = Ui.Image(bubble.transform, Sprites.RoundRect, Color.white, new Vector2(ayran ? 75 : 0, 0), new Vector2(ayran ? 300 : 150, 100));
+            bg.type = Image.Type.Sliced;
+            Ui.Image(bubble.transform, Sprites.Of(Sprites.KebabIcon), Color.white, new Vector2(-34, 0), new Vector2(70, 70));
+            kebabText = Ui.Label(bubble.transform, "", 52, Art.Hex("#3E2723"), new Vector2(36, 0), new Vector2(80, 80));
+            if (ayran)
+            {
+                Ui.Image(bubble.transform, Sprites.Of(Sprites.AyranIcon), Color.white, new Vector2(116, 0), new Vector2(70, 70));
+                ayranText = Ui.Label(bubble.transform, "", 52, Art.Hex("#1565C0"), new Vector2(186, 0), new Vector2(80, 80));
+            }
+            bubble.AddComponent<Billboard>();
+            bubble.SetActive(false);
+        }
+
+        public void MoveTo(int i)
+        {
+            slot = i;
+            AtWindow = false;
+            path.Clear();
+            path.Add(lane.Slot(i));
+        }
+
+        public void Receive(Item item)
+        {
+            if (item.Type == ItemType.Ayran) WantsAyran--; else Wants--;
+            seat.Add(item, true, 0.8f);
+            Tween.Delay(0.3f, () => { if (item != null && seat != null) { seat.TakeTop(); ItemFactory.Release(item); } });
+            Tween.Pop(bubble.transform, 0.25f, 0.2f, Vector3.one * 0.0095f);
+        }
+
+        public void Leave()
+        {
+            leaving = true;
+            AtWindow = false;
+            bubble.SetActive(false);
+            Sfx.Play(Sfx.Unlock, 0.25f, 1.6f);
+            Art.Burst(transform.position + Vector3.up * 2.2f, Art.Hex("#FF5A7A"), 6, 0.35f, 2f, 0.8f, -0.2f);
+            path.Clear();
+            path.Add(new Vector3(0.4f, 0, DriveThru.LaneZ));
+            path.Add(new Vector3(0.4f, 0, -30f));
+            speed = 7f;
+        }
+
+        private void Update()
+        {
+            if (path.Count > 0)
+            {
+                Vector3 d = path[0] - transform.position;
+                d.y = 0f;
+                float dist = d.magnitude;
+                // Keep distance to the car ahead.
+                bool blocked = false;
+                if (!leaving && slot > 0 && slot - 1 < lane.Cars.Count && lane.Cars[slot - 1] != this)
+                    blocked = transform.position.x - lane.Cars[slot - 1].transform.position.x < 3.4f;
+                if (dist < 0.05f) path.RemoveAt(0);
+                else if (!blocked)
+                {
+                    float step = Mathf.Min(dist, speed * Time.deltaTime);
+                    transform.position += d / dist * step;
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 6f);
+                    body.localPosition = Vector3.up * Mathf.Abs(Mathf.Sin(Time.time * 18f)) * 0.03f;
+                }
+            }
+            if (leaving)
+            {
+                if (path.Count == 0) { seat.Clear(); Destroy(gameObject); }
+                return;
+            }
+            if (path.Count == 0) AtWindow = slot == 0;
+            bool show = slot <= 1 && path.Count == 0 && (Wants > 0 || WantsAyran > 0);
+            if (bubble.activeSelf != show) bubble.SetActive(show);
+            if (show)
+            {
+                kebabText.text = Wants > 0 ? Wants.ToString() : "";
+                if (ayranText != null) ayranText.text = WantsAyran > 0 ? WantsAyran.ToString() : "";
+            }
+        }
+    }
+}

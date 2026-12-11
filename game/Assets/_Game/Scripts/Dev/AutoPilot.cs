@@ -27,7 +27,23 @@ namespace DragonKebab
             var counter = g.Counter;
             Vector3 register = counter.RegisterZone.transform.position;
 
-            if (kebab > 0 && !counter.Display.IsFull) { Doing = "sell"; return register; }
+            int ayran = back.CountOf(ItemType.Ayran);
+            if ((kebab > 0 && !counter.Display.IsFull) || (ayran > 0 && !counter.AyranDisplay.IsFull)) { Doing = "sell"; return register; }
+            if (g.Drive != null && g.Drive.isActiveAndEnabled && g.Drive.MoneyPile.Count > 0) { Doing = "drive money"; return g.Drive.MoneyZone.transform.position; }
+            // Cheapest affordable upgrade at the smith's tent.
+            if (g.Unlocks.IsUnlocked("smith"))
+            {
+                UpgradeDef cheap = null;
+                foreach (var u in g.Upgrades.Defs)
+                    if (u.Visible() && !g.Upgrades.IsMax(u) && g.Upgrades.Price(u) <= g.Economy.Money && (cheap == null || g.Upgrades.Price(u) < g.Upgrades.Price(cheap))) cheap = u;
+                if (cheap != null)
+                {
+                    Vector3 tent = World.TentPos + new Vector3(0, 0, -1.9f);
+                    if ((p.transform.position - tent).sqrMagnitude < 1f) g.Upgrades.Buy(cheap, false);
+                    Doing = "upgrade " + cheap.Id;
+                    return tent;
+                }
+            }
             if (!counter.CashierHired && counter.Display.Count > 0 && counter.Queue.Count > 0) { Doing = "serve"; return register; }
             if (counter.MoneyPile.Count > 0) { Doing = "money"; return counter.MoneyZone.transform.position; }
             foreach (var d in g.Unlocks.VisiblePads())
@@ -37,7 +53,14 @@ namespace DragonKebab
                 if (gr.isActiveAndEnabled && gr.Output.Count >= 3 && (ready == null || gr.Output.Count > ready.Output.Count)) ready = gr;
             bool stuck = ready != null && (ready.Output.IsFull || ready.Input.IsFull);
             if ((meat == 0 || stuck) && ready != null && !back.IsFull) { Doing = "take"; return ready.OutZone.transform.position; }
-            var prey = Fighter.Nearest(p.transform.position, 60f);
+            Dragon prey = null;
+            float bestPrey = float.MaxValue;
+            foreach (var d in Dragon.All)
+            {
+                if (d.Dead || !d.CanBeHurtBy(p.WeaponTier)) continue;
+                float dd = (d.transform.position - p.transform.position).sqrMagnitude;
+                if (dd < bestPrey) { bestPrey = dd; prey = d; }
+            }
             if (meat > 0 && (back.IsFull || prey == null || meat >= 6))
             {
                 var grill = g.EmptiestGrill();

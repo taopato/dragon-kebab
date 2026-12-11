@@ -10,7 +10,7 @@ while [ "$1" != "--" ] && [ -n "$1" ]; do
   case "$1" in --setup) SETUP=1;; --nobuild) BUILD=0;; esac; shift
 done
 shift || true
-mkdir -p "$ROOT/Artifacts/logs" "$ROOT/Artifacts/shots"
+mkdir -p "$ROOT/Artifacts/logs" "$ROOT/Artifacts/shots/$NAME"
 if [ $SETUP = 1 ]; then "$UNITY" -batchmode -quit -projectPath "$ROOT/game" -executeMethod DragonKebab.EditorTools.ProjectSetup.Run -logFile "$ROOT/Artifacts/logs/setup.log" || { grep -E "error CS" "$ROOT/Artifacts/logs/setup.log" | sort -u; exit 1; }; fi
 if [ $BUILD = 1 ]; then "$UNITY" -batchmode -quit -projectPath "$ROOT/game" -executeMethod DragonKebab.EditorTools.Builds.BuildWindows -logFile "$ROOT/Artifacts/logs/build-win.log" || { grep -E "error CS" "$ROOT/Artifacts/logs/build-win.log" | sort -u; exit 1; }; fi
 W="$(cygpath -w "$ROOT")"

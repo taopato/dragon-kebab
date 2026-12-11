@@ -63,5 +63,11 @@ namespace DragonKebab.Tests
                 Assert.That(knight, Is.InRange(3, 5));
             }
         }
+
+        [Test]
+        public void TranslationsAreComplete()
+        {
+            Assert.IsEmpty(Loc.Problems(), string.Join(", ", Loc.Problems()));
+        }
     }
 }
