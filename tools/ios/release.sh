@@ -13,6 +13,8 @@ mkdir -p "$ROOT/Artifacts/logs" "$ROOT/Artifacts/iOS"
   || { grep -E "error|\[iOS\]" "$ROOT/Artifacts/logs/ios-export.log" | sort -u | head -20; exit 1; }
 test -f "$ROOT/Artifacts/iOS/DragonKebab/Info.plist"
 grep -q ITSAppUsesNonExemptEncryption "$ROOT/Artifacts/iOS/DragonKebab/Info.plist" || { echo "Info.plist missing encryption flag"; exit 1; }
+grep -q GADApplicationIdentifier "$ROOT/Artifacts/iOS/DragonKebab/Info.plist" || { echo "Info.plist missing GADApplicationIdentifier (AdMob would crash at launch)"; exit 1; }
+grep -q Google-Mobile-Ads-SDK "$ROOT/Artifacts/iOS/DragonKebab/Podfile" 2>/dev/null || { echo "Podfile missing Google-Mobile-Ads-SDK"; exit 1; }
 tar -czf "$ROOT/Artifacts/iOS/DragonKebab-Xcode.tgz" -C "$ROOT/Artifacts/iOS" DragonKebab
 TAG="ios-$BUILD"
 gh release create "$TAG" "$ROOT/Artifacts/iOS/DragonKebab-Xcode.tgz#DragonKebab-Xcode.tgz" -R taopato/dragon-kebab --prerelease \
