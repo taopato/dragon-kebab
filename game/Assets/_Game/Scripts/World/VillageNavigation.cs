@@ -55,7 +55,9 @@ namespace DragonKebab
             return found;
         }
 
-        public static NavMeshAgent Attach(GameObject actor)
+        // People pass through each other (the genre standard): only dragons steer around other agents.
+        // Crowd separation would otherwise shove the player into chefs, porters and queueing customers.
+        public static NavMeshAgent Attach(GameObject actor, bool avoidOthers = false)
         {
             if (TryPoint(actor.transform.position, out var point)) actor.transform.position = point;
             var agent = actor.AddComponent<NavMeshAgent>();
@@ -63,6 +65,8 @@ namespace DragonKebab
             agent.acceleration = Balance.NavigationAcceleration;
             agent.updateRotation = false;
             agent.autoBraking = false;
+            agent.obstacleAvoidanceType = avoidOthers ? ObstacleAvoidanceType.LowQualityObstacleAvoidance
+                : ObstacleAvoidanceType.NoObstacleAvoidance;
             return agent;
         }
 
@@ -89,10 +93,12 @@ namespace DragonKebab
             return box;
         }
 
+        // Only trees, big rocks and the fountain block; pebbles, plants and props stay walkable.
         public static void BlockScenery(string path, GameObject model, float size)
         {
+            bool rock = path.StartsWith("Kenney/Nature/rock", System.StringComparison.Ordinal);
             if (!path.StartsWith("Kenney/Nature/tree", System.StringComparison.Ordinal)
-                && !path.StartsWith("Kenney/Nature/rock", System.StringComparison.Ordinal)
+                && !(rock && size >= Balance.NavigationMinRockSize)
                 && path != "Kenney/Town/fountainRound") return;
 
             var collider = model.AddComponent<CapsuleCollider>();

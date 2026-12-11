@@ -10,12 +10,18 @@ namespace DragonKebab
         public UpgradePanel Upgrades;
         private Text money, wave, toast, banner, hint, boostText, streakText;
         private RectTransform streakPill;
-        private RectTransform moneyPill, hintPill, offArrow, gear, menu, boostButton, mapButton;
+        private RectTransform moneyPill, hintPill, offArrow, gear, boostButton, mapButton;
+        private RectTransform settings, settingsPanel, soundRow, langRow, privacyRow, resetRow, closeRow, closeX;
+        private Image resetBg;
+        private float timeScaleWas = 1f;
+        public bool SettingsOpen => settings != null && settings.gameObject.activeSelf;
+        // Phone thumbs need about 44 pt: buttons are 120 canvas units and their hit area reaches further.
+        private const float ButtonSize = 120f, TouchSlop = 28f;
         private Image mapDot;
         private Image bannerBg, damage, boostBg;
         private float toastUntil, bannerUntil, damageUntil;
         private int shownMoney;
-        private Text muteLabel, langLabel, resetLabel, privacyLabel;
+        private Text muteLabel, langLabel, resetLabel, privacyLabel, versionLabel;
         private bool resetArmed;
         private Rect lastSafe;
         private static readonly Color Cream = Art.Hex("#F9E8CA");
@@ -60,9 +66,9 @@ namespace DragonKebab
             streakText = Ui.Label(streakPill, "", 30, Cream, new Vector2(15, 0), new Vector2(100, 56));
             streakPill.gameObject.SetActive(false);
 
-            var wavePill = FramedPanel(Safe, new Vector2(-282, -64), new Vector2(324, 83), new Vector2(1, 1));
-            Ui.Image(wavePill, Sprites.Of(Sprites.Heart), Art.Hex("#D6AC72"), new Vector2(-126, 0), new Vector2(34, 34));
-            wave = Ui.Label(wavePill, "", 33, Cream, new Vector2(19, 0), new Vector2(266, 68));
+            var wavePill = FramedPanel(Safe, new Vector2(-302, -64), new Vector2(304, 83), new Vector2(1, 1));
+            Ui.Image(wavePill, Sprites.Of(Sprites.Heart), Art.Hex("#D6AC72"), new Vector2(-118, 0), new Vector2(34, 34));
+            wave = Ui.Label(wavePill, "", 33, Cream, new Vector2(19, 0), new Vector2(246, 68));
             wave.resizeTextForBestFit = true;
             wave.resizeTextMinSize = 24;
             wave.resizeTextMaxSize = 33;
@@ -73,18 +79,12 @@ namespace DragonKebab
             Ui.Image(boostButton, Sprites.Of(Sprites.Play), Cream, new Vector2(-76, 0), new Vector2(44, 44));
             boostText = Ui.Label(boostButton, "", 31, Cream, new Vector2(21, 0), new Vector2(164, 70));
 
-            gear = FramedPanel(Safe, new Vector2(-65, -64), new Vector2(86, 83), new Vector2(1, 1));
-            for (int row = -1; row <= 1; row++)
-                Ui.Image(gear, Sprites.RoundRect, Cream, new Vector2(0, row * 12f), new Vector2(34, 4));
-            mapButton = FramedPanel(Safe, new Vector2(-65, -166), new Vector2(86, 83), new Vector2(1, 1));
-            Ui.Image(mapButton, Sprites.Of(Sprites.MapIcon), Color.white, Vector2.zero, new Vector2(70, 70));
-            mapDot = Ui.Image(mapButton, Sprites.Of(Sprites.Circle), Art.Hex("#E53935"), new Vector2(34, 32), new Vector2(26, 26));
-            menu = FramedPanel(Safe, new Vector2(-250, -373), new Vector2(450, 425), new Vector2(1, 1));
-            muteLabel = Ui.Label(menu, "", 42, Color.white, new Vector2(0, 150), new Vector2(460, 90));
-            langLabel = Ui.Label(menu, "", 42, Color.white, new Vector2(0, 50), new Vector2(460, 90));
-            privacyLabel = Ui.Label(menu, "", 32, Art.Hex("#B3E5FC"), new Vector2(0, -50), new Vector2(460, 90));
-            resetLabel = Ui.Label(menu, "", 38, Art.Hex("#FF8A80"), new Vector2(0, -150), new Vector2(460, 90));
-            menu.gameObject.SetActive(false);
+            gear = FramedPanel(Safe, new Vector2(-82, -74), new Vector2(ButtonSize, ButtonSize - 8f), new Vector2(1, 1));
+            Ui.Image(gear, Sprites.Of(Sprites.Gear), Cream, Vector2.zero, new Vector2(70, 70));
+            mapButton = FramedPanel(Safe, new Vector2(-82, -202), new Vector2(ButtonSize, ButtonSize - 8f), new Vector2(1, 1));
+            Ui.Image(mapButton, Sprites.Of(Sprites.MapIcon), Color.white, Vector2.zero, new Vector2(92, 92));
+            mapDot = Ui.Image(mapButton, Sprites.Of(Sprites.Circle), Art.Hex("#E53935"), new Vector2(46, 42), new Vector2(30, 30));
+            BuildSettings();
             Joystick.BlocksStart = OnTap;
 
             hintPill = FramedPanel(Safe, new Vector2(0, -251), new Vector2(716, 76), new Vector2(0.5f, 1));
@@ -112,6 +112,54 @@ namespace DragonKebab
             RefreshMenu();
         }
 
+        // Full-screen settings sheet: the game pauses behind it and every row is a big button.
+        private void BuildSettings()
+        {
+            settings = Ui.Image(Root, Sprites.Of(Texture2D.whiteTexture), new Color(0.05f, 0.06f, 0.05f, 0.62f), Vector2.zero, Vector2.zero).rectTransform;
+            settings.anchorMin = Vector2.zero; settings.anchorMax = Vector2.one; settings.sizeDelta = Vector2.zero;
+            settingsPanel = FramedPanel(settings, new Vector2(0, 40), new Vector2(880, 1060), new Vector2(0.5f, 0.5f));
+            var title = Ui.Label(settingsPanel, Loc.T("menu.title"), 64, Cream, new Vector2(0, 440), new Vector2(700, 100));
+            Ui.Outline(title, new Color(0, 0, 0, 0.35f), 2f);
+            closeX = Ui.Image(settingsPanel, Sprites.RoundRect, Art.Hex("#C0473A"), new Vector2(368, 456), new Vector2(110, 110)).rectTransform;
+            Ui.Label(closeX, "X", 60, Color.white, Vector2.zero, new Vector2(110, 110));
+
+            muteLabel = Row(settingsPanel, 270, Art.Hex("#3D6656"), out soundRow);
+            langLabel = Row(settingsPanel, 120, Art.Hex("#3D5A73"), out langRow);
+            privacyLabel = Row(settingsPanel, -30, Art.Hex("#4A4F6B"), out privacyRow);
+            resetLabel = Row(settingsPanel, -180, Art.Hex("#6B3A34"), out resetRow);
+            resetBg = resetRow.GetComponent<Image>();
+            var close = Row(settingsPanel, -360, Art.Hex("#7CA34B"), out closeRow);
+            close.text = Loc.T("menu.close");
+            close.fontSize = 52;
+            versionLabel = Ui.Label(settingsPanel, "", 30, Art.Hex("#A8B3A6"), new Vector2(0, -470), new Vector2(700, 50));
+            versionLabel.text = Loc.F("menu.version", Application.version);
+            settings.gameObject.SetActive(false);
+        }
+
+        private static Text Row(RectTransform parent, float y, Color color, out RectTransform row)
+        {
+            row = Ui.Image(parent, Sprites.RoundRect, color, new Vector2(0, y), new Vector2(740, 124)).rectTransform;
+            var label = Ui.Label(row, "", 46, Color.white, Vector2.zero, new Vector2(700, 110));
+            Ui.Outline(label, new Color(0, 0, 0, 0.3f), 2f);
+            return label;
+        }
+
+        public void OpenSettings(bool open)
+        {
+            if (open == SettingsOpen) return;
+            settings.gameObject.SetActive(open);
+            if (open) settings.SetAsLastSibling();   // above floating numbers and toasts
+            resetArmed = false;
+            RefreshMenu();
+            if (open)
+            {
+                timeScaleWas = Time.timeScale;
+                if (!(Debug.isDebugBuild && Game.Dev.Shots.Count > 0)) Time.timeScale = 0f;
+                Tween.Pop(settingsPanel, 0.06f, 0.2f, Vector3.one);
+            }
+            else Time.timeScale = timeScaleWas;
+        }
+
         private static RectTransform FramedPanel(Transform parent, Vector2 position, Vector2 size, Vector2 anchor)
         {
             var border = Ui.Image(parent, Sprites.RoundRect, Border, position, size, anchor).rectTransform;
@@ -128,25 +176,33 @@ namespace DragonKebab
             Safe.anchorMax = new Vector2(s.xMax / Screen.width, s.yMax / Screen.height);
         }
 
-        private static bool Inside(RectTransform r, Vector2 screen) => r.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(r, screen, null);
+        private static bool Inside(RectTransform r, Vector2 screen) => Inside(r, screen, 0f);
+
+        // Hit test with extra margin around the graphic, in canvas units.
+        private static bool Inside(RectTransform r, Vector2 screen, float slop)
+        {
+            if (!r.gameObject.activeInHierarchy
+                || !RectTransformUtility.ScreenPointToLocalPointInRectangle(r, screen, null, out Vector2 local)) return false;
+            Rect rect = r.rect;
+            return local.x >= rect.xMin - slop && local.x <= rect.xMax + slop && local.y >= rect.yMin - slop && local.y <= rect.yMax + slop;
+        }
 
         private bool OnTap(Vector2 screen)
         {
             if (WorldMap.IsOpen) return true;
+            if (SettingsOpen) { SettingsTap(screen); return true; }
             if (Upgrades.Tap(screen)) return true;
-            if (Inside(mapButton, screen) && !menu.gameObject.activeSelf)
+            if (Inside(mapButton, screen, TouchSlop))
             {
                 WorldMap.Open();
                 return true;
             }
-            if (Inside(gear, screen))
+            if (Inside(gear, screen, TouchSlop))
             {
-                menu.gameObject.SetActive(!menu.gameObject.activeSelf);
-                resetArmed = false;
-                RefreshMenu();
+                OpenSettings(true);
                 return true;
             }
-            if (Inside(boostButton, screen))
+            if (Inside(boostButton, screen, TouchSlop * 0.5f))
             {
                 if (Game.I.BoostLeft > 0f) return true;
                 AdService.ShowRewarded(ok =>
@@ -158,28 +214,52 @@ namespace DragonKebab
                 });
                 return true;
             }
-            if (!menu.gameObject.activeSelf) return false;
-            if (Inside(muteLabel.rectTransform, screen)) { Sfx.Muted = !Sfx.Muted; RefreshMenu(); return true; }
-            if (Inside(langLabel.rectTransform, screen)) { Game.I.SwitchLanguage(); return true; }
-            if (Inside(privacyLabel.rectTransform, screen)) { AdService.ShowPrivacyOptions(() => { }); return true; }
-            if (Inside(resetLabel.rectTransform, screen))
+            return false;
+        }
+
+        private void SettingsTap(Vector2 screen)
+        {
+            const float slop = 10f;
+            if (Inside(closeX, screen, TouchSlop) || Inside(closeRow, screen, slop)) { OpenSettings(false); return; }
+            if (Inside(soundRow, screen, slop))
             {
-                if (resetArmed) { Game.I.ResetProgress(); return true; }
+                Sfx.Muted = !Sfx.Muted;
+                Game.I.Save.muted = Sfx.Muted;
+                Game.I.SaveNow();
+                RefreshMenu();
+                Tween.Pop(soundRow, 0.08f, 0.15f, Vector3.one);
+                return;
+            }
+            if (Inside(langRow, screen, slop)) { OpenSettings(false); Game.I.SwitchLanguage(); return; }
+            if (Inside(privacyRow, screen, slop)) { AdService.ShowPrivacyOptions(() => { }); return; }
+            if (Inside(resetRow, screen, slop))
+            {
+                if (resetArmed) { OpenSettings(false); Game.I.ResetProgress(); return; }
                 resetArmed = true;
                 RefreshMenu();
-                return true;
+                Tween.Pop(resetRow, 0.1f, 0.2f, Vector3.one);
+                return;
             }
-            menu.gameObject.SetActive(false);
-            return RectTransformUtility.RectangleContainsScreenPoint(menu, screen, null);
+            if (!Inside(settingsPanel, screen)) OpenSettings(false);
         }
 
         private void RefreshMenu()
         {
             muteLabel.text = Loc.T(Sfx.Muted ? "menu.sound.off" : "menu.sound.on");
-            langLabel.text = Loc.English ? "Language: English  ›  TR" : "Dil: Türkçe  ›  EN";
+            langLabel.text = Loc.English ? "Language: English  ›  Türkçe" : "Dil: Türkçe  ›  English";
             privacyLabel.text = Loc.T("menu.privacy");
-            privacyLabel.gameObject.SetActive(AdService.PrivacyOptionsRequired);
+            bool privacy = AdService.PrivacyOptionsRequired;
+            privacyRow.gameObject.SetActive(privacy);
+            // Rows close up when the privacy row is not needed.
+            float y = 270f;
+            foreach (var row in new[] { soundRow, langRow, privacyRow, resetRow })
+            {
+                if (!row.gameObject.activeSelf) continue;
+                row.anchoredPosition = new Vector2(0, y);
+                y -= 150f;
+            }
             resetLabel.text = Loc.T(resetArmed ? "menu.reset.sure" : "menu.reset");
+            resetBg.color = Art.Hex(resetArmed ? "#C0392B" : "#6B3A34");
         }
 
         public void Toast(string text, float seconds = 1.8f)

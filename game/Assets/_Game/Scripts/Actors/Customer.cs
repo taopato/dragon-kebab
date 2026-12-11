@@ -123,6 +123,7 @@ namespace DragonKebab
         {
             slot = i;
             AtCounter = false;
+            if (i == 0 && bubble != null) bubble.transform.localScale = Vector3.one * 0.0085f;
             walker.GoTo(counter.QueueSlot(i));
         }
 
@@ -157,7 +158,8 @@ namespace DragonKebab
                 }
                 return;
             }
-            if (patience.Advance(Time.deltaTime, Game.I.ProtectsCustomerPatience))
+            // Only the customers at the front lose patience; the rest of the line waits calmly for their turn.
+            if (slot < Balance.ImpatientQueueSlots && patience.Advance(Time.deltaTime, Game.I.ProtectsCustomerPatience))
             {
                 counter.Lose(this);
                 return;
@@ -167,10 +169,12 @@ namespace DragonKebab
                 walker.Face(transform.position + Vector3.forward);
                 AtCounter = slot == 0;
             }
-            bool show = slot <= 3 && (Wants > 0 || WantsAyran > 0);
+            // Only the first three in line show their order; the ones behind are smaller so bubbles do not pile up.
+            bool show = slot <= 2 && (Wants > 0 || WantsAyran > 0);
             if (bubble.activeSelf != show) bubble.SetActive(show);
             if (show)
             {
+                if (slot > 0) bubble.transform.localScale = Vector3.one * (0.0085f * (slot == 1 ? 0.8f : 0.65f));
                 patience.Paint(moodFace, bubble.transform, 2.35f);
                 bubbleText.text = Wants > 0 ? Wants.ToString() : "";
                 if (ayranText != null) ayranText.text = WantsAyran > 0 ? WantsAyran.ToString() : "";

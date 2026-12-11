@@ -34,7 +34,7 @@ namespace DragonKebab.EditorTools
             languages.AddString("tr");
             plist.WriteToFile(plistPath);
 
-            WriteStrings(path, "tr.lproj", "Ejderha Kebapçısı");
+            WriteStrings(path, "tr.lproj", "Dragon Kebab");
             WriteStrings(path, "en.lproj", "Dragon Kebab");
             string projectPath = PBXProject.GetPBXProjectPath(path);
             var project = new PBXProject();

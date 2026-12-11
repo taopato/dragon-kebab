@@ -268,25 +268,27 @@ namespace DragonKebab
         }
     }
 
-    // Each porter serves a single destination and carries one product per trip.
+    // Service porters carry finished food from the grills (and the ayran barrel) to whichever sales point needs it
+    // most: the market stall or the drive-thru window. Food already on its way with another porter counts as stock,
+    // so two porters never race to fill the same display while the other one runs dry.
     public sealed class ServicePorter : MonoBehaviour
     {
+        public static readonly List<ServicePorter> All = new List<ServicePorter>();
+
         private Walker walker;
         private ItemStack back;
-        private Counter market;
-        private DriveThru drive;
         private Zone destination, source;
         private Vector3 home;
         private ItemType product;
         private float think, transfer;
         private bool delivering;
 
-        public static void Create(Vector3 home, string look, Counter market, DriveThru drive, bool animate)
+        public int Carried => back.Count;
+        public string Describe() => $"{(destination == null ? "-" : IsDrive(destination) ? "drive" : "stall")}:{product}:{back.Count}{(delivering ? "D" : "")}";
+
+        public static void Create(Vector3 home, string look, bool animate)
         {
             var worker = Art.Empty("Service porter", null, home).AddComponent<ServicePorter>();
-            worker.market = market;
-            worker.drive = drive;
-            worker.destination = drive != null ? drive.WindowZone : market.StockZone;
             worker.home = home;
             worker.walker = worker.gameObject.AddComponent<Walker>();
             worker.walker.Speed = Balance.StaffSpeed;
@@ -294,7 +296,10 @@ namespace DragonKebab
             worker.back = Art.Empty("Back", worker.transform, new Vector3(0f, 0.95f, -0.42f)).AddComponent<ItemStack>();
             worker.back.Capacity = Balance.StaffCapacity;
             if (animate) Tween.ScaleIn(worker.walker.Rig.transform, Vector3.one);
+            All.Add(worker);
         }
+
+        private void OnDestroy() => All.Remove(this);
 
         private void Update()
         {
@@ -310,77 +315,144 @@ namespace DragonKebab
             walker.Speed = Balance.StaffSpeed * Balance.StaffSpeedFactor(save.GetLevel("staffspeed"));
             back.Capacity = Balance.StaffCapacity + save.GetLevel("staffbag");
             walker.Rig.Carrying = !back.IsEmpty;
-            if (transfer > 0f || (market != null && market.Burning)) return;
+            if (transfer > 0f || destination == null || Closed(destination)) return;
             transfer = Balance.TransferInterval;
-            var display = DisplayFor(product);
+            var display = Display(destination, product);
             if (delivering)
             {
-                if (destination.ActorPresent(transform) && display.CanAccept(product) && !back.IsEmpty)
+                if (destination.ActorPresent(transform) && display.CanAccept(product) && back.CountOf(product) > 0)
                 {
                     destination.MarkOccupied();
-                    display.Add(back.TakeTop(product));
+                    display.Add(back.TakeTop(product), true, 0.6f);
                 }
             }
             else if (CanCollect(source) && source.ActorPresent(transform) && !back.IsFull
-                && display.Capacity - display.Count > back.Count)
+                && Free(destination, product, this) > back.Count)
             {
                 source.MarkOccupied();
-                back.Add(source.Stack.TakeTop(product));
+                back.Add(source.Stack.TakeTop(product), true, 0.6f);
             }
         }
 
         private void ChooseWork()
         {
-            if (market != null && market.Burning)
-            {
-                walker.GoTo(home);
-                return;
-            }
-
             if (delivering && back.IsEmpty)
             {
                 delivering = false;
                 source = null;
+                destination = null;
             }
-            if (!back.IsEmpty && (!CanCollect(source) || back.IsFull || DisplayFor(product).Capacity - DisplayFor(product).Count <= back.Count))
+            if (destination != null && Closed(destination))
+            {
+                // The stall caught fire or closed: take the food to the other sales point instead.
+                destination = back.IsEmpty ? null : BestDestination(product, out _);
+                if (destination == null) { walker.GoTo(home); return; }
+            }
+            if (!back.IsEmpty && (back.IsFull || !CanCollect(source) || Free(destination, product, this) <= back.Count))
                 delivering = true;
             if (delivering)
             {
+                if (back.CountOf(product) == 0) { delivering = false; return; }
+                if (!Display(destination, product).CanAccept(product))
+                {
+                    // This shelf is full: the other sales point may be waiting for exactly this food.
+                    var other = BestDestination(product, out _);
+                    if (other != null) destination = other;
+                }
                 walker.GoTo(destination.transform.position);
                 return;
             }
-            if (back.IsEmpty && (!CanCollect(source) || DisplayFor(product).IsFull)) SelectSource();
+            if (back.IsEmpty && (!CanCollect(source) || destination == null || Free(destination, product, this) <= 0)) SelectTask();
             walker.GoTo(source != null ? source.transform.position : home);
         }
 
-        private void SelectSource()
+        // Picks the product source and the sales point whose shelf is emptiest relative to what customers want now.
+        private void SelectTask()
         {
             source = null;
-            int bestNeed = -1;
+            destination = null;
+            int bestNeed = 0;
             int mostStock = 0;
             void Consider(Zone candidate)
             {
-                if (!CanCollect(candidate) || (drive != null && candidate.Item == ItemType.Adana)) return;
-                var display = DisplayFor(candidate.Item);
-                if (display.IsFull) return;
-                bool shortage = drive != null ? drive.OrderNeeds(candidate.Item) : market.OrderNeeds(candidate.Item);
-                int need = Balance.StockNeed(display.Capacity - display.Count, shortage);
-                if (need < bestNeed || (need == bestNeed && candidate.Stack.Count <= mostStock)) return;
+                if (!CanCollect(candidate)) return;
+                Zone target = BestDestination(candidate.Item, out int need);
+                if (target == null || need < bestNeed || (need == bestNeed && candidate.Stack.Count <= mostStock)) return;
                 source = candidate;
+                destination = target;
                 product = candidate.Item;
                 bestNeed = need;
                 mostStock = candidate.Stack.Count;
             }
 
             foreach (var grill in Game.I.Grills) Consider(grill.OutZone);
-            Consider(Game.I.Ayran.OutZone);
+            if (Game.I.Ayran != null) Consider(Game.I.Ayran.OutZone);
+        }
+
+        private Zone BestDestination(ItemType item, out int bestNeed)
+        {
+            Zone best = null;
+            bestNeed = 0;
+            foreach (var zone in SalesPoints())
+            {
+                if (!Accepts(zone, item)) continue;
+                int free = Free(zone, item, this);
+                if (free <= 0) continue;
+                var display = Display(zone, item);
+                int need = Balance.ShelfPriority(display.CountOf(item) + Mathf.Max(0, display.RoomFor(item) - free), free, Shortage(zone, item));
+                if (need <= bestNeed) continue;
+                best = zone;
+                bestNeed = need;
+            }
+            return best;
+        }
+
+        private static IEnumerable<Zone> SalesPoints()
+        {
+            var game = Game.I;
+            if (game.Counter != null && game.Counter.isActiveAndEnabled && !game.Counter.Burning) yield return game.Counter.StockZone;
+            if (game.Drive != null && game.Drive.isActiveAndEnabled && game.Drive.Cashier != null) yield return game.Drive.WindowZone;
+        }
+
+        private static bool Closed(Zone zone)
+        {
+            var game = Game.I;
+            if (zone == game.Counter.StockZone) return !game.Counter.isActiveAndEnabled || game.Counter.Burning;
+            return game.Drive == null || !game.Drive.isActiveAndEnabled;
+        }
+
+        private static bool IsDrive(Zone zone) => Game.I.Drive != null && zone == Game.I.Drive.WindowZone;
+
+        // The drive-thru sells kebab and ayran; Adana stays at the stall for the knights.
+        private static bool Accepts(Zone zone, ItemType item)
+            => !(IsDrive(zone) && item == ItemType.Adana) && Display(zone, item).Capacity > 0;
+
+        private static ItemStack Display(Zone zone, ItemType item)
+            => IsDrive(zone) ? Game.I.Drive.Tray : Game.I.Counter.DisplayFor(item);
+
+        private static bool Shortage(Zone zone, ItemType item)
+            => IsDrive(zone) ? Game.I.Drive.OrderNeeds(item) : Game.I.Counter.OrderNeeds(item);
+
+        // Free shelf slots minus food other porters are already bringing there.
+        private static int Free(Zone zone, ItemType item, ServicePorter asking)
+        {
+            if (zone == null) return 0;
+            var display = Display(zone, item);
+            int free = display.RoomFor(item);
+            int total = display.Capacity - display.Count;
+            foreach (var porter in All)
+            {
+                if (porter == asking || porter.destination != zone) continue;
+                int incoming = Mathf.Max(porter.back.Count, porter.delivering ? 0 : 1);
+                if (porter.product == item) free -= incoming;
+                else if (IsDrive(zone)) total -= incoming;   // the drive-thru tray is shared by every product
+            }
+            return Mathf.Min(free, total);
         }
 
         private static bool CanCollect(Zone zone)
             => zone != null && zone.isActiveAndEnabled && !zone.Stack.IsEmpty
                 && (zone.Grill == null || !zone.Grill.Burning);
-
-        private ItemStack DisplayFor(ItemType type) => drive != null ? drive.Tray : market.DisplayFor(type);
     }
 
     public sealed class SupplyPorter : MonoBehaviour
@@ -452,6 +524,8 @@ namespace DragonKebab
             else walker.GoTo(depot.OutZone.transform.position);
         }
 
+        // Lowest raw-meat level wins, counting meat other porters are already carrying there.
+        // A grill with a chef comes first: meat on an unstaffed grill waits until the player cooks it.
         private Grill ChooseGrill()
         {
             Grill best = null;
@@ -459,8 +533,12 @@ namespace DragonKebab
             float nearest = float.PositiveInfinity;
             foreach (var grill in Game.I.Grills)
             {
-                if (!CanDeliver(grill) || !Balance.NeedsMeat(grill.Input.Count, grill.Input.Capacity)) continue;
-                float fill = (float)grill.Input.Count / grill.Input.Capacity;
+                int incoming = 0;
+                foreach (var porter in All)
+                    if (porter != this && porter.target == grill) incoming += porter.back.Count;
+                int stock = grill.Input.Count + incoming;
+                if (!CanDeliver(grill) || !Balance.NeedsMeat(stock, grill.Input.Capacity)) continue;
+                float fill = (float)stock / grill.Input.Capacity + (grill.Chef != null ? 0f : Balance.UnstaffedGrillPenalty);
                 float distance = (transform.position - grill.InZone.transform.position).sqrSqr();
                 if (fill > lowestFill || (fill == lowestFill && distance >= nearest)) continue;
                 best = grill;

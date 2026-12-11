@@ -8,6 +8,7 @@ namespace DragonKebab
     {
         public float Speed = 3f;
         public Rig Rig;
+        public bool AvoidOthers;   // dragons only
         private NavMeshAgent agent;
         private Vector3 target, destination;
         private bool moving, needsPath;
@@ -17,7 +18,7 @@ namespace DragonKebab
 
         private void Start()
         {
-            agent = VillageNavigation.Attach(gameObject);
+            agent = VillageNavigation.Attach(gameObject, AvoidOthers);
             agent.autoBraking = true;
         }
 

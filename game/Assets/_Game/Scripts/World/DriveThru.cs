@@ -48,6 +48,8 @@ namespace DragonKebab
 
             d.Tray = Art.Empty("Tray", root.transform, WindowPos + new Vector3(0, 0.98f, 0.35f)).AddComponent<ItemStack>();
             d.Tray.Capacity = 24; d.Tray.Columns = 4; d.Tray.Rows = 1; d.Tray.CellX = 0.45f;
+            // Cars order mostly kebab: ayran may take only a few places so the tray never fills up with drinks.
+            d.Tray.MaxOf = t => t == ItemType.Ayran ? Balance.DriveAyranShelf : d.Tray.Capacity;
             d.WindowZone = Zone.Create(ZoneKind.CounterStock, root.transform, WindowPos + new Vector3(0, 0, 2.3f), d.Tray, ItemType.Kebab, Art.Hex("#4FC3F7"));
             d.WindowZone.Stack2 = d.Tray;
             d.WindowZone.Item2 = ItemType.Ayran;
@@ -57,7 +59,7 @@ namespace DragonKebab
             d.MoneyPile = Art.Empty("Pile", money.transform, new Vector3(0, 0.02f, 0)).AddComponent<ItemStack>();
             d.MoneyPile.AnyType = false; d.MoneyPile.Accepts = ItemType.Money; d.MoneyPile.Capacity = 600;
             d.MoneyPile.Columns = 2; d.MoneyPile.Rows = 3; d.MoneyPile.CellX = 0.56f; d.MoneyPile.CellZ = 0.34f;
-            d.MoneyZone = Zone.Create(ZoneKind.Money, root.transform, money.transform.position, d.MoneyPile, ItemType.Money, Art.Hex("#AED581"), 1.05f);
+            d.MoneyZone = Zone.Create(ZoneKind.Money, root.transform, money.transform.position, d.MoneyPile, ItemType.Money, Art.Hex("#AED581"), Balance.MoneyZoneRadius);
             return d;
         }
 

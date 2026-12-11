@@ -46,8 +46,8 @@ namespace DragonKebab
             bg.color = new Color(0.16f, 0.12f, 0.1f, 0.95f);
             bg.raycastTarget = false;
             p.title = Ui.Label(p.sheet, Loc.T("up.title"), 52, Art.Hex("#FFE082"), new Vector2(-70, -70), new Vector2(800, 80), new Vector2(0.5f, 1f));
-            p.close = Ui.Image(p.sheet, Sprites.Of(Sprites.Circle), Art.Hex("#E53935"), new Vector2(-75, -70), new Vector2(96, 96), new Vector2(1f, 1f)).rectTransform;
-            Ui.Label(p.close, "X", 52, Color.white, Vector2.zero, new Vector2(90, 90));
+            p.close = Ui.Image(p.sheet, Sprites.Of(Sprites.Circle), Art.Hex("#E53935"), new Vector2(-80, -72), new Vector2(118, 118), new Vector2(1f, 1f)).rectTransform;
+            Ui.Label(p.close, "X", 60, Color.white, Vector2.zero, new Vector2(110, 110));
             p.sheet.gameObject.SetActive(false);
             return p;
         }
@@ -110,10 +110,11 @@ namespace DragonKebab
         public bool Tap(Vector2 screen)
         {
             if (!open) return false;
-            if (RectTransformUtility.RectangleContainsScreenPoint(close, screen, null)) { dismissed = true; Show(false); return true; }
+            if (Near(close, screen, 30f)) { dismissed = true; Show(false); return true; }
             foreach (var r in rows)
             {
-                if (!RectTransformUtility.RectangleContainsScreenPoint(r.Button, screen, null)) continue;
+                // The whole row buys, not only the price button: a thumb is wider than the button.
+                if (!RectTransformUtility.RectangleContainsScreenPoint(r.Root, screen, null)) continue;
                 var up = Game.I.Upgrades;
                 if (up.IsMax(r.Def)) return true;
                 if (r.ViaAd)
@@ -137,6 +138,13 @@ namespace DragonKebab
                 return true;
             }
             return RectTransformUtility.RectangleContainsScreenPoint(sheet, screen, null);
+        }
+
+        private static bool Near(RectTransform r, Vector2 screen, float slop)
+        {
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(r, screen, null, out Vector2 local)) return false;
+            Rect rect = r.rect;
+            return local.x >= rect.xMin - slop && local.x <= rect.xMax + slop && local.y >= rect.yMin - slop && local.y <= rect.yMax + slop;
         }
 
         private void Show(bool show)

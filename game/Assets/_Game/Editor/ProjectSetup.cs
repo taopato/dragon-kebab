@@ -13,7 +13,7 @@ namespace DragonKebab.EditorTools
     public static class ProjectSetup
     {
         public const string BundleId = "com.taopato.dragonkebab";
-        public const string ProductName = "Ejderha Kebapçısı";
+        public const string ProductName = "Dragon Kebab";
         public const string Version = "0.1.0";
         public const string ScenePath = "Assets/_Game/Scenes/Main.unity";
         private const string RenderFolder = "Assets/_Game/Rendering";
@@ -32,7 +32,7 @@ namespace DragonKebab.EditorTools
                     AssetDatabase.ImportAsset("Assets/_Game/Resources/" + folder, ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
             AnimatedImporter.BuildControllers();
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Ejderha Kebapçısı projesi hazır.");
+            Debug.Log("[Setup] Dragon Kebab projesi hazır.");
         }
 
         private static void ConfigureUrp()

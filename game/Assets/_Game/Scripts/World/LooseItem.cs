@@ -4,13 +4,15 @@ using UnityEngine;
 namespace DragonKebab
 {
     // An item lying on the ground (meat dropped by a dragon), waiting for a carrier.
+    // Left alone it blinks for a few seconds and spoils, so the field never fills with forgotten meat.
     public sealed class LooseItem : MonoBehaviour
     {
         public static readonly List<LooseItem> All = new List<LooseItem>();
 
         private Item item;
-        private float readyAt;
+        private float readyAt, spoilAt;
         private float spin;
+        private bool spoiling;
 
         public bool Ready => Time.time >= readyAt;
         public ItemType Type => item.Type;
@@ -28,6 +30,7 @@ namespace DragonKebab
                 var loose = holder.AddComponent<LooseItem>();
                 loose.item = ItemFactory.Get(type, from + Vector3.up * 0.6f);
                 loose.readyAt = Time.time + 0.45f;
+                loose.spoilAt = loose.readyAt + Balance.LooseItemLife;
                 loose.spin = Random.Range(0f, 360f);
                 Tween.FlyTo(loose.item.transform, holder.transform, Vector3.up * 0.08f, 0.4f, 1.4f);
                 All.Add(loose);
@@ -38,6 +41,7 @@ namespace DragonKebab
         {
             All.Remove(this);
             Item claimed = item;
+            claimed.gameObject.SetActive(true);
             item = null;
             claimed.transform.SetParent(null, true);
             Destroy(gameObject, 0.01f);
@@ -46,10 +50,32 @@ namespace DragonKebab
 
         private void Update()
         {
-            if (item == null || !Ready) return;
+            if (item == null || !Ready || spoiling) return;
             spin += Time.deltaTime * 70f;
             item.transform.localRotation = Quaternion.Euler(0f, spin, 0f);
             item.transform.localPosition = Vector3.up * (0.1f + Mathf.Sin(Time.time * 4f + spin) * 0.05f);
+            float left = spoilAt - Time.time;
+            if (left <= 0f) { Spoil(); return; }
+            // Blinks faster and faster before it goes.
+            bool blink = left < Balance.LooseItemBlink && Mathf.Repeat(Time.time * Mathf.Lerp(7f, 2.5f, left / Balance.LooseItemBlink), 1f) < 0.35f;
+            if (item.gameObject.activeSelf == blink) item.gameObject.SetActive(!blink);
+        }
+
+        private void Spoil()
+        {
+            spoiling = true;
+            All.Remove(this);
+            item.gameObject.SetActive(true);
+            if (item.Type == ItemType.Meat && Game.I != null) Game.I.RecordSpoil(1);
+            Art.Burst(transform.position + Vector3.up * 0.2f, Art.Hex("#A1887F"), 6, 0.18f, 1.2f, 0.5f, -0.2f);
+            Item spoiled = item;
+            item = null;
+            // Released a frame later so the pool does not stop the tween that is calling back.
+            Tween.ScaleOut(spoiled.transform, 0.3f, () => Tween.Delay(0f, () =>
+            {
+                ItemFactory.Release(spoiled);
+                if (this != null) Destroy(gameObject);
+            }));
         }
 
         private void OnDestroy() { All.Remove(this); }

@@ -11,6 +11,7 @@ namespace DragonKebab
         public bool AnyType = true;
         public bool SeparateFoodTypes;
         public ItemType Accepts;
+        public Func<ItemType, int> MaxOf;   // optional per-type limit on a shared shelf
         public int Columns = 1, Rows = 1;
         public float CellX = 0.6f, CellZ = 0.6f;
         public event Action Changed;
@@ -37,7 +38,9 @@ namespace DragonKebab
             return n;
         }
 
-        public bool CanAccept(ItemType t) => !IsFull && (AnyType || t == Accepts)
+        public int RoomFor(ItemType t) => Mathf.Max(0, Mathf.Min(Capacity - Count, MaxOf == null ? int.MaxValue : MaxOf(t) - CountOf(t)));
+
+        public bool CanAccept(ItemType t) => !IsFull && (AnyType || t == Accepts) && (MaxOf == null || CountOf(t) < MaxOf(t))
             && (!SeparateFoodTypes || IsEmpty || Balance.CarryGroup(items[0].Type) == Balance.CarryGroup(t));
 
         public void Add(Item item, bool animate = true, float arc = 0.9f)

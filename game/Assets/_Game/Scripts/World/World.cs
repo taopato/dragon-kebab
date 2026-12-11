@@ -15,7 +15,7 @@ namespace DragonKebab
 
         public static readonly Vector3 PlayerStart = new Vector3(0, 0, -1f);
         public static readonly Vector3 CounterPos = new Vector3(-4.5f, 0, -6.2f);
-        public static readonly Vector3[] GrillPos = { new Vector3(1.2f, 0, -2.4f), new Vector3(4.4f, 0, -2.4f), new Vector3(7.6f, 0, -2.4f) };
+        public static readonly Vector3[] GrillPos = { new Vector3(0.4f, 0, -2.4f), new Vector3(4.3f, 0, -2.4f), new Vector3(8.2f, 0, -2.4f) };
         public static readonly Vector3 BarracksPos = new Vector3(-7.4f, 0, 1.6f);
         public static readonly Vector3[] TowerPos = { new Vector3(-7.2f, 0, WallZ), new Vector3(7.2f, 0, WallZ) };
         public static readonly Vector3 GatePos = new Vector3(0, 0, WallZ);
@@ -110,9 +110,9 @@ namespace DragonKebab
             Art.Model("Kenney/Town/lantern", root, new Vector3(-7.3f, 0, -9.5f), 2.0f);
             Art.Model("Kenney/Town/lantern", root, new Vector3(2.2f, 0, 4.5f), 2.0f);
             Art.Model("Kenney/Town/lantern", root, new Vector3(-2.2f, 0, 4.5f), 2.0f);
-            Art.Model("Kenney/Town/cart", root, new Vector3(10.8f, 0, -3.8f), 1.4f, -30f);
+            Art.Model("Kenney/Town/cart", root, new Vector3(11.4f, 0, -5.4f), 1.4f, -30f);
             Art.Model("Kenney/Nature/log_stack", root, new Vector3(9.5f, 0, 1.5f), 0.9f, 90f);
-            Art.Model("Kenney/Town/fountainRound", root, new Vector3(7.8f, 0, -6.4f), 1.2f, 0f, true).transform.localScale = Vector3.one * 1.4f;
+            Art.Model("Kenney/Town/fountainRound", root, new Vector3(9.4f, 0, -8.3f), 1.2f, 0f, true).transform.localScale = Vector3.one * 1.4f;
             Art.Model("Kenney/Nature/plant_bushLarge", root, new Vector3(10.6f, 0, -6f), 1.0f);
             Art.Model("Kenney/Nature/plant_bushLarge", root, new Vector3(-10.6f, 0, -10f), 1.0f);
             Art.Model("Kenney/Nature/flower_redA", root, new Vector3(-9.8f, 0, -5f), 0.35f);

@@ -27,7 +27,9 @@ namespace DragonKebab
         public MeatDepot Depot;
         public int MeatHarvested { get; private set; }
 
+        public int MeatSpoiled { get; private set; }
         public void RecordHarvest(int meat) => MeatHarvested += meat;
+        public void RecordSpoil(int meat) => MeatSpoiled += meat;
         public AyranBarrel Ayran;
         public DriveThru Drive;
         public Hud Hud;
@@ -38,7 +40,10 @@ namespace DragonKebab
         public int Popularity;
         public int HappyStreak { get; private set; }
         public int LostOrders { get; private set; }
-        public bool ProtectsCustomerPatience => Time.time < Balance.TutorialPatienceTime || !Tutorial.IsComplete;
+        // Nobody walks away while the player still runs the stall alone (hunting, cooking and selling):
+        // patience starts to count once a cashier is hired.
+        public bool ProtectsCustomerPatience => Time.time < Balance.TutorialPatienceTime || !Tutorial.IsComplete
+            || (Unlocks != null && !Unlocks.IsUnlocked("cashier"));
 
         public void FinishOrder(float patienceRatio)
         {
@@ -79,7 +84,7 @@ namespace DragonKebab
             Economy = new Economy(Save.money);
             BoostLeft = Save.boostLeft;
             Sfx.Init(gameObject);
-            Sfx.Muted = Dev.Mute;
+            Sfx.Muted = Dev.Mute || Save.muted;
             AdService.Create(false);
 
             SetupCameraAndLight();
@@ -147,7 +152,7 @@ namespace DragonKebab
                 Gate.Build();
             });
             u.Add("cook", "u.cook", Balance.ServicePorterPrice, Balance.MarketPorterPad, a =>
-                ServicePorter.Create(Balance.MarketPorterHome, "character-male-a", Counter, null, a), () => u.IsUnlocked("chef1"));
+                ServicePorter.Create(Balance.MarketPorterHome, "character-male-a", a), () => u.IsUnlocked("chef1"));
             u.Add("ayran", "u.ayran", 160, World.AyranPos + new Vector3(0, 0, -1.6f), a =>
             {
                 Show(Ayran.gameObject, a);
@@ -173,7 +178,7 @@ namespace DragonKebab
             {
                 Show(Drive.gameObject, a);
                 Drive.Cashier = CreateCashier(root, DriveThru.WindowPos + Balance.DriveCashierOffset, a);
-                ServicePorter.Create(Drive.WindowZone.transform.position, "character-female-b", null, Drive, a);
+                ServicePorter.Create(Drive.WindowZone.transform.position, "character-female-b", a);
             }, () => u.IsUnlocked("chef3"));
             u.Add("soldier2", "u.soldier", 220, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
             u.Add("deep", "u.deep", 500, new Vector3(0, 0, 27.2f), a =>
@@ -183,7 +188,7 @@ namespace DragonKebab
             });
             // Preserve a second market porter already purchased or partially paid for in an older save.
             u.Add("cook2", "u.cook2", Balance.LegacyPorterPrice, Balance.LegacyPorterHome, a =>
-                ServicePorter.Create(Balance.LegacyPorterHome, "character-female-a", Counter, null, a),
+                ServicePorter.Create(Balance.LegacyPorterHome, "character-female-a", a),
                 () => Save.GetPaid("cook2") > 0);
             u.Add("supply2", "u.supply2", Balance.SupplyPorter2Price, Balance.SupplyPorter2Pad,
                 a => SupplyPorter.Create(Depot, Balance.SupplyPorter2Pad, "character-female-e", a), () => u.IsUnlocked("drive") && u.IsUnlocked("barracks"));
@@ -346,6 +351,8 @@ namespace DragonKebab
             Zone.All.Clear();
             Grill.Targets.Clear();
             Soldier.All.Clear();
+            ServicePorter.All.Clear();
+            SupplyPorter.All.Clear();
             SceneManager.sceneLoaded += Reboot;
             SceneManager.LoadScene(0);
         }

@@ -66,14 +66,14 @@ namespace DragonKebab
             c.StockZone.Counter = c;
             c.StockZone.Stack2 = c.AyranDisplay;
             c.StockZone.Item2 = ItemType.Ayran;
-            c.RegisterZone = Zone.Create(ZoneKind.Register, root.transform, new Vector3(1.8f, 0, -0.92f), null, ItemType.Kebab, Art.Hex("#BCE7A2"), 0.85f);
+            c.RegisterZone = Zone.Create(ZoneKind.Register, root.transform, new Vector3(1.8f, 0, -0.92f), null, ItemType.Kebab, Art.Hex("#BCE7A2"), Balance.RegisterHalf);
             c.RegisterZone.Counter = c;
             var money = Art.Empty("MoneyPile", parent, pos + new Vector3(-2.7f, 0, 1.2f));
             Art.Decal(money.transform, Vector3.zero, 2.0f, Sprites.SoftShadow, Color.white);
             c.MoneyPile = Art.Empty("Pile", money.transform, new Vector3(0, 0.02f, 0)).AddComponent<ItemStack>();
             c.MoneyPile.AnyType = false; c.MoneyPile.Accepts = ItemType.Money; c.MoneyPile.Capacity = 600;
             c.MoneyPile.Columns = 2; c.MoneyPile.Rows = 3; c.MoneyPile.CellX = 0.56f; c.MoneyPile.CellZ = 0.34f;
-            c.MoneyZone = Zone.Create(ZoneKind.Money, parent, money.transform.position, c.MoneyPile, ItemType.Money, Art.Hex("#AED581"), 1.05f);
+            c.MoneyZone = Zone.Create(ZoneKind.Money, parent, money.transform.position, c.MoneyPile, ItemType.Money, Art.Hex("#AED581"), Balance.MoneyZoneRadius);
             c.fire = Art.Particles(root.transform, new Vector3(0, 1.4f, 0), new Color(1f, 0.45f, 0.1f, 0.9f), 0f, 0.8f, 1.6f, 0.7f, -0.3f);
             return c;
         }

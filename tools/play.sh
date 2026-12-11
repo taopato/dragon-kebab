@@ -16,5 +16,5 @@ if [ $BUILD = 1 ]; then "$UNITY" -batchmode -quit -projectPath "$ROOT/game" -exe
 W="$(cygpath -w "$ROOT")"
 ARGS=()
 for a in "$@"; do ARGS+=("${a//@SHOTS@/$W\\Artifacts\\shots\\$NAME}"); done
-timeout 300 "$ROOT/Artifacts/Windows/DragonKebab.exe" -screen-width 540 -screen-height 1170 -screen-fullscreen 0 -logFile "$W\\Artifacts\\logs\\$NAME.log" --mute "${ARGS[@]}" || true
+timeout ${PLAY_TIMEOUT:-300} "$ROOT/Artifacts/Windows/DragonKebab.exe" -screen-width 540 -screen-height 1170 -screen-fullscreen 0 -logFile "$W\\Artifacts\\logs\\$NAME.log" --mute "${ARGS[@]}" || true
 grep -E "\[Dev\]|Exception" "$ROOT/Artifacts/logs/$NAME.log" | sort | uniq -c | sort -rn | head -15
