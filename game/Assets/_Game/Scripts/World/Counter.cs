@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DragonKebab
+{
+    // Kebab stall: display of skewers, a customer queue in front and the money pile beside it.
+    public sealed class Counter : MonoBehaviour, IBurnable
+    {
+        public ItemStack Display, MoneyPile;
+        public Zone RegisterZone, MoneyZone;
+        public bool CashierHired;
+        public int Sold;
+        public readonly List<Customer> Queue = new List<Customer>();
+
+        private float playerSeenAt = -10f;
+        private float spawnTimer = 1f;
+        private float serveTimer;
+        private float burnUntil;
+        private ParticleSystem fire;
+        private Vector3 queueStart;
+
+        public Vector3 Position => transform.position;
+        public bool Burning => Time.time < burnUntil;
+        public bool Active => isActiveAndEnabled;
+        public bool Serving => !Burning && (CashierHired || Time.time - playerSeenAt < 0.25f);
+        public Vector3 QueueSlot(int i) => queueStart + (i < 2 ? new Vector3(0, 0, -1.2f * i) : new Vector3(-1.25f * (i - 1), 0, -1.2f));
+        public Vector3 ExitPoint => transform.position + new Vector3(-9f, 0, -9f);
+
+        public static Counter Create(Transform parent, Vector3 pos)
+        {
+            var root = Art.Empty("Counter", parent, pos);
+            var c = root.AddComponent<Counter>();
+            Art.Model("Kenney/Town/stallRed", root.transform, Vector3.zero, 2.9f, 180f, true);
+            c.Display = Art.Empty("Display", root.transform, new Vector3(0, 0.98f, -0.25f)).AddComponent<ItemStack>();
+            c.Display.AnyType = false; c.Display.Accepts = ItemType.Kebab; c.Display.Capacity = Balance.CounterCap;
+            c.Display.Columns = 4; c.Display.Rows = 1; c.Display.CellX = 0.55f;
+            c.queueStart = pos + new Vector3(0, 0, -2.0f);
+
+            c.RegisterZone = Zone.Create(ZoneKind.Register, parent, pos + new Vector3(0, 0, 1.75f), c.Display, ItemType.Kebab, Art.Hex("#4FC3F7"));
+            var money = Art.Empty("MoneyPile", parent, pos + new Vector3(-2.7f, 0, 1.2f));
+            Art.Decal(money.transform, Vector3.zero, 2.0f, Sprites.SoftShadow, Color.white);
+            c.MoneyPile = Art.Empty("Pile", money.transform, new Vector3(0, 0.02f, 0)).AddComponent<ItemStack>();
+            c.MoneyPile.AnyType = false; c.MoneyPile.Accepts = ItemType.Money; c.MoneyPile.Capacity = 600;
+            c.MoneyPile.Columns = 2; c.MoneyPile.Rows = 3; c.MoneyPile.CellX = 0.56f; c.MoneyPile.CellZ = 0.34f;
+            c.MoneyZone = Zone.Create(ZoneKind.Money, parent, money.transform.position, c.MoneyPile, ItemType.Money, Art.Hex("#AED581"), 1.05f);
+            c.fire = Art.Particles(root.transform, new Vector3(0, 1.4f, 0), new Color(1f, 0.45f, 0.1f, 0.9f), 0f, 0.8f, 1.6f, 0.7f, -0.3f);
+            return c;
+        }
+
+        private void OnEnable() { if (!Grill.Targets.Contains(this)) Grill.Targets.Add(this); }
+        private void OnDisable() { Grill.Targets.Remove(this); }
+
+        public void PlayerAtRegister() => playerSeenAt = Time.time;
+
+        public void Burn(float seconds)
+        {
+            burnUntil = Time.time + seconds;
+            Sfx.Play(Sfx.Whoosh, 0.5f, 0.7f);
+        }
+
+        private void Update()
+        {
+            var fe = fire.emission;
+            fe.rateOverTime = Burning ? 30f : 0f;
+
+            spawnTimer -= Time.deltaTime;
+            if (spawnTimer <= 0f && Queue.Count < Balance.MaxQueue)
+            {
+                spawnTimer = Balance.CustomerInterval * Random.Range(0.7f, 1.3f);
+                Queue.Add(Customer.Spawn(this, Queue.Count));
+            }
+
+            if (Queue.Count == 0) return;
+            Customer front = Queue[0];
+            if (!front.AtCounter || !Serving) return;
+            serveTimer -= Time.deltaTime;
+            if (serveTimer > 0f) return;
+            serveTimer = Balance.ServeInterval;
+            if (front.Wants > 0)
+            {
+                if (Display.IsEmpty) return;
+                front.Receive(Display.TakeTop());
+                return;
+            }
+            // Order complete: pay and leave.
+            int total = front.Order * Balance.KebabPrice + front.Tip;
+            foreach (int bill in Balance.Bills(total))
+            {
+                Item money = ItemFactory.Get(ItemType.Money, front.transform.position + Vector3.up * 1.2f, bill);
+                MoneyPile.Add(money, true, 1.2f);
+            }
+            Sold += front.Order;
+            Sfx.Play(Sfx.Coin, 0.5f, 0.9f);
+            front.Leave();
+            Queue.RemoveAt(0);
+            for (int i = 0; i < Queue.Count; i++) Queue[i].MoveToSlot(i);
+        }
+    }
+}

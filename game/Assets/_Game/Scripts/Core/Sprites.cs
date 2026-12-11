@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DragonKebab
+{
+    // Procedural textures and sprites so the prototype needs no image files.
+    public static class Sprites
+    {
+        private static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
+        private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+
+        private static Texture2D Make(string key, int w, int h, Func<float, float, Color> pixel)
+        {
+            if (textures.TryGetValue(key, out Texture2D t)) return t;
+            t = new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = key };
+            var px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                px[y * w + x] = pixel((x + 0.5f) / w, (y + 0.5f) / h);
+            t.SetPixels(px);
+            t.Apply(true, false);
+            textures[key] = t;
+            return t;
+        }
+
+        private static float Aa(float d, float px = 0.012f) => Mathf.Clamp01(0.5f - d / px);
+
+        public static Texture2D Circle => Make("circle", 128, 128, (u, v) =>
+        {
+            float d = Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f)) - 0.48f;
+            return new Color(1, 1, 1, Aa(d));
+        });
+
+        public static Texture2D SoftShadow => Make("shadow", 64, 64, (u, v) =>
+        {
+            float d = Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f)) * 2f;
+            float a = Mathf.Clamp01(1f - d);
+            return new Color(0, 0, 0, a * a * 0.55f);
+        });
+
+        public static Texture2D Ring => Make("ring", 256, 256, (u, v) =>
+        {
+            float r = Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f));
+            float ring = Mathf.Min(Aa(r - 0.48f, 0.006f), Aa(0.40f - r, 0.006f));
+            float fill = Aa(r - 0.40f, 0.006f) * 0.22f;
+            return new Color(1, 1, 1, Mathf.Max(ring, fill));
+        });
+
+        // Dashed rounded square for unlock pads.
+        public static Texture2D DashedSquare => Make("dashed", 256, 256, (u, v) =>
+        {
+            float x = Mathf.Abs(u - 0.5f), y = Mathf.Abs(v - 0.5f);
+            float box = Mathf.Max(x, y);
+            float border = Mathf.Min(Aa(box - 0.47f, 0.006f), Aa(0.42f - box, 0.006f));
+            float t = x > y ? v : u;
+            float dash = Mathf.Repeat(t * 7f, 1f) < 0.62f ? 1f : 0f;
+            float fill = Aa(box - 0.42f, 0.006f) * 0.28f;
+            return new Color(1, 1, 1, Mathf.Max(border * dash, fill));
+        });
+
+        public static Texture2D RoundRectTex => Make("roundrect", 64, 64, (u, v) =>
+        {
+            float r = 0.32f;
+            float x = Mathf.Max(Mathf.Abs(u - 0.5f) - (0.5f - r), 0f);
+            float y = Mathf.Max(Mathf.Abs(v - 0.5f) - (0.5f - r), 0f);
+            float d = Mathf.Sqrt(x * x + y * y) - r;
+            return new Color(1, 1, 1, Aa(d, 0.02f));
+        });
+
+        public static Sprite RoundRect
+        {
+            get
+            {
+                if (sprites.TryGetValue("rr", out Sprite s)) return s;
+                s = Sprite.Create(RoundRectTex, new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(24, 24, 24, 24));
+                sprites["rr"] = s;
+                return s;
+            }
+        }
+
+        public static Sprite Of(Texture2D t)
+        {
+            if (sprites.TryGetValue(t.name, out Sprite s)) return s;
+            s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f);
+            sprites[t.name] = s;
+            return s;
+        }
+
+        public static Texture2D Bill => Make("bill", 128, 80, (u, v) =>
+        {
+            float x = Mathf.Abs(u - 0.5f), y = Mathf.Abs(v - 0.5f);
+            if (x > 0.48f || y > 0.46f) return Color.clear;
+            Color dark = new Color(0.16f, 0.52f, 0.22f), light = new Color(0.45f, 0.86f, 0.38f);
+            if (x > 0.42f || y > 0.36f) return dark;
+            float c = Vector2.Distance(new Vector2(u * 1.6f, v), new Vector2(0.8f, 0.5f));
+            if (c < 0.22f) return c < 0.16f ? light * 1.1f : dark;
+            return light;
+        });
+
+        public static Texture2D KebabIcon => Make("kebabicon", 128, 128, (u, v) =>
+        {
+            // Diagonal skewer with three meat chunks and a pepper.
+            Vector2 p = new Vector2(u - 0.5f, v - 0.5f);
+            Vector2 dir = new Vector2(0.707f, 0.707f);
+            float along = Vector2.Dot(p, dir);
+            float across = Mathf.Abs(Vector2.Dot(p, new Vector2(-dir.y, dir.x)));
+            Color col = Color.clear;
+            if (across < 0.025f && Mathf.Abs(along) < 0.47f) col = new Color(0.62f, 0.45f, 0.28f);
+            float[] centers = { -0.24f, -0.02f, 0.2f };
+            for (int i = 0; i < 3; i++)
+            {
+                float d = Vector2.Distance(new Vector2(along, across), new Vector2(centers[i], 0f));
+                if (d < 0.11f) col = d < 0.085f ? new Color(0.72f, 0.33f, 0.18f) : new Color(0.42f, 0.18f, 0.1f);
+            }
+            float dp = Vector2.Distance(new Vector2(along, across), new Vector2(0.37f, 0f));
+            if (dp < 0.06f) col = new Color(0.3f, 0.7f, 0.2f);
+            return col;
+        });
+
+        public static Texture2D Arrow => Make("arrow", 128, 128, (u, v) =>
+        {
+            float x = Mathf.Abs(u - 0.5f);
+            bool head = v < 0.55f && x < (0.55f - v) * 0.85f;
+            bool shaft = v >= 0.5f && v < 0.95f && x < 0.12f;
+            return head || shaft ? Color.white : Color.clear;
+        });
+    }
+}

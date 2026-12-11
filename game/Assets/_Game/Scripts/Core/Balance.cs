@@ -1,0 +1,60 @@
+using UnityEngine;
+
+namespace DragonKebab
+{
+    // Every tuning number lives here so the economy can be balanced without touching game logic.
+    public static class Balance
+    {
+        public const float PlayerSpeed = 5.4f;
+        public const int StartCapacity = 6;
+        public const float TransferInterval = 0.08f;
+        public const float PickupRadius = 1.4f;
+
+        public const float CookTime = 1.6f;
+        public const int KebabPrice = 5;
+        public const int BillValue = 5;
+        public const int GrillInputCap = 14;
+        public const int GrillOutputCap = 18;
+        public const int CounterCap = 24;
+
+        public const float CustomerInterval = 3.2f;
+        public const int MaxQueue = 6;
+        public const float ServeInterval = 0.16f;
+
+        public const int PlayerDamage = 1;
+        public const float PlayerAttackInterval = 0.38f;
+        public const float PlayerAttackRange = 2.1f;
+
+        public const int SoldierDamage = 1;
+        public const float SoldierAttackInterval = 0.55f;
+        public const int SoldierCapacity = 5;
+
+        public const float TowerRange = 9.5f;
+        public const float TowerInterval = 0.9f;
+        public const int TowerDamage = 2;
+
+        public const float WaveFirstDelay = 30f;
+        public const float WaveInterval = 100f;
+        public const int GateHealth = 60;
+        public const float BurnSeconds = 8f;
+
+        public const int ForestLizards = 6;
+        public const int ForestWhelps = 2;
+
+        public static int WavePoints(int wave) => 3 + Mathf.RoundToInt(wave * 1.5f);
+        public static int UpgradeCost(int baseCost, int level) => Mathf.RoundToInt(baseCost * Mathf.Pow(1.25f, level));
+        public static int PayStep(int price) => Mathf.Max(1, Mathf.CeilToInt(price * 0.04f));
+        public static int CustomerOrder(bool knight, float roll) => knight ? 3 + Mathf.FloorToInt(roll * 3f) : 1 + Mathf.FloorToInt(roll * 3f);
+
+        // Splits a payment into bills of BillValue; the last bill carries the remainder.
+        public static int[] Bills(int amount)
+        {
+            if (amount <= 0) return new int[0];
+            int count = Mathf.CeilToInt(amount / (float)BillValue);
+            var bills = new int[count];
+            for (int i = 0; i < count; i++) bills[i] = BillValue;
+            bills[count - 1] = amount - BillValue * (count - 1);
+            return bills;
+        }
+    }
+}
