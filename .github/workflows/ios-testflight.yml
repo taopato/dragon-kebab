@@ -1,0 +1,90 @@
+# Signs a locally exported Unity Xcode project on a macOS runner and uploads it to TestFlight.
+# The Xcode project archive is a Release asset of this private repository (tools/ios/release.sh makes it).
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: "Release tag containing DragonKebab-Xcode.tgz"
+        required: true
+        type: string
+      build_number:
+        description: "iOS build number used in the export"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/ios
+
+      - name: Check configuration
+        env:
+          BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+        run: |
+          for key in BUNDLE_ID TEAM_ID PROFILE_BASE64 ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 P12_BASE64 P12_PASSWORD; do
+            if [ -z "${!key}" ]; then echo "::error::$key is missing"; exit 1; fi
+          done
+
+      - name: Download Xcode project
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_TAG: ${{ inputs.source_tag }}
+        run: |
+          gh release download "$SOURCE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'DragonKebab-Xcode.tgz' --dir .
+          tar -xzf DragonKebab-Xcode.tgz
+          test -f DragonKebab/Info.plist || { echo "::error::Not a Unity Xcode project"; exit 1; }
+          rm DragonKebab-Xcode.tgz
+
+      - name: Choose Xcode 26
+        run: |
+          app="$( (ls -d /Applications/Xcode_26*.app 2>/dev/null || true) | sort | tail -n 1)"
+          if [ -z "$app" ]; then echo "::error::No Xcode 26"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$app"
+          xcodebuild -version
+
+      - name: Sign, archive and upload
+        env:
+          PROJECT_DIR: ${{ github.workspace }}/DragonKebab
+          BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          UPLOAD: "true"
+        run: bash tools/ios/testflight.sh
+
+      - name: Wait for processing and open to the internal group
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          APP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: cd tools/ios && python3 testflight_group.py
+
+      - name: Remove the signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/dragon-kebab-ios/signing.keychain-db" 2>/dev/null || true
