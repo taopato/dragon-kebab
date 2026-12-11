@@ -299,6 +299,50 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void FullStorageKeepsRawMeatOnTheCarrier()
+        {
+            var root = new GameObject("Transfer test");
+            try
+            {
+                var carrier = Art.Empty("Carrier", root.transform).AddComponent<ItemStack>();
+                var storage = Art.Empty("Storage", root.transform).AddComponent<ItemStack>();
+                storage.Capacity = 1;
+                var meat = AddItem(carrier, ItemType.Meat);
+                var stored = AddItem(storage, ItemType.Meat);
+
+                Assert.IsFalse(carrier.TransferTo(storage, ItemType.Meat));
+                Assert.AreSame(meat, carrier.Items[0]);
+                Assert.AreSame(stored, storage.Items[0]);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void PlayerCarriesKebabAndAdanaTogetherButKeepsRawMeatSeparate()
+        {
+            var root = new GameObject("Player bag test");
+            try
+            {
+                var bag = root.AddComponent<ItemStack>();
+                bag.SeparateFoodTypes = true;
+                AddItem(bag, ItemType.Adana);
+                Assert.IsTrue(bag.CanAccept(ItemType.Kebab));
+                Assert.IsTrue(bag.CanAccept(ItemType.Adana));
+                Assert.IsFalse(bag.CanAccept(ItemType.Meat));
+                Assert.IsFalse(bag.CanAccept(ItemType.Ayran));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void SupplyPorterTargetsOnlyGrillsBelowSixtyPercent()
+        {
+            Assert.IsTrue(Balance.NeedsMeat(5, 10));
+            Assert.IsFalse(Balance.NeedsMeat(6, 10));
+            Assert.IsFalse(Balance.NeedsMeat(7, 10));
+        }
+
+        [Test]
         public void ItemStackTakesNewestMatchingItemAndKeepsTheOtherOrder()
         {
             var root = new GameObject("Test stack");

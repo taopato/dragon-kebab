@@ -61,6 +61,7 @@ namespace DragonKebab
         public bool Active => isActiveAndEnabled;
         public bool HasWork => batch.Started || Input.Count >= Balance.GrillRecipe(Output.Accepts).Meat;
         public bool CanCook => Active && !Burning && HasWork && !Output.IsFull;
+        public int MeatCommitted => (Received + (batch.Started ? 1 : 0)) * Balance.GrillRecipe(Output.Accepts).Meat;
 
         public static Grill Create(Transform parent, Vector3 pos, ItemType product, Vector3 cookOffset)
         {

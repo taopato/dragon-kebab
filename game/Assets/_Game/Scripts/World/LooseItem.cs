@@ -13,6 +13,7 @@ namespace DragonKebab
         private float spin;
 
         public bool Ready => Time.time >= readyAt;
+        public ItemType Type => item.Type;
 
         public static void Drop(ItemType type, Vector3 from, int count)
         {

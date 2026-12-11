@@ -24,6 +24,10 @@ namespace DragonKebab
         public ForestSpawner Forest;
         public Gate Gate;
         public Barracks Barracks;
+        public MeatDepot Depot;
+        public int MeatHarvested { get; private set; }
+
+        public void RecordHarvest(int meat) => MeatHarvested += meat;
         public AyranBarrel Ayran;
         public DriveThru Drive;
         public Hud Hud;
@@ -76,6 +80,8 @@ namespace DragonKebab
             Gate = Gate.Create(root, World.GatePos);
             Barracks = Barracks.Create(root, World.BarracksPos);
             Barracks.gameObject.SetActive(false);
+            Depot = MeatDepot.Create(root);
+            Depot.gameObject.SetActive(false);
             var tent = UpgradeTent.Create(root, World.TentPos);
             tent.gameObject.SetActive(false);
             Ayran = AyranBarrel.Create(root, World.AyranPos);
@@ -130,12 +136,15 @@ namespace DragonKebab
                 Show(Ayran.gameObject, a);
                 Counter.EnableAyran();
             });
-            u.Add("barracks", "u.barracks", 250, World.BarracksPos + new Vector3(0, 0, -2.6f), a =>
+            u.Add("barracks", "u.barracks", Balance.BarracksDepotPrice, World.BarracksPos + new Vector3(0, 0, -2.6f), a =>
             {
                 Show(Barracks.gameObject, a);
+                Show(Depot.gameObject, a);
                 Barracks.Recruit(a);
             });
             AddChef(1, "chef2", "character-female-a", () => u.IsUnlocked("barracks") && u.IsUnlocked("grill2"));
+            u.Add("supply", "u.supply", Balance.SupplyPorterPrice, Balance.SupplyPorterPad,
+                a => SupplyPorter.Create(Depot, Balance.SupplyPorterPad, "character-male-a", a), () => u.IsUnlocked("barracks"));
             u.Add("tower2", "u.tower2", 200, World.TowerPos[1] + new Vector3(0, 0, -1.6f), a => Show(Tower.Create(root, World.TowerPos[1]).gameObject, a));
             u.Add("grill3", "u.grill3", 300, World.GrillPos[2] + Balance.GrillUnlockOffset, a =>
             {
@@ -159,6 +168,8 @@ namespace DragonKebab
             u.Add("cook2", "u.cook2", Balance.LegacyPorterPrice, Balance.LegacyPorterHome, a =>
                 ServicePorter.Create(Balance.LegacyPorterHome, "character-female-a", Counter, null, a),
                 () => Save.GetPaid("cook2") > 0);
+            u.Add("supply2", "u.supply2", Balance.SupplyPorter2Price, Balance.SupplyPorter2Pad,
+                a => SupplyPorter.Create(Depot, Balance.SupplyPorter2Pad, "character-female-e", a), () => u.IsUnlocked("drive") && u.IsUnlocked("barracks"));
             u.Add("soldier3", "u.soldier", 400, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
 
             void AddChef(int index, string id, string look, Func<bool> available)

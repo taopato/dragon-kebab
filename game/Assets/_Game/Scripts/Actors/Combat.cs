@@ -10,6 +10,7 @@ namespace DragonKebab
         public float Interval = 0.4f, Range = 2f;
         public Rig Rig;
         public bool WaveOnly;
+        public System.Predicate<Dragon> TargetFilter;
         public bool IsPlayer;
         public int Tier = -1;   // weapon tier; -1 = never blocked (soldiers)
         public Dragon Current { get; private set; }
@@ -18,7 +19,7 @@ namespace DragonKebab
         private void Update()
         {
             cooldown -= Time.deltaTime;
-            Current = Nearest(transform.position, Range, WaveOnly);
+            Current = Nearest(transform.position, Range, WaveOnly, filter: TargetFilter);
             if (Current == null || cooldown > 0f) return;
             cooldown = Interval;
             Rig?.Swing(IsPlayer ? 2.0f : 1.5f);
@@ -27,19 +28,19 @@ namespace DragonKebab
             int dmg = crit ? Damage * 2 : Damage;
             Tween.Delay(0.1f, () =>
             {
-                if (target == null || target.Dead) return;
+                if (!isActiveAndEnabled || target == null || target.Dead) return;
                 target.Hit(dmg, transform.position, IsPlayer ? Tier : -1, crit);
                 if (IsPlayer) Sfx.Play(Sfx.Whoosh, 0.25f, 1.4f + Random.value * 0.3f);
             });
         }
 
-        public static Dragon Nearest(Vector3 p, float range, bool waveOnly = false, bool forestOnly = false)
+        public static Dragon Nearest(Vector3 p, float range, bool waveOnly = false, bool forestOnly = false, System.Predicate<Dragon> filter = null)
         {
             Dragon best = null;
             float bestD = range * range;
             foreach (var d in Dragon.All)
             {
-                if (d.Dead || (waveOnly && !d.Wave) || (forestOnly && d.Wave)) continue;
+                if (d.Dead || (waveOnly && !d.Wave) || (forestOnly && d.Wave) || (filter != null && !filter(d))) continue;
                 Vector3 v = d.transform.position - p;
                 v.y = 0f;
                 float sq = v.sqrMagnitude;
