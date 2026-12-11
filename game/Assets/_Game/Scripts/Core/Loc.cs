@@ -60,7 +60,7 @@ namespace DragonKebab
             { "u.deep", ("Derin Orman", "Deep Forest") },
             { "u.cook2", ("Tezgâh Komisi +1", "Market Porter +1") },
             { "unlocked", ("{0} açıldı!", "{0} unlocked!") },
-            { "market.sign", ("Ejderha Kebapçısı", "Dragon Kebab") },
+            { "market.sign", ("Dragon Kebab", "Dragon Kebab") },
 
             // HUD
             { "offline.earned", ("Çevrimdışı kazanç +{0}", "Offline earnings +{0}") },
@@ -103,6 +103,9 @@ namespace DragonKebab
             { "r.desert.d", ("Kum fırtınaları ve aç kervanlar.", "Sandstorms and hungry caravans.") },
             { "r.peak", ("Ejder Dağı", "Dragon Peak") },
             { "r.peak.d", ("Ejder Kral'ın yuvası. Son durak.", "The Dragon King's lair. The final stop.") },
+            { "menu.title", ("Ayarlar", "Settings") },
+            { "menu.close", ("Kapat", "Close") },
+            { "menu.version", ("Sürüm {0}", "Version {0}") },
             { "menu.privacy", ("Reklam gizlilik seçenekleri", "Ad privacy options") },
 
             // Tutorial

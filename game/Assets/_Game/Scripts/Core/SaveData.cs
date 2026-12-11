@@ -18,6 +18,7 @@ namespace DragonKebab
         public List<string> levelIds = new List<string>();
         public List<int> levelVals = new List<int>();
         public string lang = "";
+        public bool muted;
         public float boostLeft;
         public long lastSavedUtcTicks;
         public List<string> regionsDone = new List<string>();

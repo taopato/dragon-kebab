@@ -6,7 +6,7 @@ namespace DragonKebab
     public sealed class CameraFollow : MonoBehaviour
     {
         public const float Yaw = -11f;
-        public float Pitch = 52f, Distance = 19.5f, HorizontalFov = 32f;
+        public float Pitch = 52f, Distance = 19.5f, HorizontalFov = 36f;
         public Vector3 LookOffset = new Vector3(0, 0, 1.15f);
         private Camera cam;
         private Vector3 focus;

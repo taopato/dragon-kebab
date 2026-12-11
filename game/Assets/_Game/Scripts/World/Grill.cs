@@ -79,7 +79,7 @@ namespace DragonKebab
             g.Output.Columns = 3; g.Output.Rows = 1; g.Output.CellX = 0.62f;
 
             g.InZone = Zone.Create(ZoneKind.GrillIn, root.transform, new Vector3(0, 0, 1.95f), g.Input, ItemType.Meat, Art.Hex("#FFB74D"));
-            g.CookZone = Zone.Create(ZoneKind.GrillCook, root.transform, cookOffset, null, product, Art.Hex("#FFF0C3"), 0.70f);
+            g.CookZone = Zone.Create(ZoneKind.GrillCook, root.transform, cookOffset, null, product, Art.Hex("#FFF0C3"), Balance.WorkAreaHalf);
             g.CookZone.Grill = g;
             g.OutZone = Zone.Create(ZoneKind.GrillOut, root.transform, new Vector3(0, 0, -2.0f), g.Output, product, Art.Hex("#81C784"));
             g.OutZone.Grill = g;

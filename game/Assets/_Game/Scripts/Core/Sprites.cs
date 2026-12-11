@@ -239,6 +239,17 @@ namespace DragonKebab
             return paper;
         });
 
+        // Cog wheel for the settings button.
+        public static Texture2D Gear => Make("gear", 128, 128, (u, v) =>
+        {
+            float x = u - 0.5f, y = v - 0.5f;
+            float r = Mathf.Sqrt(x * x + y * y), a = Mathf.Atan2(y, x);
+            float teeth = Mathf.Cos(a * 8f) > 0.2f ? 0.46f : 0.36f;
+            float outer = Aa(r - teeth);
+            float hole = Aa(r - 0.15f);
+            return new Color(1, 1, 1, Mathf.Clamp01(outer - hole));
+        });
+
         public static Texture2D Lock => Make("lock", 128, 128, (u, v) =>
         {
             float x = u - 0.5f;

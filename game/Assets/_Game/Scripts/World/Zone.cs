@@ -13,7 +13,7 @@ namespace DragonKebab
         public ZoneKind Kind;
         public ItemStack Stack;
         public ItemType Item;
-        public float Radius = 0.95f;
+        public float Radius = Balance.ZoneRadius;
         public UnlockPad Pad;
         public Counter Counter;
         public Grill Grill;
@@ -40,7 +40,7 @@ namespace DragonKebab
         public bool ActorPresent(Transform actor)
             => isActiveAndEnabled && Usable && actor != null && actor.gameObject.activeInHierarchy && Contains(actor.position);
 
-        public static Zone Create(ZoneKind kind, Transform parent, Vector3 pos, ItemStack stack, ItemType item, Color color, float radius = 0.95f)
+        public static Zone Create(ZoneKind kind, Transform parent, Vector3 pos, ItemStack stack, ItemType item, Color color, float radius = Balance.ZoneRadius)
         {
             var g = Art.Empty(kind + " Zone", parent, pos);
             var z = g.AddComponent<Zone>();

@@ -9,7 +9,8 @@ namespace DragonKebab
         // Physics footprints and navigation tolerances are in world metres.
         public static readonly Vector3 NavigationFloor = new Vector3(36f, 1f, 80f);
         public const float NavigationFloorCenterZ = 11f;
-        public const float NavigationActorRadius = 0.28f;
+        public const float NavigationActorRadius = 0.22f;
+        public const float NavigationMinRockSize = 0.9f;
         public const float NavigationBlockHeight = 1.3f;
         public const float NavigationTrunkRadius = 0.09f;
         public const float NavigationVoxelSize = 0.1f;
@@ -27,7 +28,7 @@ namespace DragonKebab
         public const float NavigationArrivalTolerance = 0.08f;
         public static readonly Vector3 GrillUnlockOffset = new Vector3(0f, 0f, 1.95f);
         public static readonly Vector3 FirstCookOffset = new Vector3(-1.52f, 0f, -0.08f);
-        public static readonly Vector3 ExtraCookOffset = new Vector3(-1.72f, 0f, -1.48f);
+        public static readonly Vector3 ExtraCookOffset = new Vector3(-1.95f, 0f, -0.3f);
         public const float GateClearance = 0.8f;
         public static readonly Vector2 GrillFootprint = new Vector2(2.21f, 1.78f);
         public static readonly Vector2 CounterFootprint = new Vector2(2.94f, 1.50f);
@@ -45,7 +46,15 @@ namespace DragonKebab
         public const float PlayerSpeed = 5.4f;
         public const int StartCapacity = 6;
         public const float TransferInterval = 0.08f;
-        public const float PickupRadius = 1.4f;
+        public const float PickupRadius = 1.6f;
+
+        // Ground areas are generous: a thumb on a phone cannot stop on a coin.
+        public const float ZoneRadius = 1.2f;
+        public const float WorkAreaHalf = 1.0f;
+        public const float RegisterHalf = 1.05f;
+        public const float MoneyZoneRadius = 1.3f;
+        public const float LooseItemLife = 30f;
+        public const float LooseItemBlink = 6f;
 
         public const float CookTime = 2f;
         public const int KebabPrice = 5;
@@ -96,6 +105,7 @@ namespace DragonKebab
             return Mathf.RoundToInt((basePrice + tip + fastTip) * HappyStreakMultiplier(streak) * incomeMultiplier);
         }
         public const int MaxQueue = 6;
+        public const int ImpatientQueueSlots = 2;
         public const float ServeInterval = 0.16f;
         public const float StaffSpeed = 3.6f;
         public const int StaffCapacity = 4;
@@ -113,7 +123,7 @@ namespace DragonKebab
         public static readonly int[] ChefPrices = { 100, 250, 350 };
         public static readonly Vector3 ChefUnlockOffset = new Vector3(0f, 0f, -3.8f);
         public static readonly Vector3 MarketPorterHome = new Vector3(1f, 0f, -5.2f);
-        public static readonly Vector3 MarketPorterPad = new Vector3(-1.2f, 0f, -4.45f);
+        public static readonly Vector3 MarketPorterPad = new Vector3(-2.2f, 0f, -4.9f);
         public static readonly Vector3 LegacyPorterHome = new Vector3(3.2f, 0f, -5.2f);
         public static readonly Vector3 DriveCashierOffset = new Vector3(1.8f, 0f, 1.4f);
 
@@ -122,6 +132,11 @@ namespace DragonKebab
         public static float CookRate(bool player, bool chef) => player && chef ? ChefAssist : 1f;
 
         public static float SaleRate(bool player, bool cashier) => player && cashier ? CashierAssist : 1f;
+
+        // Which sales point a service porter fills next: a waiting order first, then the emptier shelf.
+        // Comparing shelf stock (not free space) keeps two sales points equally stocked.
+        public static int ShelfPriority(int stocked, int freeSlots, bool frontNeedsProduct)
+            => freeSlots <= 0 ? 0 : (frontNeedsProduct ? 1000 : 0) + 100 - Mathf.Min(stocked, 99);
 
         public static int StockNeed(int freeSlots, bool frontNeedsProduct)
             => freeSlots + (frontNeedsProduct ? ServiceOrderNeed : 0);
@@ -144,6 +159,7 @@ namespace DragonKebab
         public const int AyranPrice = 3;
         public const float AyranTime = 2.4f;
         public const int AyranCap = 12;
+        public const int DriveAyranShelf = 6;
         public const float CarInterval = 11f;
         public const int MaxCars = 3;
 
@@ -163,15 +179,16 @@ namespace DragonKebab
         public const int DepotCapacity = 40;
         public const int DepotCapacityPerLevel = 20;
         public const int SupplyFillPercent = 60;
+        public const float UnstaffedGrillPenalty = 0.5f;
         public const int SupplyPorterPrice = 350;
         public const int SupplyPorter2Price = 600;
         public const int BarracksDepotPrice = 300;
         public const float ConservationSampleInterval = 1f;
-        public static readonly Vector3 DepotPosition = new Vector3(3.6f, 0f, 3.2f);
+        public static readonly Vector3 DepotPosition = new Vector3(3.6f, 0f, 3.6f);
         public static readonly Vector3 DepotInputOffset = new Vector3(0f, 0f, 1.85f);
         public static readonly Vector3 DepotOutputOffset = new Vector3(0f, 0f, -1.8f);
-        public static readonly Vector3 SupplyPorterPad = new Vector3(5.85f, 0f, 1.6f);
-        public static readonly Vector3 SupplyPorter2Pad = new Vector3(5.85f, 0f, 3.95f);
+        public static readonly Vector3 SupplyPorterPad = new Vector3(6.4f, 0f, 1.6f);
+        public static readonly Vector3 SupplyPorter2Pad = new Vector3(6.4f, 0f, 4.1f);
         public static readonly Vector3 DefenseRallyOffset = Vector3.back * 1.15f;
 
         public static bool NeedsMeat(int count, int capacity)

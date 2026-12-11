@@ -84,7 +84,7 @@ namespace DragonKebab
             d.Size = s.Height;
             d.bodyColor = s.Body;
             d.Build(s);
-            if (!d.flying) d.groundWalker = g.AddComponent<Walker>();
+            if (!d.flying) { d.groundWalker = g.AddComponent<Walker>(); d.groundWalker.AvoidOthers = true; }
             d.wanderTarget = pos;
             Tween.ScaleIn(d.hover, Vector3.one, 0.4f);
             return d;

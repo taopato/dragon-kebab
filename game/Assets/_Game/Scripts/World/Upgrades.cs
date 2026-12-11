@@ -113,7 +113,7 @@ namespace DragonKebab
             Art.Model("Kenney/Nature/log_stack", root.transform, new Vector3(1.7f, 0, 0.4f), 0.7f, 70f);
             t.spinner = Art.Empty("Spinner", root.transform, new Vector3(0, 3.3f, 0)).transform;
             Art.Model("Weapons/Sword", t.spinner, new Vector3(0, -0.45f, 0), 0.9f);
-            t.Zone = Zone.Create(ZoneKind.Upgrade, root.transform, new Vector3(0, 0, -1.9f), null, ItemType.Money, Art.Hex("#FFD54F"), 1.05f);
+            t.Zone = Zone.Create(ZoneKind.Upgrade, root.transform, new Vector3(0, 0, -1.9f), null, ItemType.Money, Art.Hex("#FFD54F"), Balance.MoneyZoneRadius);
             var c = Ui.WorldCanvas(root.transform, new Vector3(0, 2.6f, -0.6f), new Vector2(120, 120), 0.009f);
             t.badge = c.transform;
             Ui.Image(c.transform, Sprites.Of(Sprites.Circle), Art.Hex("#E53935"), Vector2.zero, new Vector2(90, 90));

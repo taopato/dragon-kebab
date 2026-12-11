@@ -8,6 +8,8 @@ namespace DragonKebab
     // Command-line switches for automated test runs and screenshots (Windows build):
     //   --fresh --autoplay --mute --unlock-all --timescale 3 --money 500 --shot path.png@12 --quit-after 40 --player x,z
     //   --lang tr|en --weapon 2 --wave-at 5 --boss --spawn Brute,0,14 --hurt 60
+    //   --record dir@0.5 (a frame every 0.5 real seconds, for a video)  --walk "x,z;x,z" (holds the stick straight at
+    //   each point like a thumb would and logs where the player gets stuck)
     public sealed class DevArgs
     {
         public bool Fresh, Autoplay, Mute, UnlockAll, SkipTutorial;
@@ -21,6 +23,10 @@ namespace DragonKebab
         public int RegionsDone, ChestsClaimed, MapFocus = -1;
         public readonly List<(DragonKind kind, Vector3 pos)> Spawns = new List<(DragonKind, Vector3)>();
         public readonly List<(string path, float time)> Shots = new List<(string, float)>();
+        public float SettingsAt = -1f;
+        public string RecordDir;
+        public float RecordEvery = 0.5f;
+        public readonly List<Vector3> Walk = new List<Vector3>();
 
         public static DevArgs Parse()
         {
@@ -57,6 +63,19 @@ namespace DragonKebab
                         var sp = next.Split(',');
                         if (sp.Length == 3 && Enum.TryParse(sp[0], out DragonKind kind)) a.Spawns.Add((kind, new Vector3(F(sp[1]), 0, F(sp[2]))));
                         break;
+                    case "--settings-at": a.SettingsAt = F(next); break;
+                    case "--record":
+                        int every = next.LastIndexOf('@');
+                        a.RecordDir = every > 0 ? next.Substring(0, every) : next;
+                        if (every > 0) a.RecordEvery = Mathf.Max(0.05f, F(next.Substring(every + 1)));
+                        break;
+                    case "--walk":
+                        foreach (var point in next.Split(';'))
+                        {
+                            var w = point.Split(',');
+                            if (w.Length == 2) a.Walk.Add(new Vector3(F(w[0]), 0, F(w[1])));
+                        }
+                        break;
                     case "--shot":
                         int at = next.LastIndexOf('@');
                         if (at > 0) a.Shots.Add((next.Substring(0, at), F(next.Substring(at + 1))));
@@ -73,6 +92,72 @@ namespace DragonKebab
     {
         private int shot, collisionSamples, insideSolidFrames, meatSamples, meatMismatches;
         private float nextMeatSample;
+        private int frame, stuckEvents, walkIndex;
+        private float nextFrame, pushTime, moved, walkStarted;
+        private Vector3 lastPos;
+
+        public bool Recording => !string.IsNullOrEmpty(Game.Dev.RecordDir);
+
+        // Records frames on real time and watches for the moments a held stick does not move the player.
+        private void Observe()
+        {
+            var dev = Game.Dev;
+            if (Recording && Time.unscaledTime >= nextFrame)
+            {
+                nextFrame = Time.unscaledTime + dev.RecordEvery;
+                System.IO.Directory.CreateDirectory(dev.RecordDir);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dev.RecordDir, $"f{frame++:00000}.png"));
+            }
+
+            var player = Game.I.Player;
+            Vector2 input = player.AutoInput ?? Joystick.Value;
+            Vector3 pos = player.transform.position;
+            float step = new Vector2(pos.x - lastPos.x, pos.z - lastPos.z).magnitude;
+            lastPos = pos;
+            if (player.Fainted || input.magnitude < 0.6f || Time.deltaTime <= 0f) { pushTime = moved = 0f; return; }
+            pushTime += Time.deltaTime;
+            moved += step;
+            if (pushTime < 0.6f) return;
+            float expected = Balance.PlayerSpeed * player.SpeedMul * pushTime;
+            if (moved < expected * 0.3f)
+            {
+                stuckEvents++;
+                Debug.Log($"[Dev] stuck t={Time.time:F1} at ({pos.x:F2},{pos.z:F2}) input=({input.x:F2},{input.y:F2}) moved={moved:F2}/{expected:F2} near={Nearest(pos)}");
+            }
+            pushTime = moved = 0f;
+        }
+
+        private static string Nearest(Vector3 pos)
+        {
+            var hits = Physics.OverlapSphere(pos + Vector3.up * 0.5f, 0.9f, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            string best = "-";
+            float bestD = float.MaxValue;
+            foreach (var h in hits)
+            {
+                float d = (h.ClosestPoint(pos) - pos).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = h.transform.parent != null ? h.transform.parent.name + "/" + h.name : h.name; }
+            }
+            return best;
+        }
+
+        // Holds the stick straight at each waypoint (no path finding), the way a player's thumb steers.
+        private void WalkRoute()
+        {
+            var dev = Game.Dev;
+            var player = Game.I.Player;
+            if (walkIndex >= dev.Walk.Count) { if (dev.Walk.Count > 0) player.AutoInput = Vector2.zero; return; }
+            if (walkStarted <= 0f) walkStarted = Time.time;
+            Vector3 to = dev.Walk[walkIndex] - player.transform.position;
+            to.y = 0f;
+            if (to.magnitude < 0.35f || Time.time - walkStarted > 8f)
+            {
+                Debug.Log($"[Dev] walk {walkIndex} {(to.magnitude < 0.35f ? "reached" : "BLOCKED")} {dev.Walk[walkIndex]} t={Time.time:F1} left={to.magnitude:F2}");
+                walkIndex++;
+                walkStarted = Time.time;
+                return;
+            }
+            player.AutoInput = new Vector2(to.x, to.z).normalized;
+        }
 
         private void Start()
         {
@@ -98,6 +183,12 @@ namespace DragonKebab
         private void Update()
         {
             var dev = Game.Dev;
+            if (dev.SettingsAt >= 0f && Time.time >= dev.SettingsAt) { dev.SettingsAt = -1f; Game.I.Hud.OpenSettings(true); }
+            if (Debug.isDebugBuild)
+            {
+                WalkRoute();
+                Observe();
+            }
             if (Debug.isDebugBuild && (dev.Autoplay || dev.Shots.Count > 0))
             {
                 collisionSamples++;
@@ -136,12 +227,15 @@ namespace DragonKebab
                     $"chefs={game.Grills[0].ChefPresent}/{game.Grills[1].ChefPresent}/{game.Grills[2].ChefPresent} " +
                     $"cashier={counter.RegisterZone.ActorPresent(counter.Cashier)} driveSold={game.Drive.Served} " +
                     $"depot={game.Depot.Stock.Count} delivered={game.Depot.Delivered} supplied={game.Depot.Supplied} " +
-                    $"frontMood={front?.Mood} streak={game.HappyStreak} lost={game.LostOrders}");
+                    $"frontMood={front?.Mood} streak={game.HappyStreak} lost={game.LostOrders} " +
+                    $"cars={game.Drive.Cars.Count} tray={game.Drive.Tray.Count} frontCar={(game.Drive.Cars.Count > 0 ? game.Drive.Cars[0].AtWindow + "/" + game.Drive.Cars[0].Wants : "-")} " +
+                    $"porters=[{string.Join(",", ServicePorter.All.ConvertAll(p => p.Describe()))}]");
                 shot++;
             }
             if (dev.QuitAfter > 0f && Time.time >= dev.QuitAfter)
             {
-                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep + " insideSolid=" + insideSolidFrames + "/" + collisionSamples + " meatMismatches=" + meatMismatches + "/" + meatSamples + " lost=" + Game.I.LostOrders + " streak=" + Game.I.HappyStreak);
+                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep + " insideSolid=" + insideSolidFrames + "/" + collisionSamples + " meatMismatches=" + meatMismatches + "/" + meatSamples + " lost=" + Game.I.LostOrders + " streak=" + Game.I.HappyStreak + " stuck=" + stuckEvents + " spoiled=" + Game.I.MeatSpoiled + " frames=" + frame
+                    + " driveSold=" + Game.I.Drive.Served + " porters=" + ServicePorter.All.Count);
                 Application.Quit();
             }
         }
@@ -160,7 +254,7 @@ namespace DragonKebab
             foreach (var item in LooseItem.All)
                 if (item.Type == ItemType.Meat) counted++;
 
-            if (counted == game.MeatHarvested) return;
+            if (counted == game.MeatHarvested - game.MeatSpoiled) return;
             meatMismatches++;
             if (meatMismatches == 1)
                 Debug.LogWarning($"[Dev] Meat mismatch at {Time.time:F1}s: harvested={game.MeatHarvested}, counted={counted}");

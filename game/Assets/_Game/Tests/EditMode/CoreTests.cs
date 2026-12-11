@@ -330,6 +330,36 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void SharedTrayLimitsDrinksSoFoodAlwaysFits()
+        {
+            var root = new GameObject("Drive tray test");
+            try
+            {
+                var tray = root.AddComponent<ItemStack>();
+                tray.Capacity = 5;
+                tray.MaxOf = t => t == ItemType.Ayran ? 2 : tray.Capacity;
+                AddItem(tray, ItemType.Ayran);
+                AddItem(tray, ItemType.Ayran);
+                Assert.IsFalse(tray.CanAccept(ItemType.Ayran));
+                Assert.AreEqual(0, tray.RoomFor(ItemType.Ayran));
+                Assert.IsTrue(tray.CanAccept(ItemType.Kebab));
+                Assert.AreEqual(3, tray.RoomFor(ItemType.Kebab));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void PortersFillWaitingOrdersFirstThenTheEmptierShelf()
+        {
+            // A waiting order beats any shelf level.
+            Assert.Greater(Balance.ShelfPriority(10, 5, true), Balance.ShelfPriority(0, 20, false));
+            // Without orders the shelf with less stock wins, even if it has less free room.
+            Assert.Greater(Balance.ShelfPriority(2, 4, false), Balance.ShelfPriority(8, 16, false));
+            // A full shelf is never chosen.
+            Assert.AreEqual(0, Balance.ShelfPriority(0, 0, true));
+        }
+
+        [Test]
         public void FullStorageKeepsRawMeatOnTheCarrier()
         {
             var root = new GameObject("Transfer test");
