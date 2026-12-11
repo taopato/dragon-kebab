@@ -154,6 +154,7 @@ namespace DragonKebab
             Vector2 input = AutoInput ?? Joystick.Value;
             if (Time.time < stunUntil) input = Vector2.zero;
             Vector3 dir = new Vector3(input.x, 0f, input.y);
+            if (!AutoInput.HasValue) dir = Quaternion.Euler(0f, CameraFollow.Yaw, 0f) * dir;
             if (dir.sqrMagnitude > 1f) dir.Normalize();
             float maxSpeed = Balance.PlayerSpeed * SpeedMul;
             Vector3 target = dir * maxSpeed;

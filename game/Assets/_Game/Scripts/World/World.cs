@@ -41,18 +41,7 @@ namespace DragonKebab
 
         public static void BuildScenery(Transform root)
         {
-            Color grass = Art.Hex("#8CC56A"), forest = Art.Hex("#6FAE57"), plaza = Art.Hex("#E9D2A6"), road = Art.Hex("#D8BE8C"), stone = Art.Hex("#C9B79C");
-            Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.5f, 8f), new Vector3(90f, 1f, 90f), grass).GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.49f, 20f), new Vector3(26f, 1f, 28f), forest);
-            Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.48f, -4f), new Vector3(23f, 1f, 20f), plaza);
-            Art.Prim(PrimitiveType.Cube, root, new Vector3(-4.5f, -0.47f, -16f), new Vector3(3.2f, 1f, 16f), road);
-            Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.47f, 7.6f), new Vector3(3f, 1f, 5f), road);
-            // Stone border of the plaza.
-            for (float x = -11.5f; x <= 11.5f; x += 1.15f)
-            {
-                if (Mathf.Abs(x + 4.5f) < 1.8f || Mathf.Abs(x - 0.4f) < 1.8f) continue;
-                Art.Prim(PrimitiveType.Cube, root, new Vector3(x, 0.06f, -14.05f), new Vector3(1.05f, 0.18f, 0.35f), stone);
-            }
+            VillageArt.Ground(root);
 
             // Forest: dense trees on the edges, a few clumps inside.
             var rng = new System.Random(7);
@@ -73,8 +62,7 @@ namespace DragonKebab
                 float z = 29.3f + (float)rng.NextDouble() * 1.6f;
                 DeepBlockers.Add(Art.Model("Kenney/Nature/" + trees[rng.Next(trees.Length)], root, new Vector3(x, 0, z), 3.5f + (float)rng.NextDouble() * 2f, (float)rng.NextDouble() * 360f));
             }
-            // Deep forest floor, scattered trees, rocks and the far tree wall.
-            Art.Prim(PrimitiveType.Cube, root, new Vector3(0, -0.49f, 37f), new Vector3(26f, 1f, 14f), Art.Hex("#5E9A4C"));
+            // Deep forest trees and rocks.
             for (int i = 0; i < 26; i++)
             {
                 float x = -14f + (float)rng.NextDouble() * 28f;
@@ -116,11 +104,12 @@ namespace DragonKebab
             Art.Model("Kenney/Nature/tent_smallOpen", root, new Vector3(-9.6f, 0, 11f), 1.6f, 120f);
 
             // Village decoration.
+            VillageArt.CourtyardProps(root);
             Art.Model("Kenney/Town/lantern", root, new Vector3(-1.8f, 0, -9.5f), 2.0f);
             Art.Model("Kenney/Town/lantern", root, new Vector3(-7.3f, 0, -9.5f), 2.0f);
             Art.Model("Kenney/Town/lantern", root, new Vector3(2.2f, 0, 4.5f), 2.0f);
             Art.Model("Kenney/Town/lantern", root, new Vector3(-2.2f, 0, 4.5f), 2.0f);
-            Art.Model("Kenney/Town/cart", root, new Vector3(9.4f, 0, -3.8f), 1.4f, -30f);
+            Art.Model("Kenney/Town/cart", root, new Vector3(10.8f, 0, -3.8f), 1.4f, -30f);
             Art.Model("Kenney/Nature/log_stack", root, new Vector3(9.5f, 0, 1.5f), 0.9f, 90f);
             Art.Model("Kenney/Town/fountainRound", root, new Vector3(7.8f, 0, -6.4f), 1.2f, 0f, true).transform.localScale = Vector3.one * 1.4f;
             Art.Model("Kenney/Nature/plant_bushLarge", root, new Vector3(10.6f, 0, -6f), 1.0f);

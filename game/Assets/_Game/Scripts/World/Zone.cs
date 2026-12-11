@@ -34,10 +34,10 @@ namespace DragonKebab
             z.Stack = stack;
             z.Item = item;
             z.Radius = radius;
-            z.baseColor = color;
+            z.baseColor = new Color(color.r, color.g, color.b, 0.58f);
             if (kind != ZoneKind.Unlock)
             {
-                var decal = Art.Decal(g.transform, Vector3.zero, radius * 2.15f, Sprites.Ring, color);
+                var decal = Art.Decal(g.transform, Vector3.zero, radius * 2.15f, Sprites.Ring, z.baseColor);
                 z.ring = decal.transform;
                 z.ringMaterial = decal.GetComponent<MeshRenderer>().sharedMaterial;
             }
@@ -62,7 +62,7 @@ namespace DragonKebab
             bool on = Time.time < occupiedUntil;
             float s = Radius * 2.15f * (on ? 1.08f + Mathf.Sin(Time.time * 10f) * 0.03f : 1f);
             ring.localScale = new Vector3(s, s, 1f);
-            ringMaterial.SetColor("_BaseColor", on ? Color.Lerp(baseColor, Color.white, 0.45f) : baseColor);
+            ringMaterial.SetColor("_BaseColor", on ? Color.Lerp(baseColor, Color.white, 0.40f) : baseColor);
         }
     }
 }

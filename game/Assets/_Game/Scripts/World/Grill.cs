@@ -57,25 +57,19 @@ namespace DragonKebab
         private void BuildVisual(ItemType product)
         {
             Transform t = transform;
-            Color brick = Art.Hex("#B5553C"), brickDark = Art.Hex("#8E3F2D"), stone = Art.Hex("#D9C7A8"), wood = Art.Hex("#9C6B3F");
-            Art.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.38f, 0), new Vector3(2.1f, 0.76f, 1.0f), brick);
-            Art.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.8f, 0), new Vector3(2.2f, 0.1f, 1.08f), stone);
-            for (int i = 0; i < 4; i++)
-                Art.Prim(PrimitiveType.Cube, t, new Vector3(-0.78f + i * 0.52f, 0.25f, -0.505f), new Vector3(0.42f, 0.16f, 0.02f), brickDark);
-            coals = Art.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.86f, 0), new Vector3(1.9f, 0.04f, 0.8f), Art.Hex("#FF6F2C")).transform;
-            coals.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#FF7A30"));
+            VillageArt.Hearth(t, product == ItemType.Adana);
+            coals = Art.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.89f, 0), new Vector3(1.9f, 0.04f, 0.80f), Art.Hex("#AD4D32")).transform;
+            coals.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#AD4D32"));
             for (int i = 0; i < 9; i++)
-                Art.Prim(PrimitiveType.Cube, t, new Vector3(-0.88f + i * 0.22f, 0.9f, 0), new Vector3(0.035f, 0.035f, 0.86f), Art.Hex("#3A3A3A"));
-            // Ledges for the raw meat (north) and finished kebabs (south).
-            Art.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.84f, 0.72f), new Vector3(2.1f, 0.12f, 0.5f), wood);
-            Art.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.42f, 0.72f), new Vector3(1.9f, 0.84f, 0.4f), Art.Hex("#7D5232"));
-            Art.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.84f, -0.78f), new Vector3(2.1f, 0.12f, 0.55f), wood);
-            Art.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.42f, -0.78f), new Vector3(1.9f, 0.84f, 0.45f), Art.Hex("#7D5232"));
-            // Chimney hood.
-            Art.Prim(PrimitiveType.Cylinder, t, new Vector3(0.85f, 1.5f, 0.25f), new Vector3(0.22f, 0.65f, 0.22f), brickDark);
-            Art.Prim(PrimitiveType.Cylinder, t, new Vector3(0.85f, 2.17f, 0.25f), new Vector3(0.3f, 0.04f, 0.3f), Art.Hex("#4E342E"));
+            {
+                float x = -0.88f + i * 0.22f;
+                Art.Prim(PrimitiveType.Cube, t, new Vector3(x, 0.93f, 0), new Vector3(0.045f, 0.028f, 0.88f), Art.Hex("#352F2E"));
+                var ember = Art.Prim(PrimitiveType.Cube, t, new Vector3(x + 0.065f, 0.917f, Mathf.Sin(i * 2.2f) * 0.24f),
+                    new Vector3(0.09f, 0.012f, 0.11f), Art.Hex("#EA7742"), default, false);
+                ember.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#EA7742"));
+            }
 
-            var skewerPos = new Vector3(-0.2f, 0.94f, 0f);
+            var skewerPos = new Vector3(-0.2f, 0.97f, 0f);
             if (product == ItemType.Adana)
             {
                 cookingSkewer = ItemFactory.AdanaSkewer(t, skewerPos);
@@ -87,7 +81,7 @@ namespace DragonKebab
             else cookingSkewer = Art.Model("Kenney/Food/skewer", t, skewerPos, 0.8f, 90f, true).transform;
             cookingSkewer.gameObject.SetActive(false);
 
-            smoke = Art.Particles(t, new Vector3(0.85f, 2.2f, 0.25f), new Color(0.92f, 0.92f, 0.92f, 0.55f), 4f, 0.55f, 0.6f, 2.2f, -0.05f);
+            smoke = Art.Particles(t, new Vector3(0.86f, 2.28f, 0.25f), new Color(0.91f, 0.85f, 0.76f, 0.45f), 4f, 0.44f, 0.49f, 2.1f, -0.04f);
             fire = Art.Particles(t, new Vector3(0, 1.0f, 0), new Color(1f, 0.45f, 0.1f, 0.9f), 0f, 0.7f, 1.6f, 0.7f, -0.3f);
 
             progressBar = Art.Empty("Progress", t, new Vector3(0, 1.75f, 0));

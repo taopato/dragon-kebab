@@ -185,7 +185,7 @@ namespace DragonKebab
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             Cam = camGo.AddComponent<Camera>();
             Cam.clearFlags = CameraClearFlags.SolidColor;
-            Cam.backgroundColor = Art.Hex("#9ED7F0");
+            Cam.backgroundColor = Art.Hex("#A5BDA9");
             Cam.nearClipPlane = 0.3f;
             Cam.farClipPlane = 120f;
             Cam.cullingMask &= ~(1 << 31);
@@ -204,15 +204,20 @@ namespace DragonKebab
 
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = Art.Hex("#FFF1D8");
-            sun.intensity = 1.05f;
+            sun.color = Art.Hex("#FFF0D7");
+            sun.intensity = 1.17f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.55f;
-            sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
+            sun.transform.rotation = Quaternion.Euler(46f, -38f, 0f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Art.Hex("#9FB8CC");
-            RenderSettings.ambientEquatorColor = Art.Hex("#A8A290");
-            RenderSettings.ambientGroundColor = Art.Hex("#5E6B50");
+            RenderSettings.ambientSkyColor = Art.Hex("#C0D0BE");
+            RenderSettings.ambientEquatorColor = Art.Hex("#A8A18F");
+            RenderSettings.ambientGroundColor = Art.Hex("#546858");
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = Art.Hex("#91A78E");
+            RenderSettings.fogStartDistance = 24f;
+            RenderSettings.fogEndDistance = 61f;
         }
 
         public Grill EmptiestGrill()

@@ -16,6 +16,9 @@ namespace DragonKebab
         private Text muteLabel, langLabel, resetLabel, privacyLabel;
         private bool resetArmed;
         private Rect lastSafe;
+        private static readonly Color Cream = Art.Hex("#F9E8CA");
+        private static readonly Color Border = Art.Hex("#AD8C5F");
+        private static readonly Color Panel = Art.Hex("#28322C");
 
         private sealed class Floater { public Text Text; public Vector3 World; public float Start, Life, Scale; public bool Busy; }
         private readonly List<Floater> floaters = new List<Floater>();
@@ -46,23 +49,27 @@ namespace DragonKebab
             Safe.anchorMin = Vector2.zero; Safe.anchorMax = Vector2.one; Safe.offsetMin = Safe.offsetMax = Vector2.zero;
             ApplySafeArea();
 
-            Color pill = new Color(0.12f, 0.1f, 0.12f, 0.72f);
-            moneyPill = Ui.Image(Safe, Sprites.RoundRect, pill, new Vector2(190, -80), new Vector2(330, 104), new Vector2(0, 1)).rectTransform;
-            Ui.Image(moneyPill, Sprites.Of(Sprites.Bill), Color.white, new Vector2(-100, 0), new Vector2(100, 62));
-            money = Ui.Label(moneyPill, "0", 60, Color.white, new Vector2(40, 0), new Vector2(200, 90), null, TextAnchor.MiddleLeft);
+            moneyPill = FramedPanel(Safe, new Vector2(146, -64), new Vector2(240, 83), new Vector2(0, 1));
+            Ui.Image(moneyPill, Sprites.Of(Sprites.Bill), Art.Hex("#DADF9C"), new Vector2(-78, 0), new Vector2(62, 42));
+            money = Ui.Label(moneyPill, "0", 46, Cream, new Vector2(32, 1), new Vector2(130, 72), null, TextAnchor.MiddleLeft);
 
-            var wavePill = Ui.Image(Safe, Sprites.RoundRect, pill, new Vector2(-300, -80), new Vector2(380, 92), new Vector2(1, 1)).rectTransform;
-            wave = Ui.Label(wavePill, "", 38, Color.white, Vector2.zero, new Vector2(360, 80));
+            var wavePill = FramedPanel(Safe, new Vector2(-282, -64), new Vector2(324, 83), new Vector2(1, 1));
+            Ui.Image(wavePill, Sprites.Of(Sprites.Heart), Art.Hex("#D6AC72"), new Vector2(-126, 0), new Vector2(34, 34));
+            wave = Ui.Label(wavePill, "", 33, Cream, new Vector2(19, 0), new Vector2(266, 68));
+            wave.resizeTextForBestFit = true;
+            wave.resizeTextMinSize = 24;
+            wave.resizeTextMaxSize = 33;
+            wave.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            boostBg = Ui.Image(Safe, Sprites.RoundRect, Art.Hex("#1E88E5"), new Vector2(150, -200), new Vector2(250, 92), new Vector2(0, 1));
+            boostBg = Ui.Image(Safe, Sprites.RoundRect, Art.Hex("#3D6656"), new Vector2(140, -160), new Vector2(222, 82), new Vector2(0, 1));
             boostButton = boostBg.rectTransform;
-            Ui.Image(boostButton, Sprites.Of(Sprites.Play), Color.white, new Vector2(-88, 0), new Vector2(58, 58));
-            boostText = Ui.Label(boostButton, "", 36, Color.white, new Vector2(28, 0), new Vector2(180, 80));
-            Ui.Outline(boostText, new Color(0, 0, 0, 0.35f), 2f);
+            Ui.Image(boostButton, Sprites.Of(Sprites.Play), Cream, new Vector2(-76, 0), new Vector2(44, 44));
+            boostText = Ui.Label(boostButton, "", 31, Cream, new Vector2(21, 0), new Vector2(164, 70));
 
-            gear = Ui.Image(Safe, Sprites.Of(Sprites.Circle), pill, new Vector2(-62, -80), new Vector2(92, 92), new Vector2(1, 1)).rectTransform;
-            Ui.Label(gear, "≡", 56, Color.white, new Vector2(0, 4), new Vector2(90, 90));
-            menu = Ui.Image(Safe, Sprites.RoundRect, new Color(0.1f, 0.08f, 0.1f, 0.94f), new Vector2(-250, -380), new Vector2(480, 440), new Vector2(1, 1)).rectTransform;
+            gear = FramedPanel(Safe, new Vector2(-65, -64), new Vector2(86, 83), new Vector2(1, 1));
+            for (int row = -1; row <= 1; row++)
+                Ui.Image(gear, Sprites.RoundRect, Cream, new Vector2(0, row * 12f), new Vector2(34, 4));
+            menu = FramedPanel(Safe, new Vector2(-250, -373), new Vector2(450, 425), new Vector2(1, 1));
             muteLabel = Ui.Label(menu, "", 42, Color.white, new Vector2(0, 150), new Vector2(460, 90));
             langLabel = Ui.Label(menu, "", 42, Color.white, new Vector2(0, 50), new Vector2(460, 90));
             privacyLabel = Ui.Label(menu, "", 32, Art.Hex("#B3E5FC"), new Vector2(0, -50), new Vector2(460, 90));
@@ -70,25 +77,36 @@ namespace DragonKebab
             menu.gameObject.SetActive(false);
             Joystick.BlocksStart = OnTap;
 
-            hintPill = Ui.Image(Safe, Sprites.RoundRect, new Color(1f, 0.97f, 0.9f, 0.95f), new Vector2(0, -300), new Vector2(760, 100), new Vector2(0.5f, 1)).rectTransform;
-            hint = Ui.Label(hintPill, "", 42, Art.Hex("#4E342E"), Vector2.zero, new Vector2(740, 90));
+            hintPill = FramedPanel(Safe, new Vector2(0, -251), new Vector2(716, 76), new Vector2(0.5f, 1));
+            hint = Ui.Label(hintPill, "", 35, Cream, Vector2.zero, new Vector2(686, 65));
+            hint.resizeTextForBestFit = true;
+            hint.resizeTextMinSize = 24;
+            hint.resizeTextMaxSize = 35;
+            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             Upgrades = UpgradePanel.Create(this);
 
-            toast = Ui.Label(Root, "", 60, Color.white, new Vector2(0, 260), new Vector2(1000, 120));
-            Ui.Outline(toast, new Color(0.2f, 0.1f, 0f, 0.9f), 4f);
-            bannerBg = Ui.Image(Root, Sprites.RoundRect, new Color(0.9f, 0.3f, 0.2f, 0.92f), new Vector2(0, 520), new Vector2(900, 150));
-            banner = Ui.Label(bannerBg.transform, "", 62, Color.white, Vector2.zero, new Vector2(880, 140));
-            Ui.Outline(banner, new Color(0, 0, 0, 0.35f), 3f);
+            toast = Ui.Label(Root, "", 49, Cream, new Vector2(0, 220), new Vector2(950, 105));
+            Ui.Outline(toast, new Color(0.18f, 0.13f, 0.1f, 0.94f), 3f);
+            bannerBg = Ui.Image(Root, Sprites.RoundRect, Panel, new Vector2(0, 450), new Vector2(790, 108));
+            banner = Ui.Label(bannerBg.transform, "", 49, Cream, Vector2.zero, new Vector2(758, 98));
+            Ui.Outline(banner, new Color(0, 0, 0, 0.28f), 2f);
             bannerBg.gameObject.SetActive(false);
 
-            offArrow = Ui.Image(Root, Sprites.Of(Sprites.Arrow), Art.Hex("#FFD54F"), Vector2.zero, new Vector2(110, 110)).rectTransform;
+            offArrow = Ui.Image(Root, Sprites.Of(Sprites.Arrow), Art.Hex("#FFD793"), Vector2.zero, new Vector2(82, 82)).rectTransform;
             Ui.Outline(offArrow.GetComponent<Image>(), new Color(0, 0, 0, 0.5f), 3f);
             offArrow.gameObject.SetActive(false);
 
             Game.I.Economy.Changed += _ => Tween.Pop(moneyPill, 0.08f, 0.15f, Vector3.one);
             shownMoney = Game.I.Economy.Money;
             RefreshMenu();
+        }
+
+        private static RectTransform FramedPanel(Transform parent, Vector2 position, Vector2 size, Vector2 anchor)
+        {
+            var border = Ui.Image(parent, Sprites.RoundRect, Border, position, size, anchor).rectTransform;
+            Ui.Image(border, Sprites.RoundRect, Panel, Vector2.zero, size - new Vector2(4f, 4f));
+            return border;
         }
 
         private void ApplySafeArea()
@@ -158,7 +176,7 @@ namespace DragonKebab
         public void Banner(string text, Color color)
         {
             banner.text = text;
-            bannerBg.color = color;
+            bannerBg.color = Color.Lerp(Panel, color, 0.35f);
             bannerBg.gameObject.SetActive(true);
             bannerUntil = Time.unscaledTime + 2.4f;
             Tween.ScaleIn(bannerBg.transform, Vector3.one, 0.35f);
@@ -259,7 +277,7 @@ namespace DragonKebab
                 int s = Mathf.CeilToInt(w.Countdown);
                 wave.text = Loc.F("wave.next", w.Number, (s / 60) + ":" + (s % 60).ToString("00"));
             }
-            wave.color = w.Active ? Art.Hex("#FF8A65") : Color.white;
+            wave.color = w.Active ? Art.Hex("#FFC29E") : Cream;
 
             // 2x income button: offered once the stall has made its first sales.
             bool offer = Game.I.Counter.Sold >= 3 || Game.I.BoostLeft > 0f || Game.I.Save.tutorialStep >= 6;
@@ -271,12 +289,12 @@ namespace DragonKebab
                 {
                     int s = Mathf.CeilToInt(left);
                     boostText.text = Loc.F("ad.boost.on", (s / 60) + ":" + (s % 60).ToString("00"));
-                    boostBg.color = Art.Hex("#F9A825");
+                    boostBg.color = Art.Hex("#8A642F");
                 }
                 else
                 {
                     boostText.text = Loc.T("ad.boost");
-                    boostBg.color = AdService.RewardedReady ? Art.Hex("#1E88E5") : Art.Hex("#78909C");
+                    boostBg.color = AdService.RewardedReady ? Art.Hex("#3D6656") : Art.Hex("#555E54");
                     boostButton.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 3f) * 0.03f);
                 }
             }

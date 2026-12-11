@@ -54,6 +54,7 @@ namespace DragonKebab
             { "u.deep", ("Derin Orman", "Deep Forest") },
             { "u.cook2", ("2. Aşçı", "Cook #2") },
             { "unlocked", ("{0} açıldı!", "{0} unlocked!") },
+            { "market.sign", ("Ejderha Kebapçısı", "Dragon Kebab") },
 
             // HUD
             { "offline.earned", ("Çevrimdışı kazanç +{0}", "Offline earnings +{0}") },

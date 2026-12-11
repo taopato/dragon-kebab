@@ -6,7 +6,6 @@ namespace DragonKebab
     public sealed class Tutorial : MonoBehaviour
     {
         private Transform arrow;
-        private int startMeatGrill, startSold;
 
         private int Step
         {
@@ -18,10 +17,8 @@ namespace DragonKebab
         {
             var t = new GameObject("Tutorial").AddComponent<Tutorial>();
             t.arrow = Art.Empty("GuideArrow", null).transform;
-            var cone = Art.Prim(PrimitiveType.Cylinder, t.arrow, new Vector3(0, 0.62f, 0), new Vector3(0.24f, 0.36f, 0.24f), Art.Hex("#FFD54F"), default, false);
-            var head = Art.Prim(PrimitiveType.Sphere, t.arrow, new Vector3(0, 0.12f, 0), new Vector3(0.5f, 0.42f, 0.5f), Art.Hex("#FFD54F"), default, false);
-            cone.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#FFC107"));
-            head.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#FFC107"));
+            var marker = Art.Prim(PrimitiveType.Quad, t.arrow, Vector3.zero, new Vector3(0.73f, 0.73f, 1f), Color.white, default, false);
+            marker.GetComponent<MeshRenderer>().sharedMaterial = Art.Transparent(Sprites.Arrow, Art.Hex("#FFE0A0"));
             return t;
         }
 
@@ -78,6 +75,7 @@ namespace DragonKebab
             if (target.HasValue)
             {
                 arrow.position = target.Value + Vector3.up * (2.2f + Mathf.Abs(Mathf.Sin(Time.time * 4f)) * 0.5f);
+                arrow.rotation = g.Cam.transform.rotation;
                 arrow.rotation = Quaternion.Euler(0, Time.time * 90f, 0);
             }
             g.Hud.PointAt(Step < 6 ? target : null);

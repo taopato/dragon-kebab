@@ -20,7 +20,7 @@ namespace DragonKebab
         {
             var root = Art.Empty("DriveThru", parent);
             var d = root.AddComponent<DriveThru>();
-            Color asphalt = Art.Hex("#6B6E76"), line = Art.Hex("#F5F1E6");
+            Color asphalt = Art.Hex("#777B73"), line = Art.Hex("#E1D5B8");
             // Lane from the east edge to the window, then down to the south.
             Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(12.5f, -0.46f, LaneZ), new Vector3(22f, 1f, 2.8f), asphalt).GetComponent<MeshRenderer>().receiveShadows = true;
             Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.4f, -0.46f, -19f), new Vector3(2.8f, 1f, 15.6f), asphalt);
@@ -30,13 +30,9 @@ namespace DragonKebab
                 Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.4f, 0.045f, z), new Vector3(0.12f, 0.01f, 1.1f), line, default, false);
 
             // Service kiosk with a window facing the lane.
-            var kiosk = Art.Model("Kenney/Town/stallGreen", root.transform, WindowPos + new Vector3(0, 0, 0.6f), 2.7f, 0f, true);
+            var kiosk = Art.Empty("Service kiosk", root.transform, WindowPos + new Vector3(0, 0, 0.6f));
+            VillageArt.MarketStall(kiosk.transform, "drive.window", Art.Hex("#487469"));
             Art.Model("Kenney/Town/lantern", root.transform, WindowPos + new Vector3(1.7f, 0, 0.9f), 1.8f);
-            var sign = Ui.WorldCanvas(kiosk.transform, new Vector3(0, 3.9f, 0.4f), new Vector2(420, 90), 0.0075f);
-            var bg = Ui.Image(sign.transform, Sprites.RoundRect, Art.Hex("#2E7D32"), Vector2.zero, new Vector2(420, 90));
-            bg.type = Image.Type.Sliced;
-            Ui.Label(sign.transform, Loc.T("drive.window"), 44, Color.white, Vector2.zero, new Vector2(400, 80));
-            sign.gameObject.AddComponent<Billboard>();
 
             d.Tray = Art.Empty("Tray", root.transform, WindowPos + new Vector3(0, 0.98f, 0.35f)).AddComponent<ItemStack>();
             d.Tray.Capacity = 24; d.Tray.Columns = 4; d.Tray.Rows = 1; d.Tray.CellX = 0.45f;
