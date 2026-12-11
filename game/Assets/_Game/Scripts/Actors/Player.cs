@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace DragonKebab
 {
@@ -18,7 +19,7 @@ namespace DragonKebab
         public float SpeedMul = 1f;
         public bool Fainted { get; private set; }
 
-        private CharacterController controller;
+        private NavMeshAgent agent;
         private Transform backPivot, weapon, hpBar, hpFill;
         private Material hpMat;
         private Vector3 velocity;
@@ -36,11 +37,6 @@ namespace DragonKebab
             var g = new GameObject("Player");
             g.transform.position = pos;
             var p = g.AddComponent<Player>();
-            p.controller = g.AddComponent<CharacterController>();
-            p.controller.height = 1.6f;
-            p.controller.radius = 0.38f;
-            p.controller.center = new Vector3(0, 0.8f, 0);
-            p.controller.stepOffset = 0.2f;
             p.Rig = Rig.Character(g.transform, "character-male-b", 1.7f, Hat.Chef);
             p.backPivot = Art.Empty("BackPivot", g.transform, new Vector3(0, 0.95f, -0.42f)).transform;
             p.Back = Art.Empty("Back", p.backPivot).AddComponent<ItemStack>();
@@ -57,6 +53,12 @@ namespace DragonKebab
             p.SetWeapon(0, false);
             p.BuildHpBar();
             return p;
+        }
+
+        public void Warp(Vector3 position)
+        {
+            if (agent == null) agent = VillageNavigation.Attach(gameObject);
+            VillageNavigation.Place(agent, position);
         }
 
         public void SetWeapon(int tier, bool animate)
@@ -124,9 +126,7 @@ namespace DragonKebab
         private void WakeUp()
         {
             if (!Fainted) return;
-            controller.enabled = false;
-            transform.position = World.PlayerStart;
-            controller.enabled = true;
+            Warp(World.PlayerStart);
             Hp = MaxHp;
             Fainted = false;
             Rig.Revive();
@@ -160,12 +160,14 @@ namespace DragonKebab
             Vector3 target = dir * maxSpeed;
             velocity = Vector3.MoveTowards(velocity, target, dt * 40f);
             bump = Vector3.MoveTowards(bump, Vector3.zero, dt * 25f);
-            controller.Move((velocity + bump) * dt);
-            Vector3 p = transform.position;
-            p.y = 0f;
+            if (agent == null) agent = VillageNavigation.Attach(gameObject);
+            Vector3 start = transform.position;
+            Vector3 p = start + (velocity + bump) * dt;
             p.x = Mathf.Clamp(p.x, World.MinX, World.MaxX);
             p.z = Mathf.Clamp(p.z, World.MinZ, World.MaxZ);
-            transform.position = p;
+            if (agent.isOnNavMesh || VillageNavigation.Place(agent, start))
+                agent.Move(VillageNavigation.ConstrainStep(start, p - start));
+            p = transform.position;
 
             if (velocity.sqrMagnitude > 0.05f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(velocity), dt * 14f);

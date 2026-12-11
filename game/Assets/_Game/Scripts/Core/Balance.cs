@@ -6,6 +6,42 @@ namespace DragonKebab
     // Every tuning number lives here so the economy can be balanced without touching game logic.
     public static class Balance
     {
+        // Physics footprints and navigation tolerances are in world metres.
+        public static readonly Vector3 NavigationFloor = new Vector3(36f, 1f, 80f);
+        public const float NavigationFloorCenterZ = 11f;
+        public const float NavigationActorRadius = 0.28f;
+        public const float NavigationBlockHeight = 1.3f;
+        public const float NavigationTrunkRadius = 0.09f;
+        public const float NavigationVoxelSize = 0.1f;
+        public const float NavigationSnap = 2f;
+        public const float NavigationAcceleration = 80f;
+        public const float NavigationTurnSpeed = 12f;
+        public const float NavigationAnimationSpeed = 6f;
+        public const float NavigationRetry = 0.25f;
+        public const float NavigationEscapeDistance = 2.2f;
+        public const float AutoPilotStopDistance = 0.27f;
+        public const float NavigationProbeHeight = 0.45f;
+        public const float NavigationProbeRadius = 0.18f;
+        public const float NavigationRepathDistance = 0.2f;
+        public const float NavigationCornerTolerance = 0.16f;
+        public const float NavigationArrivalTolerance = 0.08f;
+        public static readonly Vector3 GrillUnlockOffset = new Vector3(0f, 0f, 1.95f);
+        public static readonly Vector3 FirstCookOffset = new Vector3(-1.52f, 0f, -0.08f);
+        public static readonly Vector3 ExtraCookOffset = new Vector3(-1.72f, 0f, -1.48f);
+        public const float GateClearance = 0.8f;
+        public static readonly Vector2 GrillFootprint = new Vector2(2.21f, 1.78f);
+        public static readonly Vector2 CounterFootprint = new Vector2(2.94f, 1.50f);
+        public static readonly Vector2 TentFootprint = new Vector2(2.50f, 1.32f);
+        public static readonly Vector2 BarrelFootprint = new Vector2(1.45f, 0.73f);
+        public const float TowerFootprint = 1.90f;
+        public const float BarracksFootprint = 2.10f;
+        public static readonly Vector2 CottageFootprint = new Vector2(3.25f, 2.64f);
+        public static readonly Vector2 WallFootprint = new Vector2(2.05f, 0.8f);
+        public static readonly Vector2 GateFootprint = new Vector2(3.1f, 0.65f);
+        public const float RoadEdgeWidth = 21.4f;
+        public const float RoadEdgeDepth = 0.21f;
+        public static readonly Vector3 RoadEdgeCenter = new Vector3(12.7f, 0f, -11.25f);
+
         public const float PlayerSpeed = 5.4f;
         public const int StartCapacity = 6;
         public const float TransferInterval = 0.08f;

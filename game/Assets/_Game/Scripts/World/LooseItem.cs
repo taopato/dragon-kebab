@@ -20,7 +20,8 @@ namespace DragonKebab
             {
                 Vector2 r = Random.insideUnitCircle * 0.9f;
                 Vector3 land = new Vector3(from.x + r.x, 0f, from.z + r.y);
-                land.x = Mathf.Clamp(land.x, -10.5f, 10.5f);
+                land.x = Mathf.Clamp(land.x, World.MinX, World.MaxX);
+                if (VillageNavigation.TryPoint(land, out var reachable)) land = reachable;
                 var holder = new GameObject("Loose " + type);
                 holder.transform.position = land;
                 var loose = holder.AddComponent<LooseItem>();

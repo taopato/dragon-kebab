@@ -60,11 +60,12 @@ namespace DragonKebab
         public bool HasWork => batch.Started || Input.Count >= Balance.GrillRecipe(Output.Accepts).Meat;
         public bool CanCook => Active && !Burning && HasWork && !Output.IsFull;
 
-        public static Grill Create(Transform parent, Vector3 pos, ItemType product)
+        public static Grill Create(Transform parent, Vector3 pos, ItemType product, Vector3 cookOffset)
         {
             var root = Art.Empty("Grill", parent, pos);
             var g = root.AddComponent<Grill>();
             g.BuildVisual(product);
+            VillageNavigation.Block(root.transform, Balance.GrillFootprint.x, Balance.GrillFootprint.y);
 
             g.Input = Art.Empty("Input", root.transform, new Vector3(0, 0.92f, 0.72f)).AddComponent<ItemStack>();
             g.Input.AnyType = false; g.Input.Accepts = ItemType.Meat; g.Input.Capacity = Balance.GrillInputCap;
@@ -75,7 +76,7 @@ namespace DragonKebab
             g.Output.Columns = 3; g.Output.Rows = 1; g.Output.CellX = 0.62f;
 
             g.InZone = Zone.Create(ZoneKind.GrillIn, root.transform, new Vector3(0, 0, 1.95f), g.Input, ItemType.Meat, Art.Hex("#FFB74D"));
-            g.CookZone = Zone.Create(ZoneKind.GrillCook, root.transform, new Vector3(-1.52f, 0, -0.08f), null, product, Art.Hex("#FFF0C3"), 0.70f);
+            g.CookZone = Zone.Create(ZoneKind.GrillCook, root.transform, cookOffset, null, product, Art.Hex("#FFF0C3"), 0.70f);
             g.OutZone = Zone.Create(ZoneKind.GrillOut, root.transform, new Vector3(0, 0, -2.0f), g.Output, product, Art.Hex("#81C784"));
             return g;
         }

@@ -169,6 +169,7 @@ namespace DragonKebab
             var root = Art.Empty("Barracks", parent, pos);
             var b = root.AddComponent<Barracks>();
             var tower = Art.Model("Kenney/Castle/towerSquareBase", root.transform, new Vector3(0f, 0, 0.6f), 2.2f, 0f, true);
+            VillageNavigation.Block(tower.transform, Balance.BarracksFootprint, Balance.BarracksFootprint);
             var roof = Art.Model("Kenney/Castle/towerSquareRoof", root.transform, new Vector3(0f, 0, 0.6f), 2.2f, 0f, true);
             roof.transform.localPosition += Vector3.up * Art.Bounds(tower).size.y;
             root.transform.localScale = new Vector3(1f, 0.8f, 1f);

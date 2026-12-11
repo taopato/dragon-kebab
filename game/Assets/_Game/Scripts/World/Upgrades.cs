@@ -103,6 +103,7 @@ namespace DragonKebab
         {
             var root = Art.Empty("UpgradeTent", parent, pos);
             var t = root.AddComponent<UpgradeTent>();
+            VillageNavigation.Block(root.transform, Balance.TentFootprint.x, Balance.TentFootprint.y);
             Art.Model("Kenney/Town/stallGreen", root.transform, Vector3.zero, 2.7f, 180f, true);
             Art.Model("Kenney/Town/bannerGreen", root.transform, new Vector3(-1.6f, 0, 0.3f), 1.7f);
             Art.Model("Kenney/Nature/log_stack", root.transform, new Vector3(1.7f, 0, 0.4f), 0.7f, 70f);

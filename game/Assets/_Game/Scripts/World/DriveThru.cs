@@ -32,6 +32,10 @@ namespace DragonKebab
             // Service kiosk with a window facing the lane.
             var kiosk = Art.Empty("Service kiosk", root.transform, WindowPos + new Vector3(0, 0, 0.6f));
             VillageArt.MarketStall(kiosk.transform, "drive.window", Art.Hex("#487469"));
+            VillageNavigation.Block(kiosk.transform, Balance.CounterFootprint.x, Balance.CounterFootprint.y);
+            var curb = Art.Prim(PrimitiveType.Cube, root.transform, Balance.RoadEdgeCenter,
+                new Vector3(Balance.RoadEdgeWidth, Balance.RoadEdgeDepth, Balance.RoadEdgeDepth), Art.Hex("#A89E8C"));
+            VillageNavigation.Block(curb.transform.parent, Balance.RoadEdgeWidth, Balance.RoadEdgeDepth, Balance.RoadEdgeCenter);
             Art.Model("Kenney/Town/lantern", root.transform, WindowPos + new Vector3(1.7f, 0, 0.9f), 1.8f);
 
             d.Tray = Art.Empty("Tray", root.transform, WindowPos + new Vector3(0, 0.98f, 0.35f)).AddComponent<ItemStack>();

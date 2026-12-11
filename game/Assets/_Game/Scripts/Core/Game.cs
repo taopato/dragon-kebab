@@ -68,7 +68,8 @@ namespace DragonKebab
             Counter = Counter.Create(root, World.CounterPos);
             for (int i = 0; i < World.GrillPos.Length; i++)
             {
-                var g = Grill.Create(root, World.GrillPos[i], i == 2 ? ItemType.Adana : ItemType.Kebab);
+                Vector3 cookOffset = i == 0 ? Balance.FirstCookOffset : Balance.ExtraCookOffset;
+                var g = Grill.Create(root, World.GrillPos[i], i == 2 ? ItemType.Adana : ItemType.Kebab, cookOffset);
                 Grills.Add(g);
                 if (i > 0) g.gameObject.SetActive(false);
             }
@@ -91,6 +92,8 @@ namespace DragonKebab
             Upgrades.Define();
             DefineUnlocks(root, tent);
             Unlocks.RestoreAll();
+            var navigation = VillageNavigation.Create(root);
+            Unlocks.Unlocked += _ => navigation.RequestRebuild();
             Upgrades.RestoreAll();
             MakeIcons();
             Tutorial = Tutorial.Create();
@@ -104,7 +107,7 @@ namespace DragonKebab
         private void DefineUnlocks(Transform root, UpgradeTent tent)
         {
             var u = Unlocks;
-            u.Add("grill2", "u.grill2", 30, World.GrillPos[1], a => Show(Grills[1].gameObject, a));
+            u.Add("grill2", "u.grill2", 30, World.GrillPos[1] + Balance.GrillUnlockOffset, a => Show(Grills[1].gameObject, a));
             u.Add("smith", "u.smith", 40, World.TentPos + new Vector3(0, 0, -1.9f), a => Show(tent.gameObject, a));
             u.Add("tower1", "u.tower1", 60, World.TowerPos[0] + new Vector3(0, 0, -1.6f), a =>
             {
@@ -123,7 +126,7 @@ namespace DragonKebab
             u.Add("wall", "u.wall", 120, new Vector3(0, 0, World.WallZ - 2.2f), a =>
             {
                 Show(World.BuildWall(root), a);
-                Gate.Build(a);
+                Gate.Build();
             });
             u.Add("cook", "u.cook", 150, new Vector3(1.0f, 0, -6.4f), a => Cook.Create(new Vector3(1.0f, 0, -5.2f), "character-male-e"));
             u.Add("ayran", "u.ayran", 160, World.AyranPos + new Vector3(0, 0, -1.6f), a =>
@@ -137,7 +140,7 @@ namespace DragonKebab
                 Barracks.Recruit(a);
             });
             u.Add("tower2", "u.tower2", 200, World.TowerPos[1] + new Vector3(0, 0, -1.6f), a => Show(Tower.Create(root, World.TowerPos[1]).gameObject, a));
-            u.Add("grill3", "u.grill3", 300, World.GrillPos[2], a =>
+            u.Add("grill3", "u.grill3", 300, World.GrillPos[2] + Balance.GrillUnlockOffset, a =>
             {
                 Show(Grills[2].gameObject, a);
                 Counter.EnableAdana();
@@ -176,7 +179,7 @@ namespace DragonKebab
         {
             Vector3 scale = g.transform.localScale;
             g.SetActive(true);
-            if (animate) Tween.ScaleIn(g.transform, scale, 0.5f);
+            if (animate && g.GetComponentInChildren<Collider>() == null) Tween.ScaleIn(g.transform, scale, 0.5f);
         }
 
         private void SetupCameraAndLight()

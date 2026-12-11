@@ -87,6 +87,7 @@ namespace DragonKebab
         {
             var house = Art.Empty("Timber cottage", parent, pos).transform;
             house.localRotation = Quaternion.Euler(0, yaw, 0);
+            VillageNavigation.Block(house, Balance.CottageFootprint.x, Balance.CottageFootprint.y);
             Box("Stone footings", house, new Vector3(0, 0.25f, 0), new Vector3(3.4f, 0.5f, 2.75f), Sandstone);
             Box("Plaster", house, new Vector3(0, 1.19f, 0), new Vector3(3.1f, 1.9f, 2.48f), Art.Hex("#DAB38B"));
             for (int side = -1; side <= 1; side += 2)

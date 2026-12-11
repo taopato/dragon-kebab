@@ -107,6 +107,7 @@ namespace DragonKebab
             root.transform.SetParent(parent, false);
             root.transform.localPosition = pos;
             root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            VillageNavigation.BlockScenery(path, root, size);
             return root;
         }
 

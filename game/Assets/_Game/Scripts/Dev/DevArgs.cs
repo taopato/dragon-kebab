@@ -65,16 +65,13 @@ namespace DragonKebab
 
     public sealed class DevRunner : MonoBehaviour
     {
-        private int shot;
+        private int shot, collisionSamples, insideSolidFrames;
 
         private void Start()
         {
             if (Game.Dev.PlayerPos.HasValue)
             {
-                var cc = Game.I.Player.GetComponent<CharacterController>();
-                cc.enabled = false;
-                Game.I.Player.transform.position = Game.Dev.PlayerPos.Value;
-                cc.enabled = true;
+                Game.I.Player.Warp(Game.Dev.PlayerPos.Value);
             }
             var dev = Game.Dev;
             if (dev.Zoom > 0f) Game.I.Cam.GetComponent<CameraFollow>().Distance = dev.Zoom;
@@ -88,6 +85,20 @@ namespace DragonKebab
         private void Update()
         {
             var dev = Game.Dev;
+            if (Debug.isDebugBuild && (dev.Autoplay || dev.Shots.Count > 0))
+            {
+                collisionSamples++;
+                var position = Game.I.Player.transform.position + Vector3.up * Balance.NavigationProbeHeight;
+                if (Physics.CheckSphere(position, Balance.NavigationProbeRadius, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+                {
+                    insideSolidFrames++;
+                    if (insideSolidFrames == 1)
+                    {
+                        var hits = Physics.OverlapSphere(position, Balance.NavigationProbeRadius, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+                        Debug.Log($"[Dev] collision t={Time.time:F1} at {position} with {hits[0].name}");
+                    }
+                }
+            }
             if (!waveStarted && dev.WaveAt >= 0f && Time.time >= dev.WaveAt)
             {
                 waveStarted = true;
@@ -101,14 +112,18 @@ namespace DragonKebab
                 var game = Game.I;
                 var grill = game.Grills[0];
                 var counter = game.Counter;
+                var pilot = GetComponent<AutoPilot>();
+                var front = counter.Queue.Count > 0 ? counter.Queue[0] : null;
                 Debug.Log($"[Dev] shot {dev.Shots[shot].path} money={game.Economy.Money} unlocked={string.Join(",", game.Save.unlocked)} wave={game.Save.wave} " +
                     $"sold={counter.Sold} adana={counter.AdanaSold} adanaCooked={game.Grills[2].Received} tutorial={game.Save.tutorialStep} " +
-                    $"raw={grill.Input.Count} cooked={grill.Received} stock={counter.Display.Count} cookingArea={grill.CookZone.PlayerPresent} registerArea={counter.RegisterZone.PlayerPresent}");
+                    $"raw={grill.Input.Count} cooked={grill.Received} stock={counter.Display.Count} cookingArea={grill.CookZone.PlayerPresent} registerArea={counter.RegisterZone.PlayerPresent} gateClosed={game.Gate.Closed} " +
+                    $"task={pilot?.Doing} player={game.Player.transform.position} bag={game.Player.Back.Count} front={front?.AtCounter}/{front?.Wants}/{front?.transform.position} " +
+                    $"grill2={game.Grills[1].Input.Count}/{game.Grills[1].Received}/{game.Grills[1].CookZone.PlayerPresent}");
                 shot++;
             }
             if (dev.QuitAfter > 0f && Time.time >= dev.QuitAfter)
             {
-                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep);
+                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep + " insideSolid=" + insideSolidFrames + "/" + collisionSamples);
                 Application.Quit();
             }
         }
