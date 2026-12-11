@@ -9,6 +9,7 @@ namespace DragonKebab
         public ItemStack Display, AdanaDisplay, AyranDisplay, MoneyPile;
         public Zone StockZone, RegisterZone, MoneyZone;
         public Transform Cashier;
+        public static float CashierSkill = 1f;   // crew upgrade
         public bool SellsAyran;
         public int Sold;
         public int AdanaSold { get; private set; }
@@ -149,7 +150,8 @@ namespace DragonKebab
             if (Queue.Count == 0) return;
             Customer front = Queue[0];
             if (!front.AtCounter || !Serving) return;
-            serveTimer -= Time.deltaTime * Balance.SaleRate(RegisterZone.PlayerPresent, RegisterZone.ActorPresent(Cashier));
+            serveTimer -= Time.deltaTime * Balance.SaleRate(RegisterZone.PlayerPresent, RegisterZone.ActorPresent(Cashier))
+                * (RegisterZone.ActorPresent(Cashier) ? CashierSkill : 1f);
             if (serveTimer > 0f) return;
             serveTimer = Balance.ServeInterval;
             ItemStack display = DisplayFor(front.Dish);

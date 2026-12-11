@@ -110,6 +110,7 @@ namespace DragonKebab
             Depot = MeatDepot.Create(root);
             Depot.gameObject.SetActive(false);
             var tent = UpgradeTent.Create(root, World.TentPos);
+            TrashBin.Create(root, World.TrashPos);
             tent.gameObject.SetActive(false);
             Ayran = AyranBarrel.Create(root, World.AyranPos);
             Ayran.gameObject.SetActive(false);
@@ -128,7 +129,6 @@ namespace DragonKebab
             var navigation = VillageNavigation.Create(root);
             Unlocks.Unlocked += _ => navigation.RequestRebuild();
             Upgrades.RestoreAll();
-            MakeIcons();
             Tutorial = Tutorial.Create();
             Quests = Quests.Create();
             Economy.Changed += m => Save.money = m;
@@ -217,25 +217,6 @@ namespace DragonKebab
             var rig = Rig.Character(cashier.transform, "character-female-d", 1.5f, Hat.Fez);
             if (animate) Tween.ScaleIn(rig.transform, Vector3.one);
             return cashier.transform;
-        }
-
-        // 3D-rendered icons for the upgrade rows.
-        private void MakeIcons()
-        {
-            void Set(string id, Texture2D tex, Color tint)
-            {
-                var d = Upgrades.Get(id);
-                if (d != null) { d.Icon = tex; d.IconTint = tint; }
-            }
-            Set("weapon", IconMaker.Render("Weapons/Sword", 30f, 15f), Color.white);
-            Set("bag", IconMaker.Render("Kenney/Town/cart", 35f, 25f), Color.white);
-            Set("speed", Sprites.Speed, Art.Hex("#FFD54F"));
-            Set("health", Sprites.Heart, Art.Hex("#EF5350"));
-            Set("grill", IconMaker.Render("Kenney/Food/skewer", 35f, 35f), Color.white);
-            Set("taste", Sprites.KebabIcon, Color.white);
-            Set("tower", IconMaker.Render("Kenney/Castle/towerSquareRoof", 35f, 20f), Color.white);
-            Set("ayran", Sprites.AyranIcon, Color.white);
-            foreach (var d in Upgrades.Defs) if (d.Icon == null) d.Icon = Sprites.Circle;
         }
 
         private static void Show(GameObject g, bool animate)

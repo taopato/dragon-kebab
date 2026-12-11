@@ -4,8 +4,11 @@ using UnityEngine;
 
 namespace DragonKebab
 {
+    public enum UpgradeTab { You, Crew, Shop }
+
     public sealed class UpgradeDef
     {
+        public UpgradeTab Tab;
         public string Id;
         public int[] Prices;
         public Func<int, string> Effect;     // text for level -> level+1
@@ -33,42 +36,85 @@ namespace DragonKebab
         public void Define()
         {
             var g = Game.I;
-            Add("weapon", new[] { 120, 600, 2400 },
+            var u = g.Unlocks;
+            // ---- You: the player's own kit.
+            Tab = UpgradeTab.You;
+            Add("weapon", new[] { 120, 600, 2400 }, Sprites.SwordIcon,
                 l => Loc.T("w" + Mathf.Min(l, 3)) + " → " + Loc.T("w" + Mathf.Min(l + 1, 3)) + "  (" + Loc.F("eff.damage", Balance.WeaponDamage[Mathf.Min(l, 3)], Balance.WeaponDamage[Mathf.Min(l + 1, 3)]) + ")",
                 (l, a) => g.Player.SetWeapon(l, a));
-            Add("bag", new[] { 40, 90, 180, 350, 700 },
+            Add("bag", new[] { 40, 90, 180, 350, 700 }, Sprites.BasketIcon,
                 l => Loc.F("eff.capacity", Bag(l), Bag(l + 1)),
                 (l, a) => g.Player.Capacity = Bag(l));
-            Add("speed", new[] { 60, 150, 350, 800 },
+            Add("speed", new[] { 60, 150, 350, 800 }, Sprites.BootIcon,
                 l => Loc.F("eff.speed", 100 + l * 10, 110 + l * 10),
                 (l, a) => g.Player.SpeedMul = 1f + l * 0.1f);
-            Add("health", new[] { 50, 120, 280, 600, 1200 },
+            Add("health", new[] { 50, 120, 280, 600, 1200 }, Sprites.HeartIcon,
                 l => Loc.F("eff.hp", Balance.PlayerHp + l * Balance.HpPerLevel, Balance.PlayerHp + (l + 1) * Balance.HpPerLevel),
                 (l, a) => { g.Player.MaxHp = Balance.PlayerHp + l * Balance.HpPerLevel; g.Player.Hp = g.Player.MaxHp; });
-            Add("grill", new[] { 80, 200, 450, 900, 1800 },
-                l => Loc.F("eff.speed", 100 + l * 25, 125 + l * 25),
-                (l, a) => { foreach (var gr in g.Grills) gr.Speed = Balance.GrillSpeed(l); });
-            Add("taste", new[] { 150, 400, 900, 2000, 4000 },
-                l => Loc.F("eff.price", Balance.UpgradedKebabPrice(l), Balance.UpgradedKebabPrice(l + 1)),
-                (l, a) => g.KebabPrice = Balance.UpgradedKebabPrice(l));
-            Add("popularity", Balance.PopularityPrices,
-                l => Loc.F("eff.popularity", Mathf.RoundToInt(Balance.PopularityFactor(l) * 100f),
-                    Mathf.RoundToInt(Balance.PopularityFactor(l + 1) * 100f)),
-                (l, a) => g.Popularity = l, () => g.Unlocks.IsUnlocked("cook"));
-            Add("tower", new[] { 120, 300, 700, 1500, 3000 },
+
+            // ---- Crew: every hired hand gets better. Each row appears once that worker exists.
+            Tab = UpgradeTab.Crew;
+            Add("chef", Balance.CrewPrices, Sprites.ChefHatIcon,
+                l => Loc.F("eff.cook", Pct(Balance.ChefSkill(l)), Pct(Balance.ChefSkill(l + 1))),
+                (l, a) => Grill.ChefSkill = Balance.ChefSkill(l), () => u.IsUnlocked("chef1"));
+            Add("staffspeed", new[] { 80, 200, 450, 900, 1800 }, Sprites.BootIcon,
+                l => Loc.F("eff.speed", Pct(Balance.StaffSpeedFactor(l)), Pct(Balance.StaffSpeedFactor(l + 1))),
+                (l, a) => { }, () => u.IsUnlocked("cook") || u.IsUnlocked("supply"));
+            Add("staffbag", new[] { 90, 220, 500, 1000 }, Sprites.BasketIcon,
+                l => Loc.F("eff.capacity", Balance.StaffCapacity + l, Balance.StaffCapacity + l + 1),
+                (l, a) => { }, () => u.IsUnlocked("cook") || u.IsUnlocked("supply"));
+            Add("soldierpower", Balance.CrewPrices, Sprites.SwordIcon,
+                l => Loc.F("eff.damage", Balance.SoldierDamage + l, Balance.SoldierDamage + l + 1),
+                (l, a) => { }, () => u.IsUnlocked("barracks"));
+            Add("soldierbag", new[] { 90, 220, 500, 1000, 2000 }, Sprites.BasketIcon,
+                l => Loc.F("eff.capacity", Balance.SoldierCapacity + l * 2, Balance.SoldierCapacity + (l + 1) * 2),
+                (l, a) => { }, () => u.IsUnlocked("barracks"));
+            Add("soldierhp", new[] { 80, 200, 450, 900, 1800 }, Sprites.ShieldIcon,
+                l => Loc.F("eff.hp", Balance.SoldierHp(l), Balance.SoldierHp(l + 1)),
+                (l, a) => { }, () => u.IsUnlocked("barracks"));
+            Add("tower", new[] { 120, 300, 700, 1500, 3000 }, Sprites.BowIcon,
                 l => Loc.F("eff.tower", Balance.TowerDamage + l, Balance.TowerDamage + l + 1),
                 (l, a) => Tower.Damage = Balance.TowerDamage + l,
-                () => g.Unlocks.IsUnlocked("tower1"));
-            Add("ayran", new[] { 100, 260, 600, 1300 },
+                () => u.IsUnlocked("tower1"));
+            Add("towerspeed", new[] { 150, 380, 850, 1700 }, Sprites.BowIcon,
+                l => Loc.F("eff.speed", Pct(Balance.TowerRate(l)), Pct(Balance.TowerRate(l + 1))),
+                (l, a) => Tower.Rate = Balance.TowerRate(l), () => u.IsUnlocked("tower1"));
+            Add("cashier", Balance.CrewPrices, Sprites.CoinIcon,
+                l => Loc.F("eff.speed", Pct(Balance.CashierSkill(l)), Pct(Balance.CashierSkill(l + 1))),
+                (l, a) => Counter.CashierSkill = Balance.CashierSkill(l), () => u.IsUnlocked("cashier"));
+
+            // ---- Shop: the kitchen and the menu.
+            Tab = UpgradeTab.Shop;
+            Add("grill", new[] { 80, 200, 450, 900, 1800 }, Sprites.FlameIcon,
+                l => Loc.F("eff.speed", 100 + l * 25, 125 + l * 25),
+                (l, a) => { foreach (var gr in g.Grills) gr.Speed = Balance.GrillSpeed(l); });
+            Add("taste", new[] { 150, 400, 900, 2000, 4000 }, Sprites.KebabIcon,
+                l => Loc.F("eff.price", Balance.UpgradedKebabPrice(l), Balance.UpgradedKebabPrice(l + 1)),
+                (l, a) => g.KebabPrice = Balance.UpgradedKebabPrice(l));
+            Add("popularity", Balance.PopularityPrices, Sprites.StarIcon,
+                l => Loc.F("eff.popularity", Mathf.RoundToInt(Balance.PopularityFactor(l) * 100f),
+                    Mathf.RoundToInt(Balance.PopularityFactor(l + 1) * 100f)),
+                (l, a) => g.Popularity = l, () => u.IsUnlocked("cook"));
+            Add("ayran", new[] { 100, 260, 600, 1300 }, Sprites.DrinkIcon,
                 l => Loc.F("eff.speed", 100 + l * 30, 130 + l * 30),
                 (l, a) => { if (g.Ayran != null) g.Ayran.Speed = 1f + l * 0.3f; },
-                () => g.Unlocks.IsUnlocked("ayran"));
+                () => u.IsUnlocked("ayran"));
         }
+
+        private UpgradeTab Tab;
+        private static int Pct(float factor) => Mathf.RoundToInt(factor * 100f);
 
         public static int Bag(int level) => Balance.StartCapacity + level * 2;
 
-        private void Add(string id, int[] prices, Func<int, string> effect, Action<int, bool> apply, Func<bool> visible = null)
-            => Defs.Add(new UpgradeDef { Id = id, Prices = prices, Effect = effect, Apply = apply, Visible = visible ?? (() => true) });
+        private void Add(string id, int[] prices, Texture2D icon, Func<int, string> effect, Action<int, bool> apply, Func<bool> visible = null)
+            => Defs.Add(new UpgradeDef { Id = id, Tab = Tab, Prices = prices, Icon = icon, Effect = effect, Apply = apply, Visible = visible ?? (() => true) });
+
+        public bool AnyAffordable(UpgradeTab tab)
+        {
+            foreach (var d in Defs)
+                if (d.Tab == tab && d.Visible() && !IsMax(d) && Game.I.Economy.Money >= Price(d)) return true;
+            return false;
+        }
 
         public void RestoreAll()
         {

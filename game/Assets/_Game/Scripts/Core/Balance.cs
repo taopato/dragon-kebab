@@ -116,6 +116,12 @@ namespace DragonKebab
         public const float StaffThinkInterval = 0.25f;
         public const float StaffSpeedPerLevel = 0.1f;
         public static float StaffSpeedFactor(int level) => 1f + StaffSpeedPerLevel * level;
+        // Crew upgrades (smith panel, Crew tab).
+        public static readonly int[] CrewPrices = { 100, 250, 550, 1100, 2200 };
+        public static float ChefSkill(int level) => 1f + 0.2f * level;          // chef cooking speed
+        public static float CashierSkill(int level) => 1f + 0.2f * level;       // cashier serving speed
+        public static float TowerRate(int level) => 1f + 0.15f * level;         // archer fire rate
+        public static int SoldierHp(int level) => SoldierHealth + 20 * level;
         public const float StaffSafeDistance = 2.2f;
         public const float ChefAssist = 1.5f;
         public const float CashierAssist = 2f;
@@ -174,10 +180,13 @@ namespace DragonKebab
         public const int SoldierDamage = 2;
         public const int SoldierHealth = 60;
         public const float SoldierRespawnTime = 5f;
-        public const float SoldierReach = 1.7f;
+        public const float SoldierReach = 2.3f;
+        public const float DragonBodyRadius = 0.45f;   // x dragon size: attack reach is measured to the body
         public const float SoldierHuntTimeout = 12f;
-        public const float SoldierLootRange = 4f;
         public const float SoldierLootWait = 0.9f;
+        public static readonly Vector3 TrashZoneOffset = new Vector3(1.5f, 0f, 0.6f);
+        public const float SoldierLootSearch = 14f;   // soldiers collect any meat this close, whoever killed the dragon
+        public const float SoldierIdleBank = 4f;      // with nothing to do, bank a small load after this many seconds
         public const float SoldierDefenseRange = 8f;
         public const int SoldiersPerTarget = 2;
         public const int DepotCapacity = 40;
