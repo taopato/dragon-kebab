@@ -68,7 +68,7 @@ namespace DragonKebab
             spawnTimer -= Time.deltaTime;
             if (spawnTimer <= 0f && Cars.Count < Balance.MaxCars)
             {
-                spawnTimer = Balance.CarInterval * Random.Range(0.8f, 1.25f);
+                spawnTimer = Balance.CarInterval;
                 Cars.Add(Car.Spawn(this, Cars.Count));
             }
             if (Cars.Count == 0) return;
@@ -80,11 +80,24 @@ namespace DragonKebab
             if (front.Wants > 0 && Tray.CountOf(ItemType.Kebab) > 0) { front.Receive(Tray.TakeTop(ItemType.Kebab)); return; }
             if (front.WantsAyran > 0 && Tray.CountOf(ItemType.Ayran) > 0) { front.Receive(Tray.TakeTop(ItemType.Ayran)); return; }
             if (front.Wants > 0 || front.WantsAyran > 0) return;
-            Counter.Pay(MoneyPile, front.transform.position + Vector3.up * 0.5f, front.Order, front.AyranOrder, front.Tip);
+            Counter.Pay(MoneyPile, front.transform.position + Vector3.up * 0.5f, front.Order, front.AyranOrder, front.Tip, front.PatienceRatio);
             Served++;
-            front.Leave();
-            Cars.RemoveAt(0);
-            for (int i = 0; i < Cars.Count; i++) Cars[i].MoveTo(i);
+            Remove(front, false);
+        }
+
+        public void Lose(Car car)
+        {
+            Game.I.LoseOrder(car.transform.position);
+            Remove(car, true);
+        }
+
+        private void Remove(Car car, bool angry)
+        {
+            int index = Cars.IndexOf(car);
+            if (index < 0) return;
+            car.Leave(angry);
+            Cars.RemoveAt(index);
+            for (int i = index; i < Cars.Count; i++) Cars[i].MoveTo(i);
         }
     }
 
@@ -98,6 +111,8 @@ namespace DragonKebab
     {
         public int Order, Wants, AyranOrder, WantsAyran, Tip;
         public bool AtWindow;
+        public float PatienceRatio => patience.Ratio;
+        private OrderPatience patience;
         private DriveThru lane;
         private int slot;
         private bool leaving;
@@ -106,6 +121,7 @@ namespace DragonKebab
         private Transform body;
         private GameObject bubble;
         private Text kebabText, ayranText;
+        private Image moodFace;
         private ItemStack seat;
 
         private static readonly string[] Models = { "sedan", "taxi", "suv", "van", "hatchbackSports", "delivery" };
@@ -122,7 +138,8 @@ namespace DragonKebab
             Art.Decal(g.transform, Vector3.zero, 3.2f, Sprites.SoftShadow, Color.white);
             c.Order = c.Wants = Random.Range(3, 7);
             if (lane != null && Game.I.Counter.SellsAyran) c.AyranOrder = c.WantsAyran = Random.Range(1, 4);
-            c.Tip = Random.Range(3, 8);
+            c.Tip = Random.Range(Balance.CarMinTip, Balance.CarMaxTip + 1);
+            c.patience = new OrderPatience(Balance.CarPatience);
             c.seat = Art.Empty("Seat", g.transform, new Vector3(0, 0.9f, 0)).AddComponent<ItemStack>();
             c.seat.Capacity = 30;
             c.BuildBubble();
@@ -142,6 +159,8 @@ namespace DragonKebab
             bool ayran = AyranOrder > 0;
             var bg = Ui.Image(bubble.transform, Sprites.RoundRect, Color.white, new Vector2(ayran ? 75 : 0, 0), new Vector2(ayran ? 300 : 150, 100));
             bg.type = Image.Type.Sliced;
+            moodFace = Ui.Image(bubble.transform, Sprites.CustomerFace(CustomerMood.Happy), Color.white,
+                new Vector2(ayran ? 224 : 71, 43), new Vector2(49, 49));
             Ui.Image(bubble.transform, Sprites.Of(Sprites.KebabIcon), Color.white, new Vector2(-34, 0), new Vector2(70, 70));
             kebabText = Ui.Label(bubble.transform, "", 52, Art.Hex("#3E2723"), new Vector2(36, 0), new Vector2(80, 80));
             if (ayran)
@@ -163,27 +182,40 @@ namespace DragonKebab
 
         public void Receive(Item item)
         {
+            patience.StartService();
             if (item.Type == ItemType.Ayran) WantsAyran--; else Wants--;
             seat.Add(item, true, 0.8f);
             Tween.Delay(0.3f, () => { if (item != null && seat != null) { seat.TakeTop(); ItemFactory.Release(item); } });
             Tween.Pop(bubble.transform, 0.25f, 0.2f, Vector3.one * 0.0095f);
         }
 
-        public void Leave()
+        public void Leave(bool angry)
         {
             leaving = true;
             AtWindow = false;
             bubble.SetActive(false);
-            Sfx.Play(Sfx.Unlock, 0.25f, 1.6f);
-            Art.Burst(transform.position + Vector3.up * 2.2f, Art.Hex("#FF5A7A"), 6, 0.35f, 2f, 0.8f, -0.2f);
             path.Clear();
-            path.Add(new Vector3(0.4f, 0, DriveThru.LaneZ));
+            if (angry)
+            {
+                Sfx.Play(Sfx.Horn, 0.45f);
+                float shoulder = DriveThru.LaneZ - Balance.CarExitShoulder;
+                path.Add(new Vector3(transform.position.x, 0f, shoulder));
+                path.Add(new Vector3(0.4f, 0f, shoulder));
+            }
+            else
+            {
+                Sfx.Play(Sfx.Unlock, 0.25f, 1.6f);
+                Art.Burst(transform.position + Vector3.up * 2.2f, Art.Hex("#FF5A7A"), 6, 0.35f, 2f, 0.8f, -0.2f);
+                path.Add(new Vector3(0.4f, 0, DriveThru.LaneZ));
+            }
             path.Add(new Vector3(0.4f, 0, -30f));
             speed = 7f;
         }
 
         private void Update()
         {
+            if (!leaving && patience.Advance(Time.deltaTime, Game.I.ProtectsCustomerPatience))
+                lane.Lose(this);
             if (path.Count > 0)
             {
                 Vector3 d = path[0] - transform.position;
@@ -192,7 +224,7 @@ namespace DragonKebab
                 // Keep distance to the car ahead.
                 bool blocked = false;
                 if (!leaving && slot > 0 && slot - 1 < lane.Cars.Count && lane.Cars[slot - 1] != this)
-                    blocked = transform.position.x - lane.Cars[slot - 1].transform.position.x < 3.4f;
+                    blocked = transform.position.x - lane.Cars[slot - 1].transform.position.x < Balance.CarGap;
                 if (dist < 0.05f) path.RemoveAt(0);
                 else if (!blocked)
                 {
@@ -212,6 +244,7 @@ namespace DragonKebab
             if (bubble.activeSelf != show) bubble.SetActive(show);
             if (show)
             {
+                patience.Paint(moodFace, bubble.transform, 2.6f);
                 kebabText.text = Wants > 0 ? Wants.ToString() : "";
                 if (ayranText != null) ayranText.text = WantsAyran > 0 ? WantsAyran.ToString() : "";
             }

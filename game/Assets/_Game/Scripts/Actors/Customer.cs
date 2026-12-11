@@ -3,12 +3,52 @@ using UnityEngine.UI;
 
 namespace DragonKebab
 {
+    public enum CustomerMood { Happy, Waiting, Angry }
+
+    public struct OrderPatience
+    {
+        private readonly float total;
+        private float remaining;
+        private bool serving;
+
+        public float Ratio => remaining;
+        public CustomerMood Mood => Ratio > Balance.HappyPatienceRatio ? CustomerMood.Happy
+            : Ratio >= Balance.AngryPatienceRatio ? CustomerMood.Waiting : CustomerMood.Angry;
+
+        public OrderPatience(float seconds)
+        {
+            total = seconds;
+            remaining = 1f;
+            serving = false;
+        }
+
+        public void StartService() => serving = true;
+
+        public bool Advance(float seconds, bool protectedByTutorial)
+        {
+            if (serving) return false;
+            float floor = protectedByTutorial ? Balance.AngryPatienceRatio : 0f;
+            remaining = Mathf.Max(floor, remaining - seconds / total);
+            return remaining <= 0f;
+        }
+
+        public void Paint(Image face, Transform bubble, float height)
+        {
+            var mood = Mood;
+            face.sprite = Sprites.CustomerFace(mood);
+            float shake = mood == CustomerMood.Angry ? Mathf.Sin(Time.time * 30f) * 0.045f : 0f;
+            bubble.localPosition = new Vector3(shake, height, 0f);
+        }
+    }
+
     // Walk-in villager or knight: queues for a dish and optional ayran, then pays and leaves.
     public sealed class Customer : MonoBehaviour
     {
         public int Order, Wants, Tip, AyranOrder, WantsAyran;
         public ItemType Dish { get; private set; }
         public bool AtCounter;
+        public float PatienceRatio => patience.Ratio;
+        public CustomerMood Mood => patience.Mood;
 
         private Counter counter;
         private Walker walker;
@@ -17,6 +57,8 @@ namespace DragonKebab
         private bool leaving;
         private GameObject bubble, ayranRow;
         private Text bubbleText, ayranText;
+        private Image moodFace;
+        private OrderPatience patience;
         private Rig rig;
         private static int lastLook = -1;
 
@@ -40,8 +82,9 @@ namespace DragonKebab
             c.walker.Speed = Random.Range(2.6f, 3.2f);
             c.Order = c.Wants = Balance.CustomerOrder(knight, Random.value);
             c.Dish = Balance.CustomerDish(knight, c.Order, counter.AvailableAdana());
-            c.Tip = knight ? Random.Range(1, 4) : 0;
-            if (counter.SellsAyran && Random.value < Balance.AyranOrderChance) c.AyranOrder = c.WantsAyran = Random.Range(1, 3);
+            c.Tip = knight ? Balance.KnightTip : Random.Range(0, Balance.VillagerMaxTip + 1);
+            if (!knight && counter.SellsAyran && Random.value < Balance.AyranOrderChance) c.AyranOrder = c.WantsAyran = 1;
+            c.patience = new OrderPatience(Balance.CustomerPatience(knight, c.Order + c.AyranOrder));
             c.hands = Art.Empty("Hands", g.transform, new Vector3(0, 0.95f, 0.42f)).AddComponent<ItemStack>();
             c.hands.Capacity = 20;
             c.BuildBubble();
@@ -61,6 +104,8 @@ namespace DragonKebab
             rt.localScale = Vector3.one * 0.0085f;
             var bg = Ui.Image(bubble.transform, Sprites.RoundRect, Color.white, new Vector2(0, AyranOrder > 0 ? 45 : 0), new Vector2(150, AyranOrder > 0 ? 190 : 100));
             bg.type = Image.Type.Sliced;
+            moodFace = Ui.Image(bubble.transform, Sprites.CustomerFace(CustomerMood.Happy), Color.white,
+                new Vector2(73, AyranOrder > 0 ? 113 : 44), new Vector2(49, 49));
             var dishIcon = Dish == ItemType.Adana ? Sprites.AdanaIcon : Sprites.KebabIcon;
             Ui.Image(bubble.transform, Sprites.Of(dishIcon), Color.white, new Vector2(-34, 0), new Vector2(70, 70));
             bubbleText = Ui.Label(bubble.transform, "", 52, Art.Hex("#3E2723"), new Vector2(36, 0), new Vector2(80, 80));
@@ -83,19 +128,20 @@ namespace DragonKebab
 
         public void Receive(Item item)
         {
+            patience.StartService();
             if (item.Type == ItemType.Ayran) WantsAyran--; else Wants--;
             hands.Add(item, true, 0.5f);
             Tween.Pop(bubble.transform, 0.3f, 0.2f, Vector3.one * 0.0085f);
             rig.Carrying = true;
         }
 
-        public void Leave()
+        public void Leave(bool angry = false)
         {
             leaving = true;
             AtCounter = false;
             bubble.SetActive(false);
-            rig.Act("emote-yes", 1.3f);
-            Art.Burst(transform.position + Vector3.up * 2.2f, Art.Hex("#FF5A7A"), 6, 0.35f, 2f, 0.8f, -0.2f);
+            if (!angry) rig.Act("emote-yes", 1.3f);
+            if (!angry) Art.Burst(transform.position + Vector3.up * 2.2f, Art.Hex("#FF5A7A"), 6, 0.35f, 2f, 0.8f, -0.2f);
             Tween.Delay(0.35f, () => { if (this != null) walker.GoTo(counter.ExitPoint); });
         }
 
@@ -111,6 +157,11 @@ namespace DragonKebab
                 }
                 return;
             }
+            if (patience.Advance(Time.deltaTime, Game.I.ProtectsCustomerPatience))
+            {
+                counter.Lose(this);
+                return;
+            }
             if (walker.Arrived)
             {
                 walker.Face(transform.position + Vector3.forward);
@@ -120,6 +171,7 @@ namespace DragonKebab
             if (bubble.activeSelf != show) bubble.SetActive(show);
             if (show)
             {
+                patience.Paint(moodFace, bubble.transform, 2.35f);
                 bubbleText.text = Wants > 0 ? Wants.ToString() : "";
                 if (ayranText != null) ayranText.text = WantsAyran > 0 ? WantsAyran.ToString() : "";
                 bubble.transform.rotation = Game.I.Cam.transform.rotation;

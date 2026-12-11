@@ -51,6 +51,10 @@ namespace DragonKebab
             Add("taste", new[] { 150, 400, 900, 2000, 4000 },
                 l => Loc.F("eff.price", Balance.UpgradedKebabPrice(l), Balance.UpgradedKebabPrice(l + 1)),
                 (l, a) => g.KebabPrice = Balance.UpgradedKebabPrice(l));
+            Add("popularity", Balance.PopularityPrices,
+                l => Loc.F("eff.popularity", Mathf.RoundToInt(Balance.PopularityFactor(l) * 100f),
+                    Mathf.RoundToInt(Balance.PopularityFactor(l + 1) * 100f)),
+                (l, a) => g.Popularity = l, () => g.Unlocks.IsUnlocked("cook"));
             Add("tower", new[] { 120, 300, 700, 1500, 3000 },
                 l => Loc.F("eff.tower", Balance.TowerDamage + l, Balance.TowerDamage + l + 1),
                 (l, a) => Tower.Damage = Balance.TowerDamage + l,

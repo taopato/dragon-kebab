@@ -35,6 +35,23 @@ namespace DragonKebab
         public Tutorial Tutorial;
 
         public int KebabPrice = Balance.KebabPrice;
+        public int Popularity;
+        public int HappyStreak { get; private set; }
+        public int LostOrders { get; private set; }
+        public bool ProtectsCustomerPatience => Time.time < Balance.TutorialPatienceTime || !Tutorial.IsComplete;
+
+        public void FinishOrder(float patienceRatio)
+        {
+            if (patienceRatio >= Balance.AngryPatienceRatio)
+                HappyStreak = Mathf.Min(HappyStreak + 1, Balance.MaxHappyStreak);
+        }
+
+        public void LoseOrder(Vector3 from)
+        {
+            LostOrders++;
+            HappyStreak = 0;
+            Hud.FloatMood(from + Vector3.up * 2.2f, CustomerMood.Angry);
+        }
         public float BoostLeft;
         public int IncomeMultiplier => BoostLeft > 0f ? 2 : 1;
 

@@ -117,9 +117,14 @@ namespace DragonKebab
         }
 
         // Pays an order into a money pile as bills flying from the buyer.
-        public static int Pay(ItemStack pile, Vector3 from, int count, int ayrans, int tip, ItemType dish = ItemType.Kebab)
+        public static int Pay(ItemStack pile, Vector3 from, int count, int ayrans, int tip, float patienceRatio, ItemType dish = ItemType.Kebab)
         {
-            int total = Balance.OrderValue(dish, count, ayrans, tip, Game.I.KebabPrice) * Game.I.IncomeMultiplier;
+            var game = Game.I;
+            game.FinishOrder(patienceRatio);
+            int basePrice = Balance.OrderValue(dish, count, ayrans, 0, game.KebabPrice);
+            int total = Balance.OrderPayment(basePrice, tip, patienceRatio, game.HappyStreak, game.IncomeMultiplier);
+            if (patienceRatio > Balance.FastServiceRatio)
+                game.Hud.Float(from + Vector3.up * 2f, Loc.T("customer.fast"), Art.Hex("#FFE092"), 0.8f);
             foreach (int bill in Balance.Bills(total))
                 pile.Add(ItemFactory.Get(ItemType.Money, from + Vector3.up * 1.2f, bill), true, 1.2f);
             Sfx.Play(Sfx.Coin, 0.5f, 0.9f);
@@ -134,7 +139,9 @@ namespace DragonKebab
             spawnTimer -= Time.deltaTime;
             if (spawnTimer <= 0f && Queue.Count < Balance.MaxQueue)
             {
-                spawnTimer = Balance.CustomerInterval * Random.Range(0.7f, 1.3f);
+                float variance = Balance.CustomerSpawnVariance;
+                spawnTimer = Balance.CustomerInterval / Balance.PopularityFactor(Game.I.Popularity)
+                    * Random.Range(1f - variance, 1f + variance);
                 Queue.Add(Customer.Spawn(this, Queue.Count));
             }
 
@@ -149,12 +156,25 @@ namespace DragonKebab
             else if (front.WantsAyran > 0 && !AyranDisplay.IsEmpty) front.Receive(AyranDisplay.TakeTop());
             if (front.Wants > 0 || front.WantsAyran > 0) return;
             // Order complete: pay and leave.
-            Pay(MoneyPile, front.transform.position, front.Order, front.AyranOrder, front.Tip, front.Dish);
+            Pay(MoneyPile, front.transform.position, front.Order, front.AyranOrder, front.Tip, front.PatienceRatio, front.Dish);
             Sold += front.Order;
             if (front.Dish == ItemType.Adana) AdanaSold += front.Order;
-            front.Leave();
-            Queue.RemoveAt(0);
-            for (int i = 0; i < Queue.Count; i++) Queue[i].MoveToSlot(i);
+            Remove(front, false);
+        }
+
+        public void Lose(Customer customer)
+        {
+            Game.I.LoseOrder(customer.transform.position);
+            Remove(customer, true);
+        }
+
+        private void Remove(Customer customer, bool angry)
+        {
+            int index = Queue.IndexOf(customer);
+            if (index < 0) return;
+            customer.Leave(angry);
+            Queue.RemoveAt(index);
+            for (int i = index; i < Queue.Count; i++) Queue[i].MoveToSlot(i);
         }
     }
 }

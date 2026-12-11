@@ -153,6 +153,37 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void TutorialKeepsWaitingCustomerInYellowWithoutExpiring()
+        {
+            var patience = new OrderPatience(30f);
+            Assert.AreEqual(CustomerMood.Happy, patience.Mood);
+            Assert.IsFalse(patience.Advance(200f, true));
+            Assert.AreEqual(CustomerMood.Waiting, patience.Mood);
+            Assert.AreEqual(0.3f, patience.Ratio);
+            Assert.IsFalse(patience.Advance(1f, false));
+            Assert.AreEqual(CustomerMood.Angry, patience.Mood);
+            Assert.IsTrue(patience.Advance(30f, false));
+        }
+
+        [Test]
+        public void FirstServedProductFreezesPatienceForTheRestOfTheOrder()
+        {
+            var patience = new OrderPatience(50f);
+            Assert.IsFalse(patience.Advance(10f, false));
+            patience.StartService();
+            Assert.IsFalse(patience.Advance(100f, false));
+            Assert.AreEqual(0.8f, patience.Ratio);
+        }
+
+        [Test]
+        public void TipUsesStrictFastThresholdAndStreakCapsAtFiftyPercent()
+        {
+            Assert.AreEqual(102, Balance.OrderPayment(100, 2, 0.8f, 0, 1));
+            Assert.AreEqual(122, Balance.OrderPayment(100, 2, 0.81f, 0, 1));
+            Assert.AreEqual(366, Balance.OrderPayment(100, 2, 1f, 14, 2));
+        }
+
+        [Test]
         public void PorterScoringAccountsForCounterSpaceAndUnfilledOrders()
         {
             Assert.Greater(Balance.StockNeed(8, true), Balance.StockNeed(13, false));

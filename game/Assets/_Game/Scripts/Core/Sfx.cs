@@ -4,7 +4,7 @@ namespace DragonKebab
 {
     public static class Sfx
     {
-        public static AudioClip Pick, Drop, Coin, Hit, Unlock, Whoosh, Roar, Sizzle;
+        public static AudioClip Pick, Drop, Coin, Hit, Unlock, Whoosh, Roar, Sizzle, Horn;
         private static AudioSource[] sources;
         private static int next;
         public static bool Muted;
@@ -26,6 +26,7 @@ namespace DragonKebab
             Whoosh = Load("InterfaceSounds/scratch_001");
             Roar = Load("ImpactSounds/impactSoft_heavy_001");
             Sizzle = Load("ImpactSounds/footstep_grass_001");
+            if (Horn == null) Horn = CreateHorn();
         }
 
         public static void Play(AudioClip clip, float volume = 0.5f, float pitch = 1f)
@@ -35,6 +36,23 @@ namespace DragonKebab
             next = (next + 1) % sources.Length;
             s.pitch = pitch;
             s.PlayOneShot(clip, volume);
+        }
+
+        private static AudioClip CreateHorn()
+        {
+            const int sampleRate = 24000;
+            var samples = new float[Mathf.RoundToInt(sampleRate * Balance.HornSeconds)];
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t = i / (float)sampleRate;
+                float envelope = Mathf.Clamp01(t * 100f) * Mathf.Clamp01((Balance.HornSeconds - t) * 35f);
+                float low = 2f * Mathf.PI * Balance.HornLowHz * t;
+                float high = 2f * Mathf.PI * Balance.HornHighHz * t;
+                samples[i] = (Mathf.Sin(low) * 0.5f + Mathf.Sin(high) * 0.35f + Mathf.Sin(low * 2f) * 0.15f) * envelope;
+            }
+            var horn = AudioClip.Create("Service horn", samples.Length, 1, sampleRate, false);
+            horn.SetData(samples, 0);
+            return horn;
         }
 
         private static AudioClip Load(string path)
