@@ -1,3 +1,8 @@
 *.sh text eol=lf
 *.py text eol=lf
 *.yml text eol=lf
+
+*.[fF][bB][xX] binary
+*.[pP][nN][gG] binary
+*.[wW][aA][vV] binary
+*.[oO][gG][gG] binary
