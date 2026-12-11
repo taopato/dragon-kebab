@@ -90,7 +90,7 @@ namespace DragonKebab
                 (l, a) => { foreach (var gr in g.Grills) gr.Speed = Balance.GrillSpeed(l); });
             Add("taste", new[] { 150, 400, 900, 2000, 4000 }, Sprites.KebabIcon,
                 l => Loc.F("eff.price", Balance.UpgradedKebabPrice(l), Balance.UpgradedKebabPrice(l + 1)),
-                (l, a) => g.KebabPrice = Mathf.RoundToInt(Balance.UpgradedKebabPrice(l) * Balance.RegionIncome(Regions.PlayingIndex)));
+                (l, a) => g.KebabPrice = Mathf.RoundToInt(Balance.UpgradedKebabPrice(l) * Balance.RegionIncome(Regions.PlayingIndex) * Peak.HearthBonus));
             Add("popularity", Balance.PopularityPrices, Sprites.StarIcon,
                 l => Loc.F("eff.popularity", Mathf.RoundToInt(Balance.PopularityFactor(l) * 100f),
                     Mathf.RoundToInt(Balance.PopularityFactor(l + 1) * 100f)),
