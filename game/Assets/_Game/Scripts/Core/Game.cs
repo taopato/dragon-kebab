@@ -117,6 +117,7 @@ namespace DragonKebab
             tent.gameObject.SetActive(false);
             if (Regions.Playing.Theme == RegionTheme.Ice) Warmth.Build(root);
             if (Regions.Playing.Theme == RegionTheme.Fire) Volcano.Build(root);
+            if (Regions.Playing.Theme == RegionTheme.Desert) Desert.Build(root);
             Ayran = AyranBarrel.Create(root, World.AyranPos);
             Ayran.gameObject.SetActive(false);
             Drive = DriveThru.Create(root);
@@ -142,7 +143,8 @@ namespace DragonKebab
             if (Unlocks.IsUnlocked("king") && !Regions.IsDone(Regions.Playing.Id))
                 Tween.Delay(Balance.KingReturnDelay, () => Waves.SummonKing());
             if (Dev.Autoplay) gameObject.AddComponent<AutoPilot>();
-            if (Dev.UnlockAll) Tween.Delay(0.2f, () => { foreach (var d in Unlocks.Defs) if (!Unlocks.IsUnlocked(d.Id)) Unlocks.Complete(d); });
+            // The King is left out: summoning him ends the region (test him with --boss / --complete-at).
+            if (Dev.UnlockAll) Tween.Delay(0.2f, () => { foreach (var d in Unlocks.Defs) if (!Unlocks.IsUnlocked(d.Id) && d.Id != "king") Unlocks.Complete(d); });
             gameObject.AddComponent<DevRunner>();
         }
 
@@ -168,6 +170,12 @@ namespace DragonKebab
                     a => Lumberjack.Create(Balance.LumberPad, a), () => u.IsUnlocked("cashier"));
                 u.Add("heaters", "u.heaters", Balance.HeaterPrice, Balance.HeaterPad,
                     a => Warmth.AddHeaters(Grills, a), () => u.IsUnlocked("grill2") && u.IsUnlocked("lumber"));
+            }
+            if (Desert.Active)
+            {
+                // Desert: an oasis spring gives shade (normal patience) and water (faster ayran).
+                u.Add("spring", "u.spring", Balance.SpringPrice, Balance.SpringPad,
+                    a => Desert.BuildOasis(root, Balance.SpringPos, a), () => u.IsUnlocked("cashier"));
             }
             if (Volcano.Active)
             {

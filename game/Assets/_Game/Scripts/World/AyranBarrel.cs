@@ -38,7 +38,7 @@ namespace DragonKebab
             var cam = Game.I.Cam.transform;
             progress.parent.rotation = cam.rotation;
             if (Output.IsFull) { SetBar(1f); return; }
-            timer += Time.deltaTime * Speed;
+            timer += Time.deltaTime * Speed * Desert.AyranBoost;
             SetBar(timer / Balance.AyranTime);
             if (timer < Balance.AyranTime) return;
             timer = 0f;

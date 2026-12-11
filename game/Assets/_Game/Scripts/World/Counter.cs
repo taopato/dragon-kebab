@@ -113,6 +113,9 @@ namespace DragonKebab
 
         public void Douse() => burnUntil = 0f;
 
+        // A desert caravan takes the next free place in the line, ahead of ordinary walk-ins.
+        public bool CaravanWaiting;
+
         public void Burn(float seconds)
         {
             burnUntil = Time.time + seconds;
@@ -140,6 +143,12 @@ namespace DragonKebab
             var fe = fire.emission;
             fe.rateOverTime = Burning ? 30f : 0f;
 
+            if (CaravanWaiting && Queue.Count < Balance.MaxQueue)
+            {
+                CaravanWaiting = false;
+                Queue.Add(Customer.Spawn(this, Queue.Count, true));
+                Desert.Announce();
+            }
             spawnTimer -= Time.deltaTime;
             if (spawnTimer <= 0f && Queue.Count < Balance.MaxQueue)
             {
