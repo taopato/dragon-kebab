@@ -56,12 +56,32 @@ namespace DragonKebab.Tests
         [Test]
         public void CustomerOrdersAreInRange()
         {
-            for (float r = 0f; r < 1f; r += 0.05f)
+            for (int i = 0; i <= 20; i++)
             {
+                float r = i / 20f;
                 int villager = Balance.CustomerOrder(false, r), knight = Balance.CustomerOrder(true, r);
-                Assert.That(villager, Is.InRange(1, 3));
+                Assert.That(villager, Is.InRange(1, 2));
                 Assert.That(knight, Is.InRange(3, 5));
             }
+        }
+
+        [Test]
+        public void AdanaRecipeUsesTwoMeatsAndSellsForFourteen()
+        {
+            Assert.AreEqual((2, 3f), Balance.GrillRecipe(ItemType.Adana));
+            Assert.AreEqual((1, Balance.CookTime), Balance.GrillRecipe(ItemType.Kebab));
+            Assert.AreEqual(14, Balance.OrderValue(ItemType.Adana, 1, 0, 0, 8));
+            Assert.AreEqual(61, Balance.OrderValue(ItemType.Adana, 4, 1, 2, 8));
+            Assert.AreEqual(37, Balance.OrderValue(ItemType.Kebab, 4, 1, 2, 8));
+        }
+
+        [Test]
+        public void OnlyKnightsOrderAdanaWhenTheirOrderCanBeFilled()
+        {
+            Assert.AreEqual(ItemType.Kebab, Balance.CustomerDish(false, 2, 5));
+            Assert.AreEqual(ItemType.Kebab, Balance.CustomerDish(true, 4, 0));
+            Assert.AreEqual(ItemType.Kebab, Balance.CustomerDish(true, 4, 3));
+            Assert.AreEqual(ItemType.Adana, Balance.CustomerDish(true, 4, 4));
         }
 
         [Test]

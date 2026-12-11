@@ -3,14 +3,15 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    // Kebab stall: displays of skewers (and ayran once the barrel is open), a customer queue in front and the money pile beside it.
+    // Kebab stall with separate product displays, a customer queue and a money pile.
     public sealed class Counter : MonoBehaviour, IBurnable
     {
-        public ItemStack Display, AyranDisplay, MoneyPile;
+        public ItemStack Display, AdanaDisplay, AyranDisplay, MoneyPile;
         public Zone RegisterZone, MoneyZone;
         public bool CashierHired;
         public bool SellsAyran;
         public int Sold;
+        public int AdanaSold { get; private set; }
         public readonly List<Customer> Queue = new List<Customer>();
 
         private float playerSeenAt = -10f;
@@ -35,6 +36,9 @@ namespace DragonKebab
             c.Display = Art.Empty("Display", root.transform, new Vector3(-0.35f, 0.98f, -0.25f)).AddComponent<ItemStack>();
             c.Display.AnyType = false; c.Display.Accepts = ItemType.Kebab; c.Display.Capacity = Balance.CounterCap;
             c.Display.Columns = 3; c.Display.Rows = 1; c.Display.CellX = 0.5f;
+            c.AdanaDisplay = Art.Empty("AdanaDisplay", root.transform, new Vector3(-0.35f, 0.98f, 0.35f)).AddComponent<ItemStack>();
+            c.AdanaDisplay.AnyType = false; c.AdanaDisplay.Accepts = ItemType.Adana; c.AdanaDisplay.Capacity = 0;
+            c.AdanaDisplay.Columns = 3; c.AdanaDisplay.Rows = 1; c.AdanaDisplay.CellX = 0.5f;
             c.AyranDisplay = Art.Empty("AyranDisplay", root.transform, new Vector3(0.95f, 0.98f, -0.25f)).AddComponent<ItemStack>();
             c.AyranDisplay.AnyType = false; c.AyranDisplay.Accepts = ItemType.Ayran; c.AyranDisplay.Capacity = 0;
             c.AyranDisplay.Columns = 2; c.AyranDisplay.Rows = 1; c.AyranDisplay.CellX = 0.34f;
@@ -60,6 +64,29 @@ namespace DragonKebab
             AyranDisplay.Capacity = 12;
         }
 
+        public void EnableAdana() => AdanaDisplay.Capacity = Balance.CounterCap;
+
+        public ItemStack DisplayFor(ItemType product) => product switch
+        {
+            ItemType.Adana => AdanaDisplay,
+            ItemType.Ayran => AyranDisplay,
+            _ => Display
+        };
+
+        public bool CanReceive(ItemStack back)
+            => (!Display.IsFull && back.CountOf(ItemType.Kebab) > 0)
+                || (!AdanaDisplay.IsFull && back.CountOf(ItemType.Adana) > 0)
+                || (!AyranDisplay.IsFull && back.CountOf(ItemType.Ayran) > 0);
+
+        public int AvailableAdana()
+        {
+            // A knight only orders Adana when the whole order can be reserved.
+            int available = AdanaDisplay.Count;
+            foreach (var customer in Queue)
+                if (customer.Dish == ItemType.Adana) available -= customer.Wants;
+            return available;
+        }
+
         private void OnEnable() { if (!Grill.Targets.Contains(this)) Grill.Targets.Add(this); }
         private void OnDisable() { Grill.Targets.Remove(this); }
 
@@ -72,9 +99,9 @@ namespace DragonKebab
         }
 
         // Pays an order into a money pile as bills flying from the buyer.
-        public static int Pay(ItemStack pile, Vector3 from, int kebabs, int ayrans, int tip)
+        public static int Pay(ItemStack pile, Vector3 from, int count, int ayrans, int tip, ItemType dish = ItemType.Kebab)
         {
-            int total = (kebabs * Game.I.KebabPrice + ayrans * Balance.AyranPrice + tip) * Game.I.IncomeMultiplier;
+            int total = Balance.OrderValue(dish, count, ayrans, tip, Game.I.KebabPrice) * Game.I.IncomeMultiplier;
             foreach (int bill in Balance.Bills(total))
                 pile.Add(ItemFactory.Get(ItemType.Money, from + Vector3.up * 1.2f, bill), true, 1.2f);
             Sfx.Play(Sfx.Coin, 0.5f, 0.9f);
@@ -99,12 +126,14 @@ namespace DragonKebab
             serveTimer -= Time.deltaTime;
             if (serveTimer > 0f) return;
             serveTimer = Balance.ServeInterval;
-            if (front.Wants > 0 && !Display.IsEmpty) { front.Receive(Display.TakeTop()); return; }
+            ItemStack display = DisplayFor(front.Dish);
+            if (front.Wants > 0 && !display.IsEmpty) { front.Receive(display.TakeTop()); return; }
             if (front.WantsAyran > 0 && !AyranDisplay.IsEmpty) { front.Receive(AyranDisplay.TakeTop()); return; }
             if (front.Wants > 0 || front.WantsAyran > 0) return;
             // Order complete: pay and leave.
-            Pay(MoneyPile, front.transform.position, front.Order, front.AyranOrder, front.Tip);
+            Pay(MoneyPile, front.transform.position, front.Order, front.AyranOrder, front.Tip, front.Dish);
             Sold += front.Order;
+            if (front.Dish == ItemType.Adana) AdanaSold += front.Order;
             front.Leave();
             Queue.RemoveAt(0);
             for (int i = 0; i < Queue.Count; i++) Queue[i].MoveToSlot(i);

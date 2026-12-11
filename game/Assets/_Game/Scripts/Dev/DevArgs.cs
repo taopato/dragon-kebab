@@ -98,12 +98,12 @@ namespace DragonKebab
             if (shot < dev.Shots.Count && Time.time >= dev.Shots[shot].time)
             {
                 ScreenCapture.CaptureScreenshot(dev.Shots[shot].path);
-                Debug.Log("[Dev] shot " + dev.Shots[shot].path + " money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold);
+                Debug.Log("[Dev] shot " + dev.Shots[shot].path + " money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " adanaCooked=" + Game.I.Grills[2].Received);
                 shot++;
             }
             if (dev.QuitAfter > 0f && Time.time >= dev.QuitAfter)
             {
-                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " tutorial=" + Game.I.Save.tutorialStep);
+                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep);
                 Application.Quit();
             }
         }

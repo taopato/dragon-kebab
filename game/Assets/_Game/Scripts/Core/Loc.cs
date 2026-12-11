@@ -40,7 +40,7 @@ namespace DragonKebab
         {
             // Unlocks and areas
             { "u.grill2", ("2. Izgara", "Grill #2") },
-            { "u.grill3", ("3. Izgara", "Grill #3") },
+            { "u.grill3", ("Ejder Adana", "Dragon Adana") },
             { "u.tower1", ("Okçu Kulesi", "Archer Tower") },
             { "u.tower2", ("2. Okçu Kulesi", "Archer Tower #2") },
             { "u.cashier", ("Kasiyer", "Cashier") },

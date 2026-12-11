@@ -65,7 +65,7 @@ namespace DragonKebab
             Counter = Counter.Create(root, World.CounterPos);
             for (int i = 0; i < World.GrillPos.Length; i++)
             {
-                var g = Grill.Create(root, World.GrillPos[i]);
+                var g = Grill.Create(root, World.GrillPos[i], i == 2 ? ItemType.Adana : ItemType.Kebab);
                 Grills.Add(g);
                 if (i > 0) g.gameObject.SetActive(false);
             }
@@ -134,7 +134,11 @@ namespace DragonKebab
                 Barracks.Recruit(a);
             });
             u.Add("tower2", "u.tower2", 200, World.TowerPos[1] + new Vector3(0, 0, -1.6f), a => Show(Tower.Create(root, World.TowerPos[1]).gameObject, a));
-            u.Add("grill3", "u.grill3", 300, World.GrillPos[2], a => Show(Grills[2].gameObject, a));
+            u.Add("grill3", "u.grill3", 300, World.GrillPos[2], a =>
+            {
+                Show(Grills[2].gameObject, a);
+                Counter.EnableAdana();
+            });
             u.Add("drive", "u.drive", 400, DriveThru.WindowPos + new Vector3(0, 0, 2.3f), a => Show(Drive.gameObject, a));
             u.Add("soldier2", "u.soldier", 220, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
             u.Add("deep", "u.deep", 500, new Vector3(0, 0, 27.2f), a =>
@@ -210,9 +214,13 @@ namespace DragonKebab
         public Grill EmptiestGrill()
         {
             Grill best = null;
-            int least = int.MaxValue;
             foreach (var g in Grills)
-                if (g.isActiveAndEnabled && !g.Input.IsFull && g.Input.Count < least) { least = g.Input.Count; best = g; }
+            {
+                if (!g.isActiveAndEnabled || g.Input.IsFull) continue;
+                if (best == null || g.Input.Count < best.Input.Count
+                    || (g.Input.Count == best.Input.Count && g.Received < best.Received))
+                    best = g;
+            }
             return best;
         }
 

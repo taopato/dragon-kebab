@@ -128,6 +128,7 @@ namespace DragonKebab
             it.Back = c.back;
             it.CanFeedGrills = false;
             it.CanCollectLoose = false;
+            it.Restocks = Game.I.Counter;
             Tween.ScaleIn(rig.transform, Vector3.one);
             return c;
         }
@@ -138,19 +139,26 @@ namespace DragonKebab
             if (think > 0f) return;
             think = 0.25f;
             var counter = Game.I.Counter;
-            int carried = back.Count;
             Zone source = null;
             int most = 0;
+            int lowestStock = int.MaxValue;
             foreach (var g in Game.I.Grills)
-                if (g.isActiveAndEnabled && g.Output.Count > most) { most = g.Output.Count; source = g.OutZone; }
+            {
+                if (!g.isActiveAndEnabled || g.Output.IsEmpty) continue;
+                var display = counter.DisplayFor(g.Output.Accepts);
+                int stock = display.Count + back.CountOf(g.Output.Accepts);
+                if (stock >= display.Capacity || stock > lowestStock || (stock == lowestStock && g.Output.Count <= most)) continue;
+                lowestStock = stock;
+                most = g.Output.Count;
+                source = g.OutZone;
+            }
             var barrel = Game.I.Ayran;
-            if (barrel != null && barrel.isActiveAndEnabled && barrel.Output.Count >= 2 && counter.AyranDisplay.Count < 4 && barrel.Output.Count >= most / 2)
+            if (barrel != null && barrel.isActiveAndEnabled && barrel.Output.Count >= 2
+                && counter.AyranDisplay.Count + back.CountOf(ItemType.Ayran) < 4 && barrel.Output.Count >= most / 2)
                 source = barrel.OutZone;
-            bool counterFull = counter.Display.IsFull && (!counter.SellsAyran || counter.AyranDisplay.IsFull);
             Vector3 register = counter.RegisterZone.transform.position + new Vector3(0.5f, 0, 0);
-            if (carried > 0 && (back.IsFull || source == null) && !counterFull) walker.GoTo(register, 0.3f);
+            if ((back.IsFull || source == null) && counter.CanReceive(back)) walker.GoTo(register, 0.3f);
             else if (source != null && !back.IsFull) walker.GoTo(source.transform.position, 0.3f);
-            else if (carried > 0 && !counterFull) walker.GoTo(register, 0.3f);
         }
     }
 

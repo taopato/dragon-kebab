@@ -118,6 +118,16 @@ namespace DragonKebab
             return col;
         });
 
+        public static Texture2D AdanaIcon => Make("adanaicon", 128, 128, (u, v) =>
+        {
+            float along = (u + v - 1f) * 0.707f;
+            float across = Mathf.Abs(u - v) * 0.707f;
+            float end = Mathf.Max(0f, Mathf.Abs(along + 0.03f) - 0.23f);
+            float edge = end * end + across * across;
+            if (edge < 0.012f) return edge < 0.007f ? Art.Hex("#B64529") : Art.Hex("#792A19");
+            return across < 0.025f && Mathf.Abs(along) < 0.47f ? Art.Hex("#B8864B") : Color.clear;
+        });
+
         public static Texture2D AyranIcon => Make("ayranicon", 128, 128, (u, v) =>
         {
             // Tapered white cup with a blue band and a foamy top.

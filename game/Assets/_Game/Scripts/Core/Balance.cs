@@ -12,6 +12,8 @@ namespace DragonKebab
 
         public const float CookTime = 1.6f;
         public const int KebabPrice = 5;
+        public const float AdanaCookTime = 3f;
+        public const int AdanaPrice = 14;
         public const int BillValue = 5;
         public const int GrillInputCap = 14;
         public const int GrillOutputCap = 18;
@@ -62,7 +64,17 @@ namespace DragonKebab
         public static int WavePoints(int wave) => 3 + Mathf.RoundToInt(wave * 1.5f);
         public static int UpgradeCost(int baseCost, int level) => Mathf.RoundToInt(baseCost * Mathf.Pow(1.25f, level));
         public static int PayStep(int price) => Mathf.Max(1, Mathf.CeilToInt(price * 0.04f));
-        public static int CustomerOrder(bool knight, float roll) => knight ? 3 + Mathf.FloorToInt(roll * 3f) : 1 + Mathf.FloorToInt(roll * 3f);
+        public static (int Meat, float Seconds) GrillRecipe(ItemType product)
+            => product == ItemType.Adana ? (2, AdanaCookTime) : (1, CookTime);
+
+        public static int CustomerOrder(bool knight, float roll)
+            => knight ? 3 + Mathf.Min(2, Mathf.FloorToInt(roll * 3f)) : 1 + Mathf.Min(1, Mathf.FloorToInt(roll * 2f));
+
+        public static ItemType CustomerDish(bool knight, int order, int availableAdana)
+            => knight && availableAdana >= order ? ItemType.Adana : ItemType.Kebab;
+
+        public static int OrderValue(ItemType dish, int quantity, int ayrans, int tip, int kebabPrice)
+            => quantity * (dish == ItemType.Adana ? AdanaPrice : kebabPrice) + ayrans * AyranPrice + tip;
 
         // Splits a payment into bills of BillValue; the last bill carries the remainder.
         public static int[] Bills(int amount)

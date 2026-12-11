@@ -3,10 +3,11 @@ using UnityEngine.UI;
 
 namespace DragonKebab
 {
-    // Walk-in villager: queues at the stall, waits for kebabs (and ayran), pays and leaves.
+    // Walk-in villager or knight: queues for a dish and optional ayran, then pays and leaves.
     public sealed class Customer : MonoBehaviour
     {
         public int Order, Wants, Tip, AyranOrder, WantsAyran;
+        public ItemType Dish { get; private set; }
         public bool AtCounter;
 
         private Counter counter;
@@ -25,16 +26,21 @@ namespace DragonKebab
             g.transform.position = new Vector3(counter.Position.x + Random.Range(-1.5f, 1.5f), 0f, -19f);
             var c = g.AddComponent<Customer>();
             c.counter = counter;
-            bool hungry = Random.value < 0.3f;
-            int look = Random.Range(0, Rig.Villagers.Length);
-            if (look == lastLook) look = (look + 1) % Rig.Villagers.Length;
-            lastLook = look;
-            c.rig = Rig.Character(g.transform, Rig.Villagers[look], Random.Range(1.45f, 1.6f));
+            bool knight = Random.value < 0.3f;
+            if (knight) c.rig = Rig.Knight(g.transform, 1.65f);
+            else
+            {
+                int look = Random.Range(0, Rig.Villagers.Length);
+                if (look == lastLook) look = (look + 1) % Rig.Villagers.Length;
+                lastLook = look;
+                c.rig = Rig.Character(g.transform, Rig.Villagers[look], Random.Range(1.45f, 1.6f));
+            }
             c.walker = g.AddComponent<Walker>();
             c.walker.Rig = c.rig;
             c.walker.Speed = Random.Range(2.6f, 3.2f);
-            c.Order = c.Wants = Balance.CustomerOrder(hungry, Random.value);
-            c.Tip = hungry ? Random.Range(1, 4) : 0;
+            c.Order = c.Wants = Balance.CustomerOrder(knight, Random.value);
+            c.Dish = Balance.CustomerDish(knight, c.Order, counter.AvailableAdana());
+            c.Tip = knight ? Random.Range(1, 4) : 0;
             if (counter.SellsAyran && Random.value < 0.45f) c.AyranOrder = c.WantsAyran = Random.Range(1, 3);
             c.hands = Art.Empty("Hands", g.transform, new Vector3(0, 0.95f, 0.42f)).AddComponent<ItemStack>();
             c.hands.Capacity = 20;
@@ -55,7 +61,8 @@ namespace DragonKebab
             rt.localScale = Vector3.one * 0.0085f;
             var bg = Ui.Image(bubble.transform, Sprites.RoundRect, Color.white, new Vector2(0, AyranOrder > 0 ? 45 : 0), new Vector2(150, AyranOrder > 0 ? 190 : 100));
             bg.type = Image.Type.Sliced;
-            Ui.Image(bubble.transform, Sprites.Of(Sprites.KebabIcon), Color.white, new Vector2(-34, 0), new Vector2(70, 70));
+            var dishIcon = Dish == ItemType.Adana ? Sprites.AdanaIcon : Sprites.KebabIcon;
+            Ui.Image(bubble.transform, Sprites.Of(dishIcon), Color.white, new Vector2(-34, 0), new Vector2(70, 70));
             bubbleText = Ui.Label(bubble.transform, "", 52, Art.Hex("#3E2723"), new Vector2(36, 0), new Vector2(80, 80));
             if (AyranOrder > 0)
             {
