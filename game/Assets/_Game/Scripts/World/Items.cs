@@ -3,14 +3,20 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum ItemType { Meat, Kebab, Money, Ayran }
+    public enum ItemType { Meat, Kebab, Money, Ayran, Adana }
 
     public sealed class Item : MonoBehaviour
     {
         public ItemType Type;
         public int Value;
 
-        public static float Height(ItemType t) => t == ItemType.Meat ? 0.2f : t == ItemType.Kebab ? 0.15f : t == ItemType.Ayran ? 0.34f : 0.11f;
+        public static float Height(ItemType t) => t switch
+        {
+            ItemType.Meat => 0.2f,
+            ItemType.Kebab or ItemType.Adana => 0.15f,
+            ItemType.Ayran => 0.34f,
+            _ => 0.11f
+        };
     }
 
     // Pools the stackable item visuals.
@@ -61,6 +67,10 @@ namespace DragonKebab
                     var sk = Art.Model("Kenney/Food/skewer", root.transform, new Vector3(0, 0.05f, 0), 0.62f, 35f, true);
                     sk.transform.localScale = new Vector3(1.25f, 1.6f, 1.25f);
                     break;
+                case ItemType.Adana:
+                    Art.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.02f, 0), new Vector3(0.5f, 0.02f, 0.5f), Art.Hex("#F4EEE0"));
+                    AdanaSkewer(root.transform, new Vector3(0, 0.1f, 0)).localRotation = Quaternion.Euler(0, 35f, 0);
+                    break;
                 case ItemType.Ayran:
                     var cup = Art.Model("Kenney/Food/cup", root.transform, Vector3.zero, 0.34f);
                     foreach (var r in cup.GetComponentsInChildren<MeshRenderer>())
@@ -77,6 +87,16 @@ namespace DragonKebab
                     break;
             }
             return item;
+        }
+
+        public static Transform AdanaSkewer(Transform parent, Vector3 pos)
+        {
+            var skewer = Art.Empty("Adana Skewer", parent, pos).transform;
+            Art.Prim(PrimitiveType.Cube, skewer, Vector3.zero, new Vector3(0.64f, 0.026f, 0.035f), Art.Hex("#B8864B"));
+            for (int i = 0; i < 4; i++)
+                Art.Prim(PrimitiveType.Sphere, skewer, new Vector3(-0.17f + i * 0.085f, 0, 0),
+                    new Vector3(0.16f, 0.1f, 0.13f), Art.Hex(i % 2 == 0 ? "#A63823" : "#BA472A"));
+            return skewer;
         }
     }
 }

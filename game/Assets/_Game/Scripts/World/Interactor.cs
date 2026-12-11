@@ -10,6 +10,7 @@ namespace DragonKebab
         public bool CanFeedGrills = true;
         public bool CanTakeKebabs = true;
         public bool CanCollectLoose = true;
+        public Counter Restocks;
         public System.Action OnTransfer;
 
         private float timer;
@@ -50,6 +51,7 @@ namespace DragonKebab
                     z.MarkOccupied();
                     Give(z.Stack, z.Item);
                     if (z.Stack2 != null) Give(z.Stack2, z.Item2);
+                    if (z.Counter != null) Give(z.Counter.AdanaDisplay, ItemType.Adana);
                     break;
                 case ZoneKind.Upgrade:
                     if (IsPlayer) Game.I.Hud.Upgrades.StandingOn();
@@ -77,6 +79,11 @@ namespace DragonKebab
         private void Take(ItemStack source, ItemType type)
         {
             if (source == null || source.CountOf(type) == 0 || Back.IsFull) return;
+            if (Restocks != null)
+            {
+                var display = Restocks.DisplayFor(type);
+                if (display.Count + Back.CountOf(type) >= display.Capacity) return;
+            }
             Item item = source.TakeTop(type);
             Back.Add(item, true, 0.7f);
             OnTransfer?.Invoke();

@@ -32,11 +32,11 @@ namespace DragonKebab
         public bool Burning => Time.time < burnUntil;
         public bool Active => isActiveAndEnabled;
 
-        public static Grill Create(Transform parent, Vector3 pos)
+        public static Grill Create(Transform parent, Vector3 pos, ItemType product)
         {
             var root = Art.Empty("Grill", parent, pos);
             var g = root.AddComponent<Grill>();
-            g.BuildVisual();
+            g.BuildVisual(product);
 
             g.Input = Art.Empty("Input", root.transform, new Vector3(0, 0.92f, 0.72f)).AddComponent<ItemStack>();
             g.Input.AnyType = false; g.Input.Accepts = ItemType.Meat; g.Input.Capacity = Balance.GrillInputCap;
@@ -44,17 +44,17 @@ namespace DragonKebab
             g.Input.Changed += () => { };
 
             g.Output = Art.Empty("Output", root.transform, new Vector3(0, 0.92f, -0.78f)).AddComponent<ItemStack>();
-            g.Output.AnyType = false; g.Output.Accepts = ItemType.Kebab; g.Output.Capacity = Balance.GrillOutputCap;
+            g.Output.AnyType = false; g.Output.Accepts = product; g.Output.Capacity = Balance.GrillOutputCap;
             g.Output.Columns = 3; g.Output.Rows = 1; g.Output.CellX = 0.62f;
 
             g.InZone = Zone.Create(ZoneKind.GrillIn, root.transform, new Vector3(0, 0, 1.95f), g.Input, ItemType.Meat, Art.Hex("#FFB74D"));
             g.InZone.Grill = g;
-            g.OutZone = Zone.Create(ZoneKind.GrillOut, root.transform, new Vector3(0, 0, -2.0f), g.Output, ItemType.Kebab, Art.Hex("#81C784"));
+            g.OutZone = Zone.Create(ZoneKind.GrillOut, root.transform, new Vector3(0, 0, -2.0f), g.Output, product, Art.Hex("#81C784"));
             g.OutZone.Grill = g;
             return g;
         }
 
-        private void BuildVisual()
+        private void BuildVisual(ItemType product)
         {
             Transform t = transform;
             Color brick = Art.Hex("#B5553C"), brickDark = Art.Hex("#8E3F2D"), stone = Art.Hex("#D9C7A8"), wood = Art.Hex("#9C6B3F");
@@ -75,7 +75,16 @@ namespace DragonKebab
             Art.Prim(PrimitiveType.Cylinder, t, new Vector3(0.85f, 1.5f, 0.25f), new Vector3(0.22f, 0.65f, 0.22f), brickDark);
             Art.Prim(PrimitiveType.Cylinder, t, new Vector3(0.85f, 2.17f, 0.25f), new Vector3(0.3f, 0.04f, 0.3f), Art.Hex("#4E342E"));
 
-            cookingSkewer = Art.Model("Kenney/Food/skewer", t, new Vector3(-0.2f, 0.94f, 0f), 0.8f, 90f, true).transform;
+            var skewerPos = new Vector3(-0.2f, 0.94f, 0f);
+            if (product == ItemType.Adana)
+            {
+                cookingSkewer = ItemFactory.AdanaSkewer(t, skewerPos);
+                var sign = Ui.WorldCanvas(t, new Vector3(0, 2.35f, -0.35f), new Vector2(220, 45), 0.0085f);
+                sign.gameObject.AddComponent<Billboard>();
+                var label = Ui.Label(sign.transform, Loc.T("u.grill3"), 30, Color.white, Vector2.zero, new Vector2(220, 45));
+                Ui.Outline(label, Art.Hex("#54271D"), 2f);
+            }
+            else cookingSkewer = Art.Model("Kenney/Food/skewer", t, skewerPos, 0.8f, 90f, true).transform;
             cookingSkewer.gameObject.SetActive(false);
 
             smoke = Art.Particles(t, new Vector3(0.85f, 2.2f, 0.25f), new Color(0.92f, 0.92f, 0.92f, 0.55f), 4f, 0.55f, 0.6f, 2.2f, -0.05f);
@@ -109,7 +118,8 @@ namespace DragonKebab
             fe.rateOverTime = burning ? 30f : 0f;
             InZone.Usable = OutZone.Usable = true;
 
-            bool canCook = !burning && Input.Count > 0 && !Output.IsFull;
+            var recipe = Balance.GrillRecipe(Output.Accepts);
+            bool canCook = !burning && Input.Count >= recipe.Meat && !Output.IsFull;
             cookingSkewer.gameObject.SetActive(canCook);
             progressBar.SetActive(canCook);
             var se = smoke.emission;
@@ -119,16 +129,15 @@ namespace DragonKebab
             if (!canCook) { timer = 0f; return; }
             timer += Time.deltaTime * Speed;
             cookingSkewer.localRotation = Quaternion.Euler(timer * 220f, 90f, 0f);
-            float k = Mathf.Clamp01(timer / Balance.CookTime);
+            float k = Mathf.Clamp01(timer / recipe.Seconds);
             progressFill.localScale = new Vector3(0.94f * k, 0.08f, 0.02f);
             progressFill.localPosition = new Vector3(-0.47f + 0.47f * k, 0f, -0.02f);
             progressBar.transform.rotation = Game.I.Cam.transform.rotation;
-            if (timer < Balance.CookTime) return;
+            if (timer < recipe.Seconds) return;
             timer = 0f;
-            Item meat = Input.TakeTop(ItemType.Meat);
-            ItemFactory.Release(meat);
-            Item kebab = ItemFactory.Get(ItemType.Kebab, cookingSkewer.position);
-            Output.Add(kebab, true, 0.6f);
+            for (int i = 0; i < recipe.Meat; i++) ItemFactory.Release(Input.TakeTop(ItemType.Meat));
+            Item dish = ItemFactory.Get(Output.Accepts, cookingSkewer.position);
+            Output.Add(dish, true, 0.6f);
             Received++;
         }
     }
