@@ -64,7 +64,12 @@ def main():
         if c["attributes"]["certificateType"] not in ("DISTRIBUTION", "IOS_DISTRIBUTION"):
             continue
         der = base64.b64decode(c["attributes"]["certificateContent"])
-        pem = run(["openssl", "x509", "-inform", "DER", "-outform", "PEM"], der)
+        with tempfile.NamedTemporaryFile("wb", suffix=".cer", delete=False) as f:
+            f.write(der)
+        try:
+            pem = run(["openssl", "x509", "-inform", "DER", "-in", f.name, "-outform", "PEM"])
+        finally:
+            os.remove(f.name)
         if pubkey_of_cert(pem) == local_pub:
             cert = (c, pem)
             break
