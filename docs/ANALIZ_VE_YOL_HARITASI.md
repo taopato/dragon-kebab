@@ -183,11 +183,13 @@ Ortak kural: çekirdek döngü aynı kalır (avla → depola → pişir → sat 
 - **Yeni kural:** müşteriler kervanlarla gelir. Bir kervan 4–6 kişilik **toplu sipariş** verir, sabrı uzundur, bahşişi büyüktür. Ayran burada **zorunlu**: susuz müşteri yarı sabırla gelir.
 - **Açılış:** **Pınar ve testi komisi.** Ayran makinesi pınar olmadan dolmaz.
 - **Yeni et ve tarif:** kum ejderi eti → **Çöl Lahmacunu**.
+- **Durum (2026-12-12, 2e13db8):** uygulandı — World/Desert.cs. Farklar: ayran zorunlu değil; sıcak sabrı %25 hızlı bitirir, "Vaha Pınarı" bunu kaldırır ve ayranı hızlandırır; kervan tek tüccar + büyük sipariş; Lahmacun yok.
 
 ### 4.4 Ejder Dağı: final
 
 - **Yeni kural:** üç taraftan dalga gelir ve yeni bir patron, Ejder Kral, ortaya çıkar. Savunma ağırlıklı bölge.
 - **Ödül:** "Altın Ocak". Bütün bölgelerde kalıcı +%10 gelir sağlar.
+- **Durum (2026-12-12, 8f8fa2e):** uygulandı — World/Peak.cs. Farklar: dalgalar üç taraftan değil kuzeyden ama %40 büyük ve %30 sık; ek açılış Ejder Balistası; Altın Ocak kebap fiyatına ×1,1.
 
 ### Uygulama sırası önerisi
 
