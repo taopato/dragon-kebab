@@ -44,6 +44,25 @@ namespace DragonKebab
             Snowfall.Create();
         }
 
+        // Snow-dresses an object built after the scenery (the choppable village pines).
+        private static readonly Dictionary<Material, Material> frostCache = new Dictionary<Material, Material>();
+        public static void Frost(GameObject g)
+        {
+            foreach (var r in g.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null || !m.HasProperty("_BaseColor")) continue;
+                    if (!frostCache.TryGetValue(m, out var c)) frostCache[m] = c = Snowy(m, null);
+                    if (c != m) { mats[i] = c; changed = true; }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+        }
+
         // Soft drifts: white with faint blue hollows and a few sparkles, tiling.
         private static Texture2D snow;
         private static Texture2D SnowTexture()
@@ -87,10 +106,10 @@ namespace DragonKebab
             if (name.StartsWith("Sandstone"))
             {
                 var c = new Material(m) { name = m.name + " frost" };
-                // The courtyard stays swept; the forest trail turns to packed blue-grey snow.
+                // Courtyard and trail lie under packed blue-grey snow, so the bonfire's warm circle reads clearly.
                 bool courtyard = col.r > 0.85f;
-                if (!courtyard && snowTexture != null) c.SetTexture("_BaseMap", snowTexture);
-                c.SetColor("_BaseColor", courtyard ? Art.Hex("#E4E8EC") : Art.Hex("#B8C8D4"));
+                if (snowTexture != null) c.SetTexture("_BaseMap", snowTexture);
+                c.SetColor("_BaseColor", courtyard ? Art.Hex("#D2DDE6") : Art.Hex("#B8C8D4"));
                 return c;
             }
             Color.RGBToHSV(col, out float h, out float s, out float v);

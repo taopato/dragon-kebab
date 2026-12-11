@@ -243,7 +243,7 @@ namespace DragonKebab
             }
             if (dev.QuitAfter > 0f && Time.time >= dev.QuitAfter)
             {
-                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep + " insideSolid=" + insideSolidFrames + "/" + collisionSamples + " meatMismatches=" + meatMismatches + "/" + meatSamples + " lost=" + Game.I.LostOrders + " streak=" + Game.I.HappyStreak + " stuck=" + stuckEvents + " spoiled=" + Game.I.MeatSpoiled + " frames=" + frame
+                Debug.Log("[Dev] quit money=" + Game.I.Economy.Money + " unlocked=" + string.Join(",", Game.I.Save.unlocked) + " wave=" + Game.I.Save.wave + " sold=" + Game.I.Counter.Sold + " adana=" + Game.I.Counter.AdanaSold + " tutorial=" + Game.I.Save.tutorialStep + " insideSolid=" + insideSolidFrames + "/" + collisionSamples + " meatMismatches=" + meatMismatches + "/" + meatSamples + " lost=" + Game.I.LostOrders + " streak=" + Game.I.HappyStreak + " stuck=" + stuckEvents + " spoiled=" + Game.I.MeatSpoiled + (Warmth.Active ? " fireWood=" + Warmth.Fire.Pile.Count + " fireRadius=" + Warmth.Fire.Radius.ToString("0.0") + " chill=" + Warmth.Chill.ToString("0.00") : "") + " frames=" + frame
                     + " driveSold=" + Game.I.Drive.Served + " porters=" + ServicePorter.All.Count);
                 Application.Quit();
             }

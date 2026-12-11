@@ -72,6 +72,12 @@ namespace DragonKebab
             if (counter.MoneyPile.Count > 0) { Doing = "money"; return counter.MoneyZone.transform.position; }
             foreach (var d in g.Unlocks.VisiblePads())
                 if (g.Economy.Money >= d.Pad.Remaining) { Doing = "unlock " + d.Id; return d.PadPos; }
+            if (Warmth.Active)
+            {
+                if (back.CountOf(ItemType.Wood) > 0) { Doing = "fuel"; return Warmth.Fire.FuelZone.transform.position; }
+                var wood = Warmth.Guide(p);
+                if (wood.HasValue && back.IsEmpty) { Doing = "wood"; return wood.Value; }
+            }
             if (meat == 0 || feeding == null || feeding.Input.IsFull) feeding = null;
             if (feeding != null) { Doing = "feed"; return feeding.InZone.transform.position; }
 

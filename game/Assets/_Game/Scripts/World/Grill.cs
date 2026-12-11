@@ -163,7 +163,7 @@ namespace DragonKebab
             bool player = CookZone.PlayerPresent;
             bool chef = ChefPresent;
             bool staffed = player || chef;
-            bool finished = batch.Advance(Time.deltaTime * Speed * Balance.CookRate(player, chef) * (chef ? ChefSkill : 1f), recipe.Seconds, staffed, burning,
+            bool finished = batch.Advance(Time.deltaTime * Speed * Balance.CookRate(player, chef) * (chef ? ChefSkill : 1f) * Warmth.GrillRate(transform.position), recipe.Seconds, staffed, burning,
                 Input.Count >= recipe.Meat, Output.IsFull, out bool reserveMeat);
             if (reserveMeat)
             {

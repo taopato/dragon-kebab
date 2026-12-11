@@ -69,6 +69,12 @@ namespace DragonKebab
                     z.MarkOccupied();
                     for (int k = 0; k < 2; k++) CollectMoney(z.Stack);
                     break;
+                case ZoneKind.Fuel:
+                    // Logs feed the Frost Pass bonfire; the lumberjack fills it on his own.
+                    if (!IsPlayer) return;
+                    z.MarkOccupied();
+                    Give(z.Stack, ItemType.Wood);
+                    break;
                 case ZoneKind.Trash:
                     // Player only: no worker ever empties its basket here.
                     if (!IsPlayer || z.Bin == null) return;

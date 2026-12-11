@@ -23,7 +23,7 @@ namespace DragonKebab
         // Phone thumbs need about 44 pt: buttons are 120 canvas units and their hit area reaches further.
         private const float ButtonSize = 120f, TouchSlop = 28f;
         private Image mapDot;
-        private Image bannerBg, damage, boostBg;
+        private Image bannerBg, damage, frost, boostBg;
         private float toastUntil, bannerUntil, damageUntil;
         private int shownMoney;
         private Text muteLabel, langLabel, resetLabel, privacyLabel, versionLabel;
@@ -57,6 +57,10 @@ namespace DragonKebab
             damage = Ui.Image(Root, Sprites.Of(Sprites.Vignette), new Color(0.9f, 0.1f, 0.05f, 0f), Vector2.zero, Vector2.zero);
             damage.rectTransform.anchorMin = Vector2.zero; damage.rectTransform.anchorMax = Vector2.one;
             damage.rectTransform.sizeDelta = Vector2.zero;
+            frost = Ui.Image(Root, Sprites.Of(Sprites.Vignette), new Color(0.55f, 0.8f, 1f, 0f), Vector2.zero, Vector2.zero);
+            frost.rectTransform.anchorMin = Vector2.zero; frost.rectTransform.anchorMax = Vector2.one;
+            frost.rectTransform.sizeDelta = Vector2.zero;
+            frost.raycastTarget = false;
             Joystick.Create(Root);
             Safe = Ui.Rect("Safe", Root, Vector2.zero, Vector2.zero, Vector2.zero);
             Safe.anchorMin = Vector2.zero; Safe.anchorMax = Vector2.one; Safe.offsetMin = Safe.offsetMax = Vector2.zero;
@@ -477,6 +481,7 @@ namespace DragonKebab
             var p = Game.I.Player;
             float low = p != null && !p.Fainted && p.Hp < p.MaxHp * 0.3f ? 0.25f + Mathf.Sin(Time.unscaledTime * 6f) * 0.1f : 0f;
             damage.color = new Color(0.85f, 0.05f, 0.02f, Mathf.Max(dmg * 0.55f, low));
+            frost.color = new Color(0.62f, 0.85f, 1f, Warmth.Active ? Warmth.Chill * 0.45f : 0f);
             UpdateFloaters();
             UpdateQuestBar();
 

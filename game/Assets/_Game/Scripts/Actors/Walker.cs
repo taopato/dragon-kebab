@@ -9,6 +9,7 @@ namespace DragonKebab
         public float Speed = 3f;
         public Rig Rig;
         public bool AvoidOthers;   // dragons only
+        public bool Staff;         // village staff: slowed by the Frost Pass cold
         private NavMeshAgent agent;
         private Vector3 target, destination;
         private bool moving, needsPath;
@@ -68,7 +69,7 @@ namespace DragonKebab
         {
             if (!agent.enabled) agent.enabled = true;
             if (!agent.isOnNavMesh && !VillageNavigation.Place(agent, transform.position)) return;
-            agent.speed = Speed;
+            agent.speed = Staff ? Speed * Warmth.WorkerSpeed(transform.position) : Speed;
             if (moving)
             {
                 if (needsPath || agent.isPathStale || (!agent.hasPath && !agent.pathPending && Time.time >= retryAt))

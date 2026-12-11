@@ -365,6 +365,27 @@ namespace DragonKebab
             ((x, y, g) => { float w = (0.36f - (y + 0.18f) * 0.5f) ; return (Disc(x, y, 0f, -0.14f, 0.26f + g)) || (y > -0.14f && y < 0.42f + g && Mathf.Abs(x - 0.05f * (y + 0.14f)) < Mathf.Max(0f, (0.42f - y) * 0.48f) + g); }, Art.Hex("#FF7A1A")),
             ((x, y, g) => g == 0f && (Disc(x, y, 0f, -0.18f, 0.15f) || (y > -0.18f && y < 0.12f && Mathf.Abs(x) < (0.12f - y) * 0.5f)), Art.Hex("#FFD54F")));
 
+        public static Texture2D SnowflakeIcon => Sticker("icon.snow",
+            ((x, y, g) => FlakeDist(x, y) < 0.06f + g, Art.Hex("#3D8BD4")),
+            ((x, y, g) => g == 0f && FlakeDist(x, y) < 0.03f, Art.Hex("#E8F4FF")));
+
+        private static float FlakeDist(float x, float y)
+        {
+            float d = 9f;
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f + Mathf.PI / 2f, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                d = Mathf.Min(d, DistSeg(x, y, 0f, 0f, c * 0.38f, s * 0.38f));
+                float bx = c * 0.22f, by = s * 0.22f;
+                for (int k = -1; k <= 1; k += 2)
+                {
+                    float b = a + k * 0.75f;
+                    d = Mathf.Min(d, DistSeg(x, y, bx, by, bx + Mathf.Cos(b) * 0.12f, by + Mathf.Sin(b) * 0.12f));
+                }
+            }
+            return d;
+        }
+
         public static Texture2D CoinIcon => Sticker("icon.coin",
             ((x, y, g) => Disc(x, y, 0f, 0f, 0.4f + g), Art.Hex("#E0A21A")),
             ((x, y, g) => g == 0f && Disc(x, y, 0f, 0f, 0.31f), Art.Hex("#FFC93C")),

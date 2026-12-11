@@ -115,6 +115,7 @@ namespace DragonKebab
             var tent = UpgradeTent.Create(root, World.TentPos);
             TrashBin.Create(root, World.TrashPos);
             tent.gameObject.SetActive(false);
+            if (Regions.Playing.Theme == RegionTheme.Ice) Warmth.Build(root);
             Ayran = AyranBarrel.Create(root, World.AyranPos);
             Ayran.gameObject.SetActive(false);
             Drive = DriveThru.Create(root);
@@ -159,6 +160,14 @@ namespace DragonKebab
                 Forest.Whelps = Balance.ForestWhelps;
             });
             AddChef(0, "chef1", "character-male-e", () => u.IsUnlocked("cashier"));
+            if (Warmth.Active)
+            {
+                // Frost Pass: a lumberjack keeps the bonfire fed; braziers keep every grill warm.
+                u.Add("lumber", "u.lumber", Balance.LumberPrice, Balance.LumberPad,
+                    a => Lumberjack.Create(Balance.LumberPad, a), () => u.IsUnlocked("cashier"));
+                u.Add("heaters", "u.heaters", Balance.HeaterPrice, Balance.HeaterPad,
+                    a => Warmth.AddHeaters(Grills, a), () => u.IsUnlocked("grill2") && u.IsUnlocked("lumber"));
+            }
             u.Add("wall", "u.wall", 120, new Vector3(0, 0, World.WallZ - 2.2f), a =>
             {
                 Show(World.BuildWall(root), a);
@@ -256,6 +265,7 @@ namespace DragonKebab
             Save.questProgress = 0;
             Save.questUnlock = "";
             Save.tutorialStep = (int)Tutorial.Stage.Complete;
+            Save.fireWood = -1;
             SaveNow();
             Reload();
         }

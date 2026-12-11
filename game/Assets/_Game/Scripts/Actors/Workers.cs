@@ -278,7 +278,7 @@ namespace DragonKebab
         {
             var worker = Art.Empty("Grill chef", null, start).AddComponent<GrillChef>();
             worker.grill = grill;
-            worker.walker = worker.gameObject.AddComponent<Walker>();
+            worker.walker = worker.gameObject.AddComponent<Walker>(); worker.walker.Staff = true;
             worker.walker.Speed = Balance.StaffSpeed;
             worker.walker.Rig = Rig.Character(worker.transform, look, 1.6f, Hat.Chef);
             Props.Tongs(worker.walker.Rig.Hand);
@@ -328,7 +328,7 @@ namespace DragonKebab
         {
             var worker = Art.Empty("Service porter", null, home).AddComponent<ServicePorter>();
             worker.home = home;
-            worker.walker = worker.gameObject.AddComponent<Walker>();
+            worker.walker = worker.gameObject.AddComponent<Walker>(); worker.walker.Staff = true;
             worker.walker.Speed = Balance.StaffSpeed;
             worker.walker.Rig = Rig.Character(worker.transform, look, 1.6f, Hat.Fez);
             worker.back = Art.Empty("Back", worker.transform, new Vector3(0f, 0.95f, -0.42f)).AddComponent<ItemStack>();
@@ -509,7 +509,7 @@ namespace DragonKebab
         {
             var porter = Art.Empty("Supply porter", null, start).AddComponent<SupplyPorter>();
             porter.depot = depot;
-            porter.walker = porter.gameObject.AddComponent<Walker>();
+            porter.walker = porter.gameObject.AddComponent<Walker>(); porter.walker.Staff = true;
             porter.walker.Rig = Rig.Character(porter.transform, look, 1.6f, Hat.Fez);
             porter.back = Art.Empty("Back", porter.transform, new Vector3(0f, 0.95f, -0.42f)).AddComponent<ItemStack>();
             porter.back.AnyType = false;

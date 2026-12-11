@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum ItemType { Meat, Kebab, Money, Ayran, Adana }
+    public enum ItemType { Meat, Kebab, Money, Ayran, Adana, Wood }
 
     public sealed class Item : MonoBehaviour
     {
@@ -15,6 +15,7 @@ namespace DragonKebab
             ItemType.Meat => 0.2f,
             ItemType.Kebab or ItemType.Adana => 0.15f,
             ItemType.Ayran => 0.34f,
+            ItemType.Wood => 0.19f,
             _ => 0.11f
         };
     }
@@ -80,6 +81,18 @@ namespace DragonKebab
                         r.sharedMaterials = mats;
                     }
                     Art.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.335f, 0), new Vector3(0.24f, 0.01f, 0.24f), Art.Hex("#FFFFFF"));
+                    break;
+                case ItemType.Wood:
+                    // A split log lying across the back: bark body, pale cut ends with a ring.
+                    var log = Art.Empty("Log", root.transform, new Vector3(0, 0.1f, 0)).transform;
+                    log.localRotation = Quaternion.Euler(0, 0, 90f);
+                    Art.Prim(PrimitiveType.Cylinder, log, Vector3.zero, new Vector3(0.19f, 0.27f, 0.19f), Art.Hex("#7A4A2A"));
+                    for (int e = -1; e <= 1; e += 2)
+                    {
+                        Art.Prim(PrimitiveType.Cylinder, log, new Vector3(0, e * 0.27f, 0), new Vector3(0.165f, 0.012f, 0.165f), Art.Hex("#E9C48E"), default, false);
+                        Art.Prim(PrimitiveType.Cylinder, log, new Vector3(0, e * 0.278f, 0), new Vector3(0.07f, 0.008f, 0.07f), Art.Hex("#C08A52"), default, false);
+                    }
+                    Art.Prim(PrimitiveType.Cube, log, new Vector3(0.09f, 0.05f, 0), new Vector3(0.03f, 0.2f, 0.06f), Art.Hex("#5E371D"), default, false);
                     break;
                 case ItemType.Money:
                     Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0, 0.05f, 0), new Vector3(0.52f, 0.1f, 0.3f), Art.Hex("#58B947"));
