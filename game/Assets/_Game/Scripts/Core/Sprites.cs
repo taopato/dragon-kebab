@@ -222,5 +222,54 @@ namespace DragonKebab
             bool shaft = v >= 0.5f && v < 0.95f && x < 0.12f;
             return head || shaft ? Color.white : Color.clear;
         });
+
+        // Folded paper map with a route and a pin, for the HUD map button.
+        public static Texture2D MapIcon => Make("mapicon", 128, 128, (u, v) =>
+        {
+            float x = u - 0.5f, y = v - 0.5f;
+            if (Mathf.Abs(x) > 0.4f || Mathf.Abs(y) > 0.32f) return Color.clear;
+            int panel = Mathf.Clamp(Mathf.FloorToInt((u - 0.1f) / 0.2667f), 0, 2);
+            float skew = (panel % 2 == 0 ? 1f : -1f) * 0.04f * (((u - 0.1f) % 0.2667f) / 0.2667f - 0.5f);
+            if (Mathf.Abs(y + skew) > 0.3f) return Color.clear;
+            Color paper = panel == 1 ? new Color(0.86f, 0.80f, 0.64f) : new Color(0.96f, 0.91f, 0.76f);
+            float route = Mathf.Abs(y - 0.12f * Mathf.Sin(u * 9f)) ;
+            if (route < 0.025f && Mathf.Repeat(u * 10f, 1f) < 0.55f) return new Color(0.85f, 0.35f, 0.2f);
+            float pin = Vector2.Distance(new Vector2(u, v), new Vector2(0.68f, 0.62f));
+            if (pin < 0.07f) return new Color(0.85f, 0.2f, 0.15f);
+            return paper;
+        });
+
+        public static Texture2D Lock => Make("lock", 128, 128, (u, v) =>
+        {
+            float x = u - 0.5f;
+            bool body = Mathf.Abs(x) < 0.27f && v > 0.14f && v < 0.56f;
+            float r = Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.58f));
+            bool shackle = v > 0.56f && r > 0.13f && r < 0.21f;
+            bool hole = Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.38f)) < 0.06f || (Mathf.Abs(x) < 0.025f && v > 0.24f && v < 0.38f);
+            return (body && !hole) || shackle ? Color.white : Color.clear;
+        });
+
+        public static Texture2D Check => Make("check", 128, 128, (u, v) =>
+        {
+            float d1 = DistSeg(u, v, 0.2f, 0.52f, 0.42f, 0.28f);
+            float d2 = DistSeg(u, v, 0.42f, 0.28f, 0.82f, 0.74f);
+            return new Color(1, 1, 1, Aa(Mathf.Min(d1, d2) - 0.075f));
+        });
+
+        public static Texture2D Star => Make("star", 128, 128, (u, v) =>
+        {
+            float x = u - 0.5f, y = v - 0.5f;
+            float a = Mathf.Atan2(y, x), r = Mathf.Sqrt(x * x + y * y);
+            float k = Mathf.Cos(5f * (a - Mathf.PI / 2f)) * 0.5f + 0.5f;
+            float edge = Mathf.Lerp(0.2f, 0.47f, Mathf.Pow(k, 1.6f));
+            return new Color(1, 1, 1, Aa(r - edge));
+        });
+
+        private static float DistSeg(float u, float v, float ax, float ay, float bx, float by)
+        {
+            Vector2 p = new Vector2(u, v), a = new Vector2(ax, ay), b = new Vector2(bx, by);
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, b - a) / (b - a).sqrMagnitude);
+            return Vector2.Distance(p, a + (b - a) * t);
+        }
     }
 }
