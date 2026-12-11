@@ -47,8 +47,11 @@ namespace DragonKebab
 
             // Forest: dense trees on the edges, a few clumps inside.
             var rng = new System.Random(7);
-            string[] trees = Regions.Playing.Theme == RegionTheme.Desert
+            var theme = Regions.Playing.Theme;
+            string[] trees = theme == RegionTheme.Desert
                 ? new[] { "tree_palm", "tree_palmBend", "tree_palmTall", "tree_palm", "cactus_tall", "tree_palmTall", "cactus_short" }
+                : theme == RegionTheme.Peak
+                ? new[] { "tree_pineTallA", "tree_pineTallB", "tree_pineRoundA", "tree_pineSmallA", "tree_pineTallA", "tree_cone", "tree_pineTallB" }
                 : new[] { "tree_default", "tree_oak", "tree_detailed", "tree_fat", "tree_pineRoundA", "tree_cone", "tree_pineTallA" };
             for (int i = 0; i < 46; i++)
             {
@@ -186,7 +189,7 @@ namespace DragonKebab
         {
             if (Enabled) return;
             Enabled = true;
-            Countdown = first ? Balance.WaveFirstDelay : Balance.WaveInterval;
+            Countdown = first ? Balance.WaveFirstDelay : Balance.WaveInterval * Peak.WaveTime;
         }
 
         private void Update()
@@ -200,7 +203,7 @@ namespace DragonKebab
         public void StartWave()
         {
             int wave = Game.I.Save.wave;
-            int points = Balance.WavePoints(wave);
+            int points = Mathf.RoundToInt(Balance.WavePoints(wave) * Peak.WavePower);
             bool boss = Balance.BossWave(wave);
             Game.I.Gate.SetClosed(true);
             Game.I.Hud.Banner(Loc.T(boss ? "wave.boss" : "wave.coming"), Art.Hex(boss ? "#F9A825" : "#FF7043"));
@@ -267,7 +270,7 @@ namespace DragonKebab
             Alive--;
             if (Active) return;
             Game.I.Save.wave++;
-            Countdown = Balance.WaveInterval;
+            Countdown = Balance.WaveInterval * Peak.WaveTime;
             Game.I.Gate?.Repair();
             Game.I.Hud.Banner(Loc.T("wave.won"), Art.Hex("#66BB6A"));
             Game.I.SaveNow();

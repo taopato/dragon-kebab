@@ -12,6 +12,91 @@ namespace DragonKebab
             if (theme == RegionTheme.Ice) Snow(scenery, sun);
             if (theme == RegionTheme.Fire) Volcanic(scenery, sun);
             if (theme == RegionTheme.Desert) Sandy(scenery, sun);
+            if (theme == RegionTheme.Peak) Alpine(scenery, sun);
+        }
+
+        // Dragon Peak: grey mountain stone with moss, deep green pines, a violet dusk light and low mist.
+        private static void Alpine(Transform scenery, Light sun)
+        {
+            var clones = new Dictionary<Material, Material>();
+            var stone = StoneTexture();
+            foreach (var r in scenery.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer) continue;
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null || !m.HasProperty("_BaseColor")) continue;
+                    if (!clones.TryGetValue(m, out var c)) clones[m] = c = Rocky(m, stone);
+                    if (c != m) { mats[i] = c; changed = true; }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+            if (sun != null) sun.color = Art.Hex("#FFD2BE");
+            RenderSettings.ambientSkyColor = Art.Hex("#C6B6E2");
+            RenderSettings.ambientEquatorColor = Art.Hex("#958AAE");
+            RenderSettings.ambientGroundColor = Art.Hex("#4E4860");
+            RenderSettings.fogColor = Art.Hex("#B9AED2");
+            Mist.Create();
+        }
+
+        private static Material Rocky(Material m, Texture2D stone)
+        {
+            Color col = m.GetColor("_BaseColor");
+            string name = m.name;
+            if (name.StartsWith("Meadow"))
+            {
+                var c = new Material(m) { name = "Mountain ground" };
+                c.SetTexture("_BaseMap", stone);
+                c.SetColor("_BaseColor", Color.white);
+                return c;
+            }
+            if (name.StartsWith("Sandstone"))
+            {
+                bool courtyard = col.r > 0.85f;
+                var c = new Material(m) { name = m.name + " slate" };
+                c.SetColor("_BaseColor", courtyard ? Art.Hex("#E9E6EF") : Art.Hex("#8C8497"));
+                c.SetTexture("_BaseMap", stone);
+                return c;
+            }
+            Color.RGBToHSV(col, out float h, out float s, out float v);
+            if (h > 0.17f && h < 0.45f && s > 0.18f)
+            {
+                var leaf = new Material(m) { name = m.name + " alpine" };
+                leaf.SetColor("_BaseColor", Color.Lerp(col, Art.Hex("#2E6B4F"), 0.45f));
+                return leaf;
+            }
+            return m;
+        }
+
+        // Grey-violet mountain stone with moss patches and pale lichen flecks; tiles.
+        private static Texture2D stoneTex;
+        private static Texture2D StoneTexture()
+        {
+            if (stoneTex != null) return stoneTex;
+            const int n = 256;
+            stoneTex = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "stone" };
+            var px = new Color[n * n];
+            Color dark = Art.Hex("#7C7889"), light = Art.Hex("#A8A3B4"), moss = Art.Hex("#6F8A5C");
+            var rng = new System.Random(17);
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float a = x / (float)n * Mathf.PI * 2f, b = y / (float)n * Mathf.PI * 2f;
+                float noise = Mathf.PerlinNoise(3f + Mathf.Cos(a) * 1.6f, 6f + Mathf.Sin(a) * 1.6f + Mathf.Cos(b) * 1.6f) * 0.6f
+                              + Mathf.PerlinNoise(9f + Mathf.Sin(b) * 4f, 2f + Mathf.Cos(a) * 4f) * 0.4f;
+                float mossy = Mathf.PerlinNoise(12f + Mathf.Cos(b) * 2f, 4f + Mathf.Sin(a) * 2f);
+                Color c = Color.Lerp(dark, light, Mathf.SmoothStep(0.3f, 0.75f, noise));
+                c = Color.Lerp(c, moss, Mathf.SmoothStep(0.55f, 0.75f, mossy) * 0.7f);
+                if (rng.NextDouble() < 0.006) c = Art.Hex("#D8D4C8");
+                c.a = 1f;
+                px[y * n + x] = c;
+            }
+            stoneTex.SetPixels(px);
+            stoneTex.Apply(true);
+            return stoneTex;
         }
 
         // Desert caravan stop: rippled sand, dusty dry greens, sun-bleached rocks, bright hazy light, drifting dust.

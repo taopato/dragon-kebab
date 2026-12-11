@@ -118,6 +118,7 @@ namespace DragonKebab
             if (Regions.Playing.Theme == RegionTheme.Ice) Warmth.Build(root);
             if (Regions.Playing.Theme == RegionTheme.Fire) Volcano.Build(root);
             if (Regions.Playing.Theme == RegionTheme.Desert) Desert.Build(root);
+            if (Regions.Playing.Theme == RegionTheme.Peak) Peak.Build(root);
             Ayran = AyranBarrel.Create(root, World.AyranPos);
             Ayran.gameObject.SetActive(false);
             Drive = DriveThru.Create(root);
@@ -170,6 +171,11 @@ namespace DragonKebab
                     a => Lumberjack.Create(Balance.LumberPad, a), () => u.IsUnlocked("cashier"));
                 u.Add("heaters", "u.heaters", Balance.HeaterPrice, Balance.HeaterPad,
                     a => Warmth.AddHeaters(Grills, a), () => u.IsUnlocked("grill2") && u.IsUnlocked("lumber"));
+            }
+            if (Peak.Active)
+            {
+                u.Add("ballista", "u.ballista", Balance.BallistaPrice, Balance.BallistaPad,
+                    a => Ballista.Create(root, Balance.BallistaPos, a), () => u.IsUnlocked("wall"));
             }
             if (Desert.Active)
             {
@@ -263,6 +269,12 @@ namespace DragonKebab
             if (Regions.IsDone(region.Id)) return;
             Regions.Complete(region.Id);
             Hud.Banner(Loc.T("region.won"), Art.Hex("#F9A825"));
+            if (region.Id == "peak")
+            {
+                // The final reward: the Golden Hearth raises the kebab price everywhere from now on.
+                Upgrades.RestoreAll();
+                Tween.Delay(2.6f, () => { if (Hud != null) Hud.Banner(Loc.T("hearth.won"), Art.Hex("#FFC107")); });
+            }
             Juice.Shake(0.3f, 0.4f);
             for (int i = 0; i < 4; i++)
                 Tween.Delay(i * 0.35f, () => Art.Burst(Player.transform.position + Vector3.up * 2f, Color.HSVToRGB(UnityEngine.Random.value, 0.7f, 1f), 30, 0.3f, 6f, 1.2f, 1.5f));

@@ -232,6 +232,13 @@ namespace DragonKebab
         public const int CaravanOrder = 5, CaravanAyran = 2, CaravanTip = 25, SpringPrice = 220;
         public static readonly Vector3 SpringPos = new Vector3(-3.2f, 0f, 2.4f);
         public static readonly Vector3 SpringPad = new Vector3(-3.2f, 0f, 0.4f);
+
+        // Dragon Peak, the final region (ANALIZ §4.4): bigger, more frequent waves; a ballista; the Golden Hearth.
+        public const float PeakWaveTime = 0.7f, PeakWavePower = 1.4f, HearthBonus = 1.1f;
+        public static readonly Vector3 BallistaPos = new Vector3(-3.4f, 0f, 4.3f);
+        public static readonly Vector3 BallistaPad = new Vector3(-3.4f, 0f, 2.3f);
+        public const float BallistaRange = 13f, BallistaInterval = 2.6f;
+        public const int BallistaDamage = 4, BallistaPrice = 400;
         public const float SoldierLootSearch = 14f;   // soldiers collect any meat this close, whoever killed the dragon
         public const float SoldierIdleBank = 4f;      // with nothing to do, bank a small load after this many seconds
         public const float SoldierDefenseRange = 8f;

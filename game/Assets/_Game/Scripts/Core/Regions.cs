@@ -20,7 +20,7 @@ namespace DragonKebab
             new Def { Id = "ice", Theme = RegionTheme.Ice, Playable = true },
             new Def { Id = "fire", Theme = RegionTheme.Fire, Playable = true },
             new Def { Id = "desert", Theme = RegionTheme.Desert, Playable = true },
-            new Def { Id = "peak", Theme = RegionTheme.Peak },
+            new Def { Id = "peak", Theme = RegionTheme.Peak, Playable = true },
         };
 
         public enum State { Done, Current, Next, Locked }
