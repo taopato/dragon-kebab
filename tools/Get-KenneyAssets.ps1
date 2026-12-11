@@ -1,4 +1,4 @@
-# Downloads the CC0 Kenney models used by the game into game/Assets/_Game/Resources/Kenney/<Kit>.
+# Downloads the CC0 Kenney models and sound effects used by the game.
 # Source: a pinned commit of the Kenney mirror (each kit's License.txt states CC0 1.0).
 $ErrorActionPreference = 'Stop'
 $base = 'https://raw.githubusercontent.com/ETdoFresh/kenney.nl/45df48c4d45f8716216b1a9e22df0b69cd9f5932'
@@ -34,6 +34,26 @@ foreach ($set in $sets) {
     }
     $license = Join-Path $folder 'SOURCE-LICENSE.md'
     $text = "# $($set.Title) (selected files)`n`nAuthor: Kenney ($($set.Page)). License: Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/. Commercial use allowed, attribution optional.`n`nDownloaded from the pinned mirror $base/$($set.Kit).`n`nFiles: $($set.Files -join ', ').`n"
+    [System.IO.File]::WriteAllText($license, $text, (New-Object System.Text.UTF8Encoding($false)))
+}
+$soundPacks = @(
+    @{ Folder = 'InterfaceSounds'; Kit = 'kenney_interfacesounds'; Title = 'Kenney Interface Sounds 1.0'; Page = 'https://kenney.nl/assets/interface-sounds';
+       Files = 'pluck_001','drop_001','confirmation_001','scratch_001' },
+    @{ Folder = 'ImpactSounds'; Kit = 'kenney_impactsounds'; Title = 'Kenney Impact Sounds 1.0'; Page = 'https://kenney.nl/assets/impact-sounds';
+       Files = 'impactBell_heavy_001','impactPunch_medium_001','impactSoft_heavy_001','footstep_grass_001' }
+)
+
+foreach ($pack in $soundPacks) {
+    $folder = Join-Path $resources $pack.Folder
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    foreach ($name in $pack.Files) {
+        $target = Join-Path $folder ($name + '.ogg')
+        if (Test-Path -LiteralPath $target) { continue }
+        Invoke-WebRequest -UseBasicParsing -Uri "$base/$($pack.Kit)/Audio/$name.ogg" -OutFile $target
+        $downloaded++
+    }
+    $license = Join-Path $folder 'SOURCE-LICENSE.md'
+    $text = "# $($pack.Title) (selected files)`n`nAuthor: Kenney ($($pack.Page)). License: Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/. Commercial use allowed, attribution optional.`n`nSource and original license: $base/$($pack.Kit)/License.txt.`n`nFiles: $($pack.Files -join ', ').`n"
     [System.IO.File]::WriteAllText($license, $text, (New-Object System.Text.UTF8Encoding($false)))
 }
 Write-Host "Kenney assets ready ($downloaded downloaded)."

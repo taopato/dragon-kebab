@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    // Small synthesized sound effects (no audio files needed for the prototype).
     public static class Sfx
     {
         public static AudioClip Pick, Drop, Coin, Hit, Unlock, Whoosh, Roar, Sizzle;
@@ -19,14 +18,14 @@ namespace DragonKebab
                 sources[i].playOnAwake = false;
                 sources[i].spatialBlend = 0f;
             }
-            Pick = Tone("pick", 0.06f, 880f, 1320f, 0.5f, 0f);
-            Drop = Tone("drop", 0.07f, 520f, 380f, 0.5f, 0f);
-            Coin = Chime("coin", 0.16f, 1318f, 1760f);
-            Hit = Tone("hit", 0.09f, 180f, 70f, 0.8f, 0.55f);
-            Unlock = Arp("unlock", new[] { 523f, 659f, 784f, 1046f }, 0.09f);
-            Whoosh = Tone("whoosh", 0.18f, 300f, 900f, 0.25f, 0.9f);
-            Roar = Tone("roar", 0.5f, 140f, 80f, 0.6f, 0.6f);
-            Sizzle = Tone("sizzle", 0.3f, 4000f, 3000f, 0.08f, 1f);
+            Pick = Load("InterfaceSounds/pluck_001");
+            Drop = Load("InterfaceSounds/drop_001");
+            Coin = Load("ImpactSounds/impactBell_heavy_001");
+            Hit = Load("ImpactSounds/impactPunch_medium_001");
+            Unlock = Load("InterfaceSounds/confirmation_001");
+            Whoosh = Load("InterfaceSounds/scratch_001");
+            Roar = Load("ImpactSounds/impactSoft_heavy_001");
+            Sizzle = Load("ImpactSounds/footstep_grass_001");
         }
 
         public static void Play(AudioClip clip, float volume = 0.5f, float pitch = 1f)
@@ -38,58 +37,10 @@ namespace DragonKebab
             s.PlayOneShot(clip, volume);
         }
 
-        private const int Rate = 44100;
-
-        private static AudioClip Tone(string name, float length, float f0, float f1, float volume, float noise)
+        private static AudioClip Load(string path)
         {
-            int n = Mathf.CeilToInt(length * Rate);
-            var data = new float[n];
-            float phase = 0f;
-            var rng = new System.Random(name.GetHashCode());
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)n;
-                float f = Mathf.Lerp(f0, f1, t);
-                phase += 2f * Mathf.PI * f / Rate;
-                float tone = Mathf.Sin(phase) * (1f - noise) + ((float)rng.NextDouble() * 2f - 1f) * noise;
-                float env = Mathf.Min(1f, t * 40f) * (1f - t) * (1f - t);
-                data[i] = tone * env * volume;
-            }
-            var clip = AudioClip.Create(name, n, 1, Rate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
-
-        private static AudioClip Chime(string name, float length, float a, float b)
-        {
-            int n = Mathf.CeilToInt(length * Rate);
-            var data = new float[n];
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)n;
-                float f = t < 0.35f ? a : b;
-                float env = Mathf.Min(1f, t * 60f) * Mathf.Pow(1f - t, 2f);
-                data[i] = (Mathf.Sin(2f * Mathf.PI * f * i / Rate) + 0.3f * Mathf.Sin(4f * Mathf.PI * f * i / Rate)) * env * 0.4f;
-            }
-            var clip = AudioClip.Create(name, n, 1, Rate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
-
-        private static AudioClip Arp(string name, float[] notes, float step)
-        {
-            int per = Mathf.CeilToInt(step * Rate);
-            int n = per * notes.Length + per * 2;
-            var data = new float[n];
-            for (int k = 0; k < notes.Length; k++)
-            for (int i = 0; i < per * 3 && k * per + i < n; i++)
-            {
-                float t = i / (float)(per * 3);
-                float env = Mathf.Min(1f, t * 50f) * (1f - t);
-                data[k * per + i] += Mathf.Sin(2f * Mathf.PI * notes[k] * i / Rate) * env * 0.3f;
-            }
-            var clip = AudioClip.Create(name, n, 1, Rate, false);
-            clip.SetData(data, 0);
+            var clip = Resources.Load<AudioClip>("Kenney/" + path);
+            if (clip == null) Debug.LogWarning("Missing sound effect: Kenney/" + path);
             return clip;
         }
     }
