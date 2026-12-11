@@ -36,7 +36,7 @@ namespace DragonKebab
 
             d.Tray = Art.Empty("Tray", root.transform, WindowPos + new Vector3(0, 0.98f, 0.35f)).AddComponent<ItemStack>();
             d.Tray.Capacity = 24; d.Tray.Columns = 4; d.Tray.Rows = 1; d.Tray.CellX = 0.45f;
-            d.WindowZone = Zone.Create(ZoneKind.Register, root.transform, WindowPos + new Vector3(0, 0, 2.3f), d.Tray, ItemType.Kebab, Art.Hex("#4FC3F7"));
+            d.WindowZone = Zone.Create(ZoneKind.CounterStock, root.transform, WindowPos + new Vector3(0, 0, 2.3f), d.Tray, ItemType.Kebab, Art.Hex("#4FC3F7"));
             d.WindowZone.Stack2 = d.Tray;
             d.WindowZone.Item2 = ItemType.Ayran;
 

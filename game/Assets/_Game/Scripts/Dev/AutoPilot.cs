@@ -7,6 +7,7 @@ namespace DragonKebab
     {
         private Vector3 goal;
         private float think;
+        private Grill feeding;
         public string Doing;
 
         private void Update()
@@ -25,9 +26,7 @@ namespace DragonKebab
             var back = p.Back;
             int meat = back.CountOf(ItemType.Meat);
             var counter = g.Counter;
-            Vector3 register = counter.RegisterZone.transform.position;
-
-            if (counter.CanReceive(back)) { Doing = "sell"; return register; }
+            if (counter.CanReceive(back)) { Doing = "stock"; return counter.StockZone.transform.position; }
             if (g.Drive != null && g.Drive.isActiveAndEnabled && g.Drive.MoneyPile.Count > 0) { Doing = "drive money"; return g.Drive.MoneyZone.transform.position; }
             // Cheapest affordable upgrade at the smith's tent.
             if (g.Unlocks.IsUnlocked("smith"))
@@ -43,21 +42,25 @@ namespace DragonKebab
                     return tent;
                 }
             }
-            if (!counter.CashierHired && counter.Queue.Count > 0)
-            {
-                var front = counter.Queue[0];
-                if ((front.Wants > 0 && !counter.DisplayFor(front.Dish).IsEmpty)
-                    || (front.WantsAyran > 0 && !counter.AyranDisplay.IsEmpty)) { Doing = "serve"; return register; }
-            }
+            if (!counter.Burning && !counter.RegisterZone.ActorPresent(counter.Cashier) && counter.HasOrderToServe)
+            { Doing = "serve"; return counter.RegisterZone.transform.position; }
             if (counter.MoneyPile.Count > 0) { Doing = "money"; return counter.MoneyZone.transform.position; }
             foreach (var d in g.Unlocks.VisiblePads())
                 if (g.Economy.Money >= d.Pad.Remaining) { Doing = "unlock " + d.Id; return d.PadPos; }
-            Grill ready = null;
+            if (meat == 0 || feeding == null || feeding.Input.IsFull) feeding = null;
+            if (feeding != null) { Doing = "feed"; return feeding.InZone.transform.position; }
+
+            Grill ready = null, cooking = null;
             foreach (var gr in g.Grills)
-                if (gr.isActiveAndEnabled && !counter.DisplayFor(gr.Output.Accepts).IsFull
-                    && gr.Output.Count >= 3 && (ready == null || gr.Output.Count > ready.Output.Count)) ready = gr;
-            bool stuck = ready != null && (ready.Output.IsFull || ready.Input.IsFull);
-            if ((meat == 0 || stuck) && ready != null && !back.IsFull) { Doing = "take"; return ready.OutZone.transform.position; }
+            {
+                if (!gr.Active || counter.DisplayFor(gr.Output.Accepts).IsFull) continue;
+                if (!gr.Output.IsEmpty && (ready == null || gr.Output.Count > ready.Output.Count)) ready = gr;
+                if (gr.CanCook && (cooking == null || gr.Received < cooking.Received)) cooking = gr;
+            }
+            if (!back.IsFull && ready != null && (cooking == null || ready.Output.IsFull || ready.Output.Count >= 3))
+            { Doing = "take"; return ready.OutZone.transform.position; }
+            if (cooking != null && !back.IsFull)
+            { Doing = "cook"; return cooking.CookZone.transform.position; }
             Dragon prey = null;
             float bestPrey = float.MaxValue;
             foreach (var d in Dragon.All)
@@ -66,10 +69,10 @@ namespace DragonKebab
                 float dd = (d.transform.position - p.transform.position).sqrMagnitude;
                 if (dd < bestPrey) { bestPrey = dd; prey = d; }
             }
-            if (meat > 0 && (back.IsFull || prey == null || meat >= 6))
+            if (meat > 0 && (back.IsFull || prey == null || meat >= 3))
             {
-                var grill = g.EmptiestGrill();
-                if (grill != null) { Doing = "feed"; return grill.InZone.transform.position; }
+                feeding = g.EmptiestGrill();
+                if (feeding != null) { Doing = "feed"; return feeding.InZone.transform.position; }
             }
             LooseItem nearest = null;
             float best = float.MaxValue;
@@ -80,9 +83,6 @@ namespace DragonKebab
             }
             if (nearest != null && !back.IsFull) { Doing = "loot"; return nearest.transform.position; }
             if (prey != null && !back.IsFull) { Doing = "hunt"; return prey.transform.position; }
-            foreach (var gr in g.Grills)
-                if (gr.isActiveAndEnabled && !counter.DisplayFor(gr.Output.Accepts).IsFull
-                    && gr.Output.Count > 0 && !back.IsFull) { Doing = "take"; return gr.OutZone.transform.position; }
             Doing = "idle";
             return new Vector3(0, 0, 10f);
         }

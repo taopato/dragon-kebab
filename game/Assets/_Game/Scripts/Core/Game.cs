@@ -114,9 +114,8 @@ namespace DragonKebab
             });
             u.Add("cashier", "u.cashier", 80, World.CounterPos + new Vector3(2.4f, 0, 1.8f), a =>
             {
-                Counter.CashierHired = true;
-                var g = new GameObject("Cashier");
-                g.transform.position = World.CounterPos + new Vector3(0.3f, 0, 1.05f);
+                var g = Art.Empty("Cashier", root, Counter.RegisterZone.transform.position);
+                Counter.Cashier = g.transform;
                 g.transform.rotation = Quaternion.Euler(0, 180f, 0);
                 Rig.Character(g.transform, "character-female-d", 1.5f, Hat.Fez);
                 if (a) Tween.ScaleIn(g.transform, Vector3.one);

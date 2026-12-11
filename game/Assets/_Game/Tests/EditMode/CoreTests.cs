@@ -88,6 +88,86 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void GrillBatchRequiresAnOperatorAndResumesWithoutReservingMoreMeat()
+        {
+            var batch = new GrillBatch();
+            Assert.IsFalse(batch.Advance(4f, 3f, false, false, true, false, out bool reserve));
+            Assert.IsFalse(reserve);
+            Assert.AreEqual(0f, batch.Elapsed);
+            Assert.IsFalse(batch.Advance(1f, 3f, true, false, false, false, out reserve));
+            Assert.IsFalse(reserve);
+
+            Assert.IsFalse(batch.Advance(1f, 3f, true, false, true, false, out reserve));
+            Assert.IsTrue(reserve);
+            Assert.IsFalse(batch.Advance(4f, 3f, false, false, false, false, out reserve));
+            Assert.IsFalse(reserve);
+            Assert.AreEqual(1f, batch.Elapsed);
+            Assert.IsTrue(batch.Advance(2f, 3f, true, false, false, false, out reserve));
+            Assert.IsFalse(reserve);
+            Assert.IsFalse(batch.Started);
+        }
+
+        [Test]
+        public void GrillBatchKeepsReservedPortionThroughFireAndFullOutput()
+        {
+            var batch = new GrillBatch();
+            Assert.IsFalse(batch.Advance(1f, 3f, true, false, true, true, out bool reserve));
+            Assert.IsFalse(reserve);
+            Assert.IsFalse(batch.Advance(1f, 3f, true, false, true, false, out reserve));
+            Assert.IsTrue(reserve);
+            Assert.IsFalse(batch.Advance(5f, 3f, true, true, false, false, out reserve));
+            Assert.AreEqual(1f, batch.Elapsed);
+
+            Assert.IsFalse(batch.Advance(2f, 3f, true, false, false, true, out reserve));
+            Assert.AreEqual(3f, batch.Elapsed);
+            Assert.IsFalse(batch.Advance(1f, 3f, false, false, false, false, out reserve));
+            Assert.IsTrue(batch.Advance(1f, 3f, true, false, false, false, out reserve));
+            Assert.IsFalse(reserve);
+            Assert.IsFalse(batch.Advance(1f, 3f, true, false, false, false, out reserve));
+        }
+
+        [Test]
+        public void RegisterChecksLivePositionAndOnlyTheAssignedCashierCanSubstitute()
+        {
+            var root = new GameObject("Test register");
+            Game originalGame = Game.I;
+            try
+            {
+                var gameObject = new GameObject("Test game");
+                gameObject.SetActive(false);
+                gameObject.transform.SetParent(root.transform);
+                Game.I = gameObject.AddComponent<Game>();
+                var player = new GameObject("Test player");
+                player.transform.SetParent(root.transform);
+                Game.I.Player = player.AddComponent<Player>();
+                var counter = root.AddComponent<Counter>();
+                counter.RegisterZone = new GameObject("Register").AddComponent<Zone>();
+                counter.RegisterZone.transform.SetParent(root.transform);
+                counter.RegisterZone.Kind = ZoneKind.Register;
+                counter.RegisterZone.Radius = 1f;
+                var porter = new GameObject("Test porter");
+                porter.transform.SetParent(root.transform);
+
+                player.transform.position = new Vector3(0.95f, 0f, 0.95f);
+                Assert.IsTrue(counter.Serving, "The dashed corner is inside the register.");
+                player.transform.position = new Vector3(1.01f, 0f, 0f);
+                Assert.IsFalse(counter.Serving, "Leaving the register stops service immediately.");
+                counter.Cashier = porter.transform;
+                Assert.IsTrue(counter.Serving);
+                porter.transform.position = player.transform.position;
+                Assert.IsFalse(counter.Serving);
+                porter.transform.position = Vector3.zero;
+                porter.SetActive(false);
+                Assert.IsFalse(counter.Serving);
+            }
+            finally
+            {
+                Game.I = originalGame;
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void OfflineCoinsRequiresBothWorkersAndAValidCheckpoint()
         {
             long now = new DateTime(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc).Ticks;

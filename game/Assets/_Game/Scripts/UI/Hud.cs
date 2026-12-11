@@ -280,7 +280,7 @@ namespace DragonKebab
             wave.color = w.Active ? Art.Hex("#FFC29E") : Cream;
 
             // 2x income button: offered once the stall has made its first sales.
-            bool offer = Game.I.Counter.Sold >= 3 || Game.I.BoostLeft > 0f || Game.I.Save.tutorialStep >= 6;
+            bool offer = Game.I.Counter.Sold >= 3 || Game.I.BoostLeft > 0f || Game.I.Tutorial.IsComplete;
             if (boostButton.gameObject.activeSelf != offer) boostButton.gameObject.SetActive(offer);
             if (offer)
             {

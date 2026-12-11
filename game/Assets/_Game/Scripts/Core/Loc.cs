@@ -74,9 +74,13 @@ namespace DragonKebab
 
             // Tutorial
             { "tut.hunt", ("Ormana git, ejderhaları avla!", "Go to the forest and hunt dragons!") },
-            { "tut.feed", ("Eti ızgaraya bırak", "Drop the meat on the grill") },
+            { "tut.feed", ("Çiğ eti mangalın yanına bırak", "Drop the raw meat beside the grill") },
+            { "tut.cook", ("Pişirmek için kesik çizgili karede dur", "Stand in the dashed square to cook") },
             { "tut.take", ("Pişen kebapları al", "Pick up the cooked kebabs") },
-            { "tut.sell", ("Kebapları tezgâha götür, müşterilere sat", "Bring kebabs to the stall and sell them") },
+            { "tut.stock", ("Pişen kebapları tezgâha bırak", "Drop the cooked kebabs at the stall") },
+            { "tut.register", ("Satış yapmak için kasa karesinde dur", "Stand in the register square to sell") },
+            { "zone.cook", ("Pişir", "Cook") },
+            { "zone.register", ("Kasa", "Register") },
             { "tut.money", ("Parayı topla", "Collect the money") },
             { "tut.unlock", ("Para biriktir, 2. ızgarayı aç!", "Save up and open the 2nd grill!") },
 
