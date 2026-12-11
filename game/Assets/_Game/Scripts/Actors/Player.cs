@@ -160,7 +160,7 @@ namespace DragonKebab
             Vector3 dir = new Vector3(input.x, 0f, input.y);
             if (!AutoInput.HasValue) dir = Quaternion.Euler(0f, CameraFollow.Yaw, 0f) * dir;
             if (dir.sqrMagnitude > 1f) dir.Normalize();
-            float maxSpeed = Balance.PlayerSpeed * SpeedMul;
+            float maxSpeed = Balance.PlayerSpeed * SpeedMul * Warmth.PlayerSpeed;
             Vector3 target = dir * maxSpeed;
             velocity = Vector3.MoveTowards(velocity, target, dt * 40f);
             bump = Vector3.MoveTowards(bump, Vector3.zero, dt * 25f);

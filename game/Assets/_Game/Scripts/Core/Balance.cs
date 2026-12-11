@@ -185,6 +185,29 @@ namespace DragonKebab
         public const float SoldierHuntTimeout = 12f;
         public const float SoldierLootWait = 0.9f;
         public static readonly Vector3 TrashZoneOffset = new Vector3(1.5f, 0f, 0.6f);
+
+        // Frost Pass warmth (ANALIZ §4.1): a bonfire warms the village; logs from snowy pines keep it burning.
+        public static readonly Vector3 BonfirePos = new Vector3(-3.2f, 0f, 2.4f);
+        public static readonly Vector3 FuelZoneOffset = new Vector3(0f, 0f, -1.75f);
+        public static readonly Vector3 WoodPileOffset = new Vector3(1.45f, 0f, -0.1f);
+        public static readonly Vector3 LumberPad = new Vector3(-5.5f, 0f, 0.2f);
+        public static readonly Vector3 HeaterPad = new Vector3(2.35f, 0f, 1.25f);
+        public static readonly Vector3 HeaterOffset = new Vector3(1.55f, 0f, 0.95f);
+        public static readonly Vector3[] PinePos =
+        {
+            new Vector3(-5.8f, 0f, 4.9f), new Vector3(-9.6f, 0f, 4.4f), new Vector3(-9.9f, 0f, -0.4f),
+            new Vector3(-9.8f, 0f, -7.6f), new Vector3(-9.8f, 0f, -9.9f), new Vector3(9.7f, 0f, 3.4f)
+        };
+        public const int FireWoodCap = 24, FireWoodStart = 12, FireWoodFull = 16;
+        public const float FireBurnSeconds = 4f;
+        public const float WarmMinRadius = 4f, WarmMaxRadius = 9f, HeaterRadius = 2.3f;
+        public const float ColdPlayerSpeed = 0.65f, ColdWorkerSpeed = 0.6f, ColdGrillRate = 0.5f;
+        public const float ChillRise = 4f, ChillFall = 0.8f;   // seconds to full chill / to thaw again
+        public const int PineHits = 3, PineWood = 3;
+        public const float PineRegrow = 25f, ChopInterval = 0.42f, ChopReach = 1.5f, PineBlock = 0.8f;
+        public const int LumberCapacity = 4;
+        public const float LumberChopInterval = 0.6f;
+        public const int LumberPrice = 150, HeaterPrice = 260;
         public const float SoldierLootSearch = 14f;   // soldiers collect any meat this close, whoever killed the dragon
         public const float SoldierIdleBank = 4f;      // with nothing to do, bank a small load after this many seconds
         public const float SoldierDefenseRange = 8f;

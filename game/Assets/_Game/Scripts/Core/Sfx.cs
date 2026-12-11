@@ -4,7 +4,7 @@ namespace DragonKebab
 {
     public static class Sfx
     {
-        public static AudioClip Pick, Drop, Coin, Hit, Unlock, Whoosh, Roar, Sizzle, Horn, BowShot, ArrowHit;
+        public static AudioClip Pick, Drop, Coin, Hit, Unlock, Whoosh, Roar, Sizzle, Horn, BowShot, ArrowHit, Chop;
         private static AudioSource[] sources;
         private static int next;
         public static bool Muted;
@@ -29,6 +29,7 @@ namespace DragonKebab
             if (Horn == null) Horn = CreateHorn();
             if (BowShot == null) BowShot = CreateBowShot();
             if (ArrowHit == null) ArrowHit = CreateArrowHit();
+            if (Chop == null) Chop = CreateChop();
         }
 
         public static void Play(AudioClip clip, float volume = 0.5f, float pitch = 1f)
@@ -128,6 +129,30 @@ namespace DragonKebab
                 samples[i] = Mathf.Clamp(click * 0.7f + thud * 0.85f + body * 0.6f + quiver * 0.22f, -1f, 1f);
             }
             var clip = AudioClip.Create("Arrow hit", samples.Length, 1, rate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
+        // Axe into a trunk: a hard bite, then two hollow wooden resonances ringing out quickly.
+        private static AudioClip CreateChop()
+        {
+            const int rate = 24000;
+            var rng = new System.Random(23);
+            var samples = new float[Mathf.RoundToInt(rate * 0.22f)];
+            float low = 0f;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t = i / (float)rate;
+                float noise = (float)(rng.NextDouble() * 2 - 1);
+                low += (noise - low) * 0.35f;
+                float bite = low * Mathf.Exp(-t * 90f);
+                float wood = Mathf.Sin(2f * Mathf.PI * 310f * t) * Mathf.Exp(-t * 32f) * 0.8f
+                           + Mathf.Sin(2f * Mathf.PI * 535f * t) * Mathf.Exp(-t * 45f) * 0.45f
+                           + Mathf.Sin(2f * Mathf.PI * 1180f * t) * Mathf.Exp(-t * 80f) * 0.2f;
+                float thump = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(140f, 80f, Mathf.Clamp01(t / 0.06f)) * t) * Mathf.Exp(-t * 28f);
+                samples[i] = Mathf.Clamp(bite * 0.9f + wood * 0.6f + thump * 0.5f, -1f, 1f);
+            }
+            var clip = AudioClip.Create("Chop", samples.Length, 1, rate, false);
             clip.SetData(samples, 0);
             return clip;
         }

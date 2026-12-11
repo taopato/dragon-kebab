@@ -24,6 +24,7 @@ namespace DragonKebab
         public float boostLeft;
         public long lastSavedUtcTicks;
         public string region = "";   // village being played; empty = forest
+        public int fireWood = -1;     // Frost Pass bonfire logs; -1 = not lit yet
         public List<string> regionsDone = new List<string>();
         public List<string> chestsClaimed = new List<string>();
 

@@ -92,6 +92,9 @@ namespace DragonKebab
                     if (g.Unlocks.IsUnlocked(def.Id)) Step = Stage.Complete;
                     break;
                 default:
+                    // Frost Pass: a dying fire comes first (chop a pine, bring the logs).
+                    var warmth = Warmth.Guide(p);
+                    if (warmth.HasValue) { target = warmth; text = Loc.T("warm.low"); break; }
                     // After the tutorial: point at a pad the player can already afford.
                     foreach (var d in g.Unlocks.VisiblePads())
                         if (g.Economy.Money >= d.Pad.Remaining) { target = d.PadPos; break; }
