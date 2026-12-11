@@ -23,6 +23,7 @@ namespace DragonKebab
         public static Vector3 RandomForestPoint() => new Vector3(Random.Range(-9f, 9f), 0, Random.Range(ForestMinZ + 1f, ForestMaxZ));
         public static Vector3 RandomDeepPoint() => new Vector3(Random.Range(-8.5f, 8.5f), 0, Random.Range(DeepMinZ + 1f, DeepMaxZ - 1f));
         public static readonly Vector3 TentPos = new Vector3(-8.4f, 0, -2.6f);
+        public static readonly Vector3 TrashPos = new Vector3(-9.3f, 0, -12.2f);   // far corner, away from every station
         public static readonly Vector3 AyranPos = new Vector3(-1.2f, 0, -6.6f);
 
         // "Derin Orman": clears the tree line north of the forest and lets the player walk to the Earth Dragons.

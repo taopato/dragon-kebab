@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum ZoneKind { GrillIn, GrillCook, GrillOut, DepotIn, DepotOut, CounterStock, Register, Money, Unlock, Upgrade }
+    public enum ZoneKind { GrillIn, GrillCook, GrillOut, DepotIn, DepotOut, CounterStock, Register, Money, Unlock, Upgrade, Trash }
 
     // Ground areas for item transfers and staffed work.
     public sealed class Zone : MonoBehaviour
@@ -16,6 +16,7 @@ namespace DragonKebab
         public float Radius = Balance.ZoneRadius;
         public UnlockPad Pad;
         public Counter Counter;
+        public TrashBin Bin;
         public Grill Grill;
         public ItemStack Stack2;    // stock areas can take ayran into a second display
         public ItemType Item2;

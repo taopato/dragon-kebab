@@ -24,6 +24,8 @@ namespace DragonKebab
         public readonly List<(DragonKind kind, Vector3 pos)> Spawns = new List<(DragonKind, Vector3)>();
         public readonly List<(string path, float time)> Shots = new List<(string, float)>();
         public float SettingsAt = -1f;
+        public int UpgradeTab = -1;
+        public string Icon;
         public string RecordDir;
         public float RecordEvery = 0.5f;
         public readonly List<Vector3> Walk = new List<Vector3>();
@@ -64,6 +66,8 @@ namespace DragonKebab
                         if (sp.Length == 3 && Enum.TryParse(sp[0], out DragonKind kind)) a.Spawns.Add((kind, new Vector3(F(sp[1]), 0, F(sp[2]))));
                         break;
                     case "--settings-at": a.SettingsAt = F(next); break;
+                    case "--up-tab": a.UpgradeTab = (int)F(next); break;
+                    case "--icon": a.Icon = next; break;
                     case "--record":
                         int every = next.LastIndexOf('@');
                         a.RecordDir = every > 0 ? next.Substring(0, every) : next;
@@ -184,6 +188,7 @@ namespace DragonKebab
         {
             var dev = Game.Dev;
             if (dev.SettingsAt >= 0f && Time.time >= dev.SettingsAt) { dev.SettingsAt = -1f; Game.I.Hud.OpenSettings(true); }
+            if (!string.IsNullOrEmpty(dev.Icon)) { IconStage.Run(dev.Icon); dev.Icon = null; }
             if (Debug.isDebugBuild)
             {
                 WalkRoute();

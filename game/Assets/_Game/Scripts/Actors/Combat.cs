@@ -11,6 +11,7 @@ namespace DragonKebab
         public Rig Rig;
         public bool WaveOnly;
         public System.Predicate<Dragon> TargetFilter;
+        public System.Func<Dragon> Preferred;   // hit this one first when it is in reach
         public bool IsPlayer;
         public int Tier = -1;   // weapon tier; -1 = never blocked (soldiers)
         public Dragon Current { get; private set; }
@@ -19,7 +20,10 @@ namespace DragonKebab
         private void Update()
         {
             cooldown -= Time.deltaTime;
-            Current = Nearest(transform.position, Range, WaveOnly, filter: TargetFilter);
+            Dragon preferred = Preferred?.Invoke();
+            Current = preferred != null && !preferred.Dead && InReach(transform.position, preferred, Range)
+                ? preferred
+                : Nearest(transform.position, Range, WaveOnly, filter: TargetFilter, body: true);
             if (Current == null || cooldown > 0f) return;
             cooldown = Interval;
             Rig?.Swing(IsPlayer ? 2.0f : 1.5f);
@@ -34,17 +38,29 @@ namespace DragonKebab
             });
         }
 
-        public static Dragon Nearest(Vector3 p, float range, bool waveOnly = false, bool forestOnly = false, System.Predicate<Dragon> filter = null)
+        // Range is measured to the dragon's body, not its centre: big dragons can be hit from further away.
+        public static float BodyRadius(Dragon d) => d.Size * Balance.DragonBodyRadius;
+
+        public static bool InReach(Vector3 p, Dragon d, float range)
+        {
+            Vector3 v = d.transform.position - p;
+            v.y = 0f;
+            float reach = range + BodyRadius(d);
+            return v.sqrMagnitude <= reach * reach;
+        }
+
+        public static Dragon Nearest(Vector3 p, float range, bool waveOnly = false, bool forestOnly = false, System.Predicate<Dragon> filter = null, bool body = false)
         {
             Dragon best = null;
-            float bestD = range * range;
+            float bestGap = range;
             foreach (var d in Dragon.All)
             {
                 if (d.Dead || (waveOnly && !d.Wave) || (forestOnly && d.Wave) || (filter != null && !filter(d))) continue;
                 Vector3 v = d.transform.position - p;
                 v.y = 0f;
-                float sq = v.sqrMagnitude;
-                if (sq < bestD) { bestD = sq; best = d; }
+                // Gap to the centre, or to the body surface when body is set (the closest body wins).
+                float gap = v.magnitude - (body ? BodyRadius(d) : 0f);
+                if (gap <= bestGap) { bestGap = gap; best = d; }
             }
             return best;
         }
@@ -54,6 +70,7 @@ namespace DragonKebab
     public sealed class Tower : MonoBehaviour
     {
         public static int Damage = Balance.TowerDamage;
+        public static float Rate = 1f;   // crew upgrade: archer fire rate
         private float cooldown;
         private Transform archer;
         private Vector3 muzzle;
@@ -84,7 +101,7 @@ namespace DragonKebab
             look.y = 0f;
             if (look.sqrMagnitude > 0.01f) archer.rotation = Quaternion.Slerp(archer.rotation, Quaternion.LookRotation(-look), Time.deltaTime * 10f);
             if (cooldown > 0f) return;
-            cooldown = Balance.TowerInterval;
+            cooldown = Balance.TowerInterval / Rate;
             Arrow.Fire(transform.TransformPoint(muzzle), target, Damage);
             Tween.Pop(archer, 0.15f, 0.15f, archer.localScale);
         }

@@ -69,6 +69,12 @@ namespace DragonKebab
                     z.MarkOccupied();
                     for (int k = 0; k < 2; k++) CollectMoney(z.Stack);
                     break;
+                case ZoneKind.Trash:
+                    // Player only: no worker ever empties its basket here.
+                    if (!IsPlayer || z.Bin == null) return;
+                    z.MarkOccupied();
+                    z.Bin.Throw(Back);
+                    break;
                 case ZoneKind.Unlock:
                     if (IsPlayer && z.Pad != null) z.Pad.PayFrom(transform);
                     break;

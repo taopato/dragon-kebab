@@ -16,7 +16,8 @@ namespace DragonKebab
         private Image questBg, questFillImage;
         private Text questText, questCount, questReward;
         private RectTransform settings, settingsPanel, soundRow, langRow, privacyRow, resetRow, closeRow, closeX;
-        private Image resetBg;
+        private UiKit.Button resetButton;
+        private Image muteIcon;
         private float timeScaleWas = 1f;
         public bool SettingsOpen => settings != null && settings.gameObject.activeSelf;
         // Phone thumbs need about 44 pt: buttons are 120 canvas units and their hit area reaches further.
@@ -164,30 +165,35 @@ namespace DragonKebab
         {
             settings = Ui.Image(Root, Sprites.Of(Texture2D.whiteTexture), new Color(0.05f, 0.06f, 0.05f, 0.62f), Vector2.zero, Vector2.zero).rectTransform;
             settings.anchorMin = Vector2.zero; settings.anchorMax = Vector2.one; settings.sizeDelta = Vector2.zero;
-            settingsPanel = FramedPanel(settings, new Vector2(0, 40), new Vector2(880, 1060), new Vector2(0.5f, 0.5f));
-            var title = Ui.Label(settingsPanel, Loc.T("menu.title"), 64, Cream, new Vector2(0, 440), new Vector2(700, 100));
-            Ui.Outline(title, new Color(0, 0, 0, 0.35f), 2f);
-            closeX = Ui.Image(settingsPanel, Sprites.RoundRect, Art.Hex("#C0473A"), new Vector2(368, 456), new Vector2(110, 110)).rectTransform;
-            Ui.Label(closeX, "X", 60, Color.white, Vector2.zero, new Vector2(110, 110));
+            settingsPanel = UiKit.Card(settings, new Vector2(0, 40), new Vector2(900, 1080), UiKit.Paper, UiKit.PaperRim, new Vector2(0.5f, 0.5f), 10f, 16f);
+            closeX = UiKit.SheetHeader(settingsPanel, Loc.T("menu.title"), 880f);
 
-            muteLabel = Row(settingsPanel, 270, Art.Hex("#3D6656"), out soundRow);
-            langLabel = Row(settingsPanel, 120, Art.Hex("#3D5A73"), out langRow);
-            privacyLabel = Row(settingsPanel, -30, Art.Hex("#4A4F6B"), out privacyRow);
-            resetLabel = Row(settingsPanel, -180, Art.Hex("#6B3A34"), out resetRow);
-            resetBg = resetRow.GetComponent<Image>();
-            var close = Row(settingsPanel, -360, Art.Hex("#7CA34B"), out closeRow);
+            muteLabel = Row(settingsPanel, 270, Art.Hex("#2F9E8F"), Sprites.SpeakerIcon, out soundRow, out _);
+            muteIcon = soundRow.GetComponentsInChildren<Image>()[^1];
+            langLabel = Row(settingsPanel, 120, Art.Hex("#2F7FD0"), Sprites.GlobeIcon, out langRow, out _);
+            privacyLabel = Row(settingsPanel, -30, Art.Hex("#6A5ACD"), Sprites.ShieldIcon, out privacyRow, out _);
+            resetLabel = Row(settingsPanel, -180, Art.Hex("#A0522D"), Sprites.ResetIcon, out resetRow, out resetButton);
+            var close = Row(settingsPanel, -370, UiKit.Green, null, out closeRow, out _);
             close.text = Loc.T("menu.close");
             close.fontSize = 52;
-            versionLabel = Ui.Label(settingsPanel, "", 30, Art.Hex("#A8B3A6"), new Vector2(0, -470), new Vector2(700, 50));
+            versionLabel = Ui.Label(settingsPanel, "", 30, UiKit.InkSoft, new Vector2(0, -490), new Vector2(700, 50));
             versionLabel.text = Loc.F("menu.version", Application.version);
             settings.gameObject.SetActive(false);
         }
 
-        private static Text Row(RectTransform parent, float y, Color color, out RectTransform row)
+        // A raised button row with a round icon at the left.
+        private static Text Row(RectTransform parent, float y, Color color, Texture2D icon, out RectTransform row, out UiKit.Button button)
         {
-            row = Ui.Image(parent, Sprites.RoundRect, color, new Vector2(0, y), new Vector2(740, 124)).rectTransform;
-            var label = Ui.Label(row, "", 46, Color.white, Vector2.zero, new Vector2(700, 110));
-            Ui.Outline(label, new Color(0, 0, 0, 0.3f), 2f);
+            button = UiKit.Button3D(parent, new Vector2(0, y), new Vector2(760, 124), color);
+            row = button.Root;
+            var face = button.Face.rectTransform;
+            var label = Ui.Label(face, "", 44, Color.white, new Vector2(icon != null ? 50 : 0, 0), new Vector2(600, 110));
+            Ui.Outline(label, UiKit.Darken(color, 0.45f), 3f);
+            if (icon != null)
+            {
+                Ui.Image(face, Sprites.Of(Sprites.Circle), new Color(1f, 1f, 1f, 0.9f), new Vector2(-300, 0), new Vector2(96, 96));
+                Ui.Image(face, Sprites.Of(icon), Color.white, new Vector2(-300, 0), new Vector2(76, 76));
+            }
             return label;
         }
 
@@ -311,7 +317,8 @@ namespace DragonKebab
                 y -= 150f;
             }
             resetLabel.text = Loc.T(resetArmed ? "menu.reset.sure" : "menu.reset");
-            resetBg.color = Art.Hex(resetArmed ? "#C0392B" : "#6B3A34");
+            resetButton.SetColor(Art.Hex(resetArmed ? "#D32F2F" : "#A0522D"));
+            muteIcon.sprite = Sprites.Of(Sfx.Muted ? Sprites.SpeakerOffIcon : Sprites.SpeakerIcon);
         }
 
         public void Toast(string text, float seconds = 1.8f)

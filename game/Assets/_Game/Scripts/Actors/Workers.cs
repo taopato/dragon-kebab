@@ -14,9 +14,11 @@ namespace DragonKebab
         private Rig rig;
         private Vector3 home, lootCenter;
         private Dragon target;
+        private LooseItem claim;      // the meat this soldier is walking to (others leave it alone)
+        private float idleSince;
         private Duty duty;
         private float think, transfer, timeout;
-        private int health = Balance.SoldierHealth;
+        private int health = Balance.SoldierHp(Game.I != null && Game.I.Save != null ? Game.I.Save.GetLevel("soldierhp") : 0);
 
         public int MeatCarried => back.Count;
         public bool Fainted => duty == Duty.Fainted;
@@ -35,7 +37,8 @@ namespace DragonKebab
             soldier.fighter.Interval = Balance.SoldierAttackInterval;
             soldier.fighter.Range = Balance.SoldierReach;
             soldier.fighter.Rig = soldier.rig;
-            soldier.fighter.TargetFilter = dragon => dragon == soldier.target;
+            // Hits whatever dragon is in reach, the hunted one first: no running alongside a dragon without swinging.
+            soldier.fighter.Preferred = () => soldier.target;
             soldier.back = Art.Empty("Back", soldier.transform, new Vector3(0, 1f, -0.45f)).AddComponent<ItemStack>();
             soldier.back.AnyType = false;
             soldier.back.Accepts = ItemType.Meat;
@@ -69,7 +72,7 @@ namespace DragonKebab
             if (Fainted)
             {
                 if (Time.time < timeout) return;
-                health = Balance.SoldierHealth;
+                health = Balance.SoldierHp(Game.I.Save.GetLevel("soldierhp"));
                 walker.Warp(home);
                 walker.enabled = true;
                 fighter.enabled = true;
@@ -80,7 +83,7 @@ namespace DragonKebab
             var game = Game.I;
             walker.Speed = Balance.StaffSpeed * Balance.StaffSpeedFactor(game.Save.GetLevel("staffspeed"));
             fighter.Damage = Balance.SoldierDamage + game.Save.GetLevel("soldierpower");
-            back.Capacity = Balance.SoldierCapacity + game.Save.GetLevel("staffbag");
+            back.Capacity = Balance.SoldierCapacity + game.Save.GetLevel("soldierbag") * 2;
             rig.Carrying = !back.IsEmpty;
 
             think -= Time.deltaTime;
@@ -102,9 +105,13 @@ namespace DragonKebab
                 game.Depot.Receive(back);
             else if (duty == Duty.Looting && !back.IsFull)
             {
-                var drop = FindDrop();
-                if (drop != null && (drop.transform.position - transform.position).sqrSqr() <= Balance.PickupRadius * Balance.PickupRadius)
+                // Pick up any meat within reach, not only the one we were heading for.
+                var drop = NearestDrop(transform.position, Balance.PickupRadius, false);
+                if (drop != null)
+                {
                     back.Add(drop.Claim());
+                    if (drop == claim) claim = null;
+                }
             }
         }
 
@@ -131,7 +138,7 @@ namespace DragonKebab
                 }
                 else if (target != null && Time.time < timeout && target.transform.position.z <= World.MaxZ)
                 {
-                    if ((target.transform.position - position).sqrSqr() <= fighter.Range * fighter.Range)
+                    if (Fighter.InReach(position, target, fighter.Range))
                         timeout = float.PositiveInfinity;
                     Chase(target);
                     return;
@@ -145,40 +152,64 @@ namespace DragonKebab
                 }
             }
 
-            if (duty == Duty.Looting && !back.IsFull)
+            // Outside a wave the soldier picks the most useful job, re-checked every think:
+            //   1. basket full            -> bank the meat at the depot
+            //   2. meat lying around      -> collect the nearest piece nobody else is fetching
+            //   3. just killed something  -> wait a moment at the body for the drops
+            //   4. a dragon to hunt       -> hunt it
+            //   5. nothing to do          -> bank a half-full basket (or after a short wait), else go home
+            if (back.IsFull)
             {
-                var drop = FindDrop();
-                if (drop != null) { walker.GoTo(drop.transform.position); return; }
-                if (Time.time < timeout) { walker.GoTo(lootCenter); return; }
-                duty = Duty.Idle;
+                claim = null;
+                Deliver(game);
+                return;
             }
-
-            if (duty == Duty.Delivering && back.IsEmpty) duty = Duty.Idle;
-            if (duty != Duty.Delivering && !back.IsFull)
-                target = FindPrey(position, game.Save.GetLevel("soldierarmor") > 0);
+            claim = NearestDrop(position, Balance.SoldierLootSearch, true);
+            if (claim != null)
+            {
+                duty = Duty.Looting;
+                idleSince = Time.time;
+                walker.GoTo(claim.transform.position);
+                return;
+            }
+            if (duty == Duty.Looting && Time.time < timeout)
+            {
+                walker.GoTo(lootCenter);
+                return;
+            }
+            target = FindPrey(position, game.Save.GetLevel("soldierarmor") > 0);
             if (target != null)
             {
                 duty = Duty.Hunting;
+                idleSince = Time.time;
                 timeout = Time.time + Balance.SoldierHuntTimeout;
                 Chase(target);
+                return;
             }
-            else if (!back.IsEmpty && game.Depot.isActiveAndEnabled)
+            if (duty != Duty.Delivering && duty != Duty.Idle) idleSince = Time.time;
+            bool worthIt = back.Count * 2 >= back.Capacity || Time.time - idleSince > Balance.SoldierIdleBank;
+            if (!back.IsEmpty && (duty == Duty.Delivering || worthIt))
             {
-                duty = Duty.Delivering;
-                walker.GoTo(game.Depot.InZone.transform.position);
+                Deliver(game);
+                return;
             }
-            else
-            {
-                duty = Duty.Idle;
-                walker.GoTo(home);
-            }
+            duty = Duty.Idle;
+            walker.GoTo(home);
+        }
+
+        private void Deliver(Game game)
+        {
+            if (!game.Depot.isActiveAndEnabled) { duty = Duty.Idle; walker.GoTo(home); return; }
+            duty = Duty.Delivering;
+            walker.GoTo(game.Depot.InZone.transform.position);
         }
 
         private void Chase(Dragon dragon)
         {
             Vector3 position = dragon.transform.position;
-            if ((position - transform.position).sqrSqr() > fighter.Range * fighter.Range)
-                walker.GoTo(position, fighter.Range - Balance.NavigationArrivalTolerance * 2f);
+            // Stop as soon as the sword reaches the body; no need to walk into the dragon.
+            if (!Fighter.InReach(transform.position, dragon, fighter.Range * 0.85f))
+                walker.GoTo(position, Mathf.Max(0.3f, fighter.Range * 0.7f + Fighter.BodyRadius(dragon) - Balance.NavigationArrivalTolerance));
             else
             {
                 walker.Halt();
@@ -207,22 +238,28 @@ namespace DragonKebab
             return best;
         }
 
-        private LooseItem FindDrop()
+        // Nearest ready meat in the forest within range; reserved: skip pieces another soldier is fetching.
+        private LooseItem NearestDrop(Vector3 position, float range, bool reserved)
         {
             LooseItem nearest = null;
-            float best = float.PositiveInfinity;
+            float best = range * range;
             foreach (var drop in LooseItem.All)
             {
-                if (!drop.Ready || drop.Type != ItemType.Meat
-                    || drop.transform.position.z > World.MaxZ
-                    || (drop.transform.position - lootCenter).sqrSqr() > Balance.SoldierLootRange * Balance.SoldierLootRange) continue;
-
-                float distance = (drop.transform.position - transform.position).sqrSqr();
+                if (!drop.Ready || drop.Type != ItemType.Meat || drop.transform.position.z > World.MaxZ) continue;
+                float distance = (drop.transform.position - position).sqrSqr();
                 if (distance >= best) continue;
+                if (reserved && TakenByOther(drop)) continue;
                 nearest = drop;
                 best = distance;
             }
             return nearest;
+        }
+
+        private bool TakenByOther(LooseItem drop)
+        {
+            foreach (var soldier in All)
+                if (soldier != this && soldier.claim == drop && soldier.duty == Duty.Looting) return true;
+            return false;
         }
     }
 

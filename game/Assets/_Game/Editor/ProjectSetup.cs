@@ -35,6 +35,9 @@ namespace DragonKebab.EditorTools
             Debug.Log("[Setup] Dragon Kebab projesi hazır.");
         }
 
+        // Game font: Titan One (SIL OFL) in Resources/Fonts. Its .meta lists Inter Black (SIL OFL) as the
+        // fallback font, which draws the glyphs Titan One lacks (capital dotted I, arrows).
+
         private static void ConfigureUrp()
         {
             Directory.CreateDirectory(RenderFolder);

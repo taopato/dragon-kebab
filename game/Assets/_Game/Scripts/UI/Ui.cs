@@ -6,7 +6,9 @@ namespace DragonKebab
     public static class Ui
     {
         private static Font font;
-        public static Font Font => font ? font : font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        // Chunky game font (Titan One, SIL OFL) with the built-in font as a last resort.
+        public static Font Font => font ? font : font = Resources.Load<Font>("Fonts/TitanOne-Regular") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        public static bool GameFont => Font != null && Font.name.StartsWith("Titan");
 
         public static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
         {
@@ -37,8 +39,9 @@ namespace DragonKebab
             var t = rt.gameObject.AddComponent<Text>();
             t.font = Font;
             t.text = text;
-            t.fontSize = size;
-            t.fontStyle = FontStyle.Bold;
+            // Titan One is wider and already heavy: slightly smaller, no faux bold.
+            t.fontSize = GameFont ? Mathf.RoundToInt(size * 0.86f) : size;
+            t.fontStyle = GameFont ? FontStyle.Normal : FontStyle.Bold;
             t.color = color;
             t.alignment = align;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
