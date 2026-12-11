@@ -225,6 +225,13 @@ namespace DragonKebab
         };
         public const float LavaRadius = 1.3f, LavaPeriod = 9f, LavaWarning = 1.6f, LavaErupt = 2f, LavaTick = 0.5f;
         public const int LavaDamage = 6;
+
+        // Desert caravan (ANALIZ §4.3): heat wears patience; caravans bring big orders; an oasis spring helps.
+        public const float DesertPatienceDrain = 1.25f, SpringAyranBoost = 1.5f;
+        public const float CaravanFirst = 35f, CaravanInterval = 70f, CaravanPatience = 2f;
+        public const int CaravanOrder = 5, CaravanAyran = 2, CaravanTip = 25, SpringPrice = 220;
+        public static readonly Vector3 SpringPos = new Vector3(-3.2f, 0f, 2.4f);
+        public static readonly Vector3 SpringPad = new Vector3(-3.2f, 0f, 0.4f);
         public const float SoldierLootSearch = 14f;   // soldiers collect any meat this close, whoever killed the dragon
         public const float SoldierIdleBank = 4f;      // with nothing to do, bank a small load after this many seconds
         public const float SoldierDefenseRange = 8f;

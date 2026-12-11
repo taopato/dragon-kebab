@@ -11,6 +11,98 @@ namespace DragonKebab
         {
             if (theme == RegionTheme.Ice) Snow(scenery, sun);
             if (theme == RegionTheme.Fire) Volcanic(scenery, sun);
+            if (theme == RegionTheme.Desert) Sandy(scenery, sun);
+        }
+
+        // Desert caravan stop: rippled sand, dusty dry greens, sun-bleached rocks, bright hazy light, drifting dust.
+        private static void Sandy(Transform scenery, Light sun)
+        {
+            var clones = new Dictionary<Material, Material>();
+            var sand = SandTexture();
+            foreach (var r in scenery.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer) continue;
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null || !m.HasProperty("_BaseColor")) continue;
+                    if (!clones.TryGetValue(m, out var c)) clones[m] = c = Dry(m, sand);
+                    if (c != m) { mats[i] = c; changed = true; }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+            if (sun != null) sun.color = Art.Hex("#FFF1D2");
+            RenderSettings.ambientSkyColor = Art.Hex("#F6E3BC");
+            RenderSettings.ambientEquatorColor = Art.Hex("#D9BC8E");
+            RenderSettings.ambientGroundColor = Art.Hex("#9A7A55");
+            RenderSettings.fogColor = Art.Hex("#F0DDB6");
+            Dust.Create();
+        }
+
+        private static Material Dry(Material m, Texture2D sand)
+        {
+            Color col = m.GetColor("_BaseColor");
+            string name = m.name;
+            if (name.StartsWith("Meadow"))
+            {
+                var c = new Material(m) { name = "Sand ground" };
+                c.SetTexture("_BaseMap", sand);
+                c.SetColor("_BaseColor", Color.white);
+                return c;
+            }
+            if (name.StartsWith("Sandstone"))
+            {
+                bool courtyard = col.r > 0.85f;
+                if (courtyard) return m;   // the stone courtyard already belongs in the desert
+                var c = new Material(m) { name = m.name + " packed sand" };
+                c.SetTexture("_BaseMap", sand);
+                c.SetColor("_BaseColor", Art.Hex("#D8B27C"));
+                return c;
+            }
+            Color.RGBToHSV(col, out float h, out float s, out float v);
+            if (h > 0.17f && h < 0.45f && s > 0.18f)
+            {
+                var leaf = new Material(m) { name = m.name + " dry" };
+                leaf.SetColor("_BaseColor", Color.Lerp(col, Art.Hex("#A9A04E"), 0.4f));
+                return leaf;
+            }
+            if (s < 0.12f && v > 0.35f && v < 0.9f)
+            {
+                var rock = new Material(m) { name = m.name + " sandrock" };
+                rock.SetColor("_BaseColor", Color.Lerp(col, Art.Hex("#C9986A"), 0.55f));
+                return rock;
+            }
+            return m;
+        }
+
+        // Warm sand with soft wind ripples and a few darker grains; tiles.
+        private static Texture2D sandTex;
+        private static Texture2D SandTexture()
+        {
+            if (sandTex != null) return sandTex;
+            const int n = 256;
+            sandTex = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "sand" };
+            var px = new Color[n * n];
+            Color low = Art.Hex("#E2C38C"), high = Art.Hex("#F4DDB0");
+            var rng = new System.Random(13);
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = x / (float)n, v = y / (float)n;
+                float a = u * Mathf.PI * 2f, b = v * Mathf.PI * 2f;
+                float warp = Mathf.PerlinNoise(1f + Mathf.Cos(a) * 1.2f, 3f + Mathf.Sin(b) * 1.2f);
+                float ripple = Mathf.Sin((v * 9f + warp * 1.6f) * Mathf.PI * 2f) * 0.5f + 0.5f;
+                float patch = Mathf.PerlinNoise(5f + Mathf.Sin(a) * 2.5f, 7f + Mathf.Cos(b) * 2.5f);
+                Color c = Color.Lerp(low, high, Mathf.Clamp01(ripple * 0.45f + patch * 0.55f));
+                if (rng.NextDouble() < 0.01) c *= 0.88f;
+                c.a = 1f;
+                px[y * n + x] = c;
+            }
+            sandTex.SetPixels(px);
+            sandTex.Apply(true);
+            return sandTex;
         }
 
         // Fire Valley: ash ground, red-gold leaves, dark basalt rocks, a hot hazy light and embers in the air.
@@ -210,6 +302,56 @@ namespace DragonKebab
             var snowy = new Material(m) { name = m.name + " snow" };
             snowy.SetColor("_BaseColor", Color.Lerp(col, Art.Hex("#EAF2F8"), 0.78f));
             return snowy;
+        }
+    }
+
+    // Fine dust blowing sideways across the desert village.
+    public sealed class Dust : MonoBehaviour
+    {
+        public static Dust Create()
+        {
+            var g = new GameObject("Dust");
+            var d = g.AddComponent<Dust>();
+            var ps = g.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true;
+            main.startLifetime = 4f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+            main.startColor = new Color(0.96f, 0.86f, 0.66f, 0.7f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 300;
+            var emission = ps.emission;
+            emission.rateOverTime = 50f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(30f, 2.5f, 30f);
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(1.6f, 2.6f);
+            vel.y = new ParticleSystem.MinMaxCurve(-0.05f, 0.1f);
+            vel.z = new ParticleSystem.MinMaxCurve(-0.2f, 0.2f);
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+            var r = g.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = Art.ParticleBase;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ps.Play();
+            return d;
+        }
+
+        private void LateUpdate()
+        {
+            var game = Game.I;
+            if (game == null || game.Player == null) return;
+            Vector3 p = game.Player.transform.position;
+            transform.position = new Vector3(p.x - 6f, 1.3f, p.z + 3f);
         }
     }
 

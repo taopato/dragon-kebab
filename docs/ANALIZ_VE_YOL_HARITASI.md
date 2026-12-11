@@ -176,6 +176,7 @@ Ortak kural: çekirdek döngü aynı kalır (avla → depola → pişir → sat 
 - **Yeni kural:** lav çatlakları zamanla parlar ve 2 saniye yanar. Üstünde duran oyuncu ya da işçi hasar alır. Izgaralar lav ısısıyla **iki kat hızlı** pişirir, ama ızgara çevresinde zaman zaman alev püskürür ve bina 5 sn kapanır.
 - **Açılış:** **Su kuyusu ve kova komisi.** Yanan binayı söndürür, kapanma süresini kısaltır.
 - **Yeni et ve tarif:** ateş ejderi eti → **Ateşli Dürüm**, yüksek fiyatlı.
+- **Durum (2026-12-12, 426376d):** uygulandı — World/Volcano.cs. Farklar: lav çatlakları yalnız ormanda (köy lojistiği bozulmasın), ızgara ×2 yerine ×1,4; alev 10 sn ve oyuncu yanında durarak söndürür; Ateşli Dürüm henüz yok.
 
 ### 4.3 Çöl Kervanı: su ve kervan siparişi
 

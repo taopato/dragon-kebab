@@ -47,7 +47,9 @@ namespace DragonKebab
 
             // Forest: dense trees on the edges, a few clumps inside.
             var rng = new System.Random(7);
-            string[] trees = { "tree_default", "tree_oak", "tree_detailed", "tree_fat", "tree_pineRoundA", "tree_cone", "tree_pineTallA" };
+            string[] trees = Regions.Playing.Theme == RegionTheme.Desert
+                ? new[] { "tree_palm", "tree_palmBend", "tree_palmTall", "tree_palm", "cactus_tall", "tree_palmTall", "cactus_short" }
+                : new[] { "tree_default", "tree_oak", "tree_detailed", "tree_fat", "tree_pineRoundA", "tree_cone", "tree_pineTallA" };
             for (int i = 0; i < 46; i++)
             {
                 bool left = i % 2 == 0;
