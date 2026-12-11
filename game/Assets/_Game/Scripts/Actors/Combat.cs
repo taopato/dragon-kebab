@@ -1,0 +1,187 @@
+using UnityEngine;
+
+namespace DragonKebab
+{
+    // Auto-attacks the nearest dragon in range (player, soldiers).
+    public sealed class Fighter : MonoBehaviour
+    {
+        public int Damage = 1;
+        public float Interval = 0.4f, Range = 2f;
+        public Rig Rig;
+        public bool WaveOnly;
+        public Dragon Current { get; private set; }
+        private float cooldown;
+
+        private void Update()
+        {
+            cooldown -= Time.deltaTime;
+            Current = Nearest(transform.position, Range, WaveOnly);
+            if (Current == null || cooldown > 0f) return;
+            cooldown = Interval;
+            Rig?.Swing();
+            Dragon target = Current;
+            Tween.Delay(0.08f, () => { if (target != null && !target.Dead) target.Hit(Damage, transform.position); });
+        }
+
+        public static Dragon Nearest(Vector3 p, float range, bool waveOnly = false, bool forestOnly = false)
+        {
+            Dragon best = null;
+            float bestD = range * range;
+            foreach (var d in Dragon.All)
+            {
+                if (d.Dead || (waveOnly && !d.Wave) || (forestOnly && d.Wave)) continue;
+                Vector3 v = d.transform.position - p;
+                v.y = 0f;
+                float sq = v.sqrMagnitude;
+                if (sq < bestD) { bestD = sq; best = d; }
+            }
+            return best;
+        }
+    }
+
+    // Archer tower that shoots arrows at any dragon in range.
+    public sealed class Tower : MonoBehaviour
+    {
+        private float cooldown;
+        private Transform archer;
+        private Vector3 muzzle;
+
+        public static Tower Create(Transform parent, Vector3 pos)
+        {
+            var root = Art.Empty("Tower", parent, pos);
+            var t = root.AddComponent<Tower>();
+            Art.Model("Kenney/Castle/towerSquareBase", root.transform, Vector3.zero, 2.0f, 0f, true);
+            var mid = Art.Model("Kenney/Castle/towerSquareMid", root.transform, Vector3.zero, 2.0f, 0f, true);
+            float baseH = Art.Bounds(root.transform.GetChild(0).gameObject).size.y;
+            mid.transform.localPosition = new Vector3(0, baseH, 0);
+            float top = baseH + Art.Bounds(mid).size.y;
+            t.archer = Art.Model("Kenney/Castle/knightBlue", root.transform, new Vector3(0, top, 0), 1.2f, 180f).transform;
+            var flag = Art.Model("Kenney/Castle/flagBlue", root.transform, new Vector3(0.75f, top, 0.75f), 1.4f);
+            t.muzzle = new Vector3(0, top + 0.8f, 0);
+            Art.Decal(root.transform, Vector3.zero, 3.4f, Sprites.Ring, new Color(1f, 0.3f, 0.3f, 0.08f)).transform.localScale = new Vector3(Balance.TowerRange * 2f, Balance.TowerRange * 2f, 1f);
+            return t;
+        }
+
+        private void Update()
+        {
+            cooldown -= Time.deltaTime;
+            Dragon target = Fighter.Nearest(transform.position, Balance.TowerRange);
+            if (target == null) return;
+            Vector3 look = target.transform.position - transform.position;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f) archer.rotation = Quaternion.Slerp(archer.rotation, Quaternion.LookRotation(-look), Time.deltaTime * 10f);
+            if (cooldown > 0f) return;
+            cooldown = Balance.TowerInterval;
+            Arrow.Fire(transform.TransformPoint(muzzle), target, Balance.TowerDamage);
+            Tween.Pop(archer, 0.15f, 0.15f, archer.localScale);
+        }
+    }
+
+    public sealed class Arrow : MonoBehaviour
+    {
+        private Dragon target;
+        private Vector3 from, lastTarget;
+        private float t, duration;
+        private int damage;
+
+        public static void Fire(Vector3 from, Dragon target, int damage)
+        {
+            var g = new GameObject("Arrow");
+            Art.Prim(PrimitiveType.Cube, g.transform, Vector3.zero, new Vector3(0.05f, 0.05f, 0.7f), Art.Hex("#8D6E63"), default, false);
+            Art.Prim(PrimitiveType.Cube, g.transform, new Vector3(0, 0, 0.38f), new Vector3(0.1f, 0.1f, 0.12f), Art.Hex("#B0BEC5"), new Vector3(45, 45, 0), false);
+            Art.Prim(PrimitiveType.Cube, g.transform, new Vector3(0, 0, -0.32f), new Vector3(0.16f, 0.02f, 0.14f), Color.white, default, false);
+            var a = g.AddComponent<Arrow>();
+            a.from = from;
+            a.target = target;
+            a.damage = damage;
+            a.lastTarget = target.transform.position + Vector3.up * 0.6f;
+            a.duration = Mathf.Clamp(Vector3.Distance(from, a.lastTarget) / 18f, 0.15f, 0.5f);
+            g.transform.position = from;
+            Sfx.Play(Sfx.Whoosh, 0.15f, 1.6f);
+        }
+
+        private void Update()
+        {
+            if (target != null && !target.Dead) lastTarget = target.transform.position + Vector3.up * 0.6f;
+            t += Time.deltaTime / duration;
+            Vector3 p = Vector3.Lerp(from, lastTarget, t) + Vector3.up * Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI) * 1.2f;
+            Vector3 dir = p - transform.position;
+            if (dir.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(dir);
+            transform.position = p;
+            if (t < 1f) return;
+            if (target != null && !target.Dead) target.Hit(damage, from);
+            Destroy(gameObject);
+        }
+    }
+
+    // Wooden gate in the wall; wave dragons must break it before entering.
+    public sealed class Gate : MonoBehaviour
+    {
+        public bool Built;
+        public int Hp;
+        public bool Alive => Built && Hp > 0;
+        private GameObject visual;
+        private Transform hpFill;
+        private GameObject hpBar;
+
+        public static Gate Create(Transform parent, Vector3 pos)
+        {
+            var g = Art.Empty("Gate", parent, pos).AddComponent<Gate>();
+            g.visual = Art.Model("Kenney/Castle/gate", g.transform, Vector3.zero, 3.2f, 90f, true);
+            g.visual.SetActive(false);
+            g.hpBar = Art.Empty("Hp", g.transform, new Vector3(0, 3.6f, 0));
+            Art.Prim(PrimitiveType.Quad, g.hpBar.transform, Vector3.zero, new Vector3(2f, 0.2f, 1f), Color.black, default, false)
+                .GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#2B1B17"));
+            g.hpFill = Art.Prim(PrimitiveType.Quad, g.hpBar.transform, new Vector3(0, 0, -0.01f), new Vector3(1.9f, 0.13f, 1f), Color.green, default, false).transform;
+            g.hpFill.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#66BB6A"));
+            g.hpBar.SetActive(false);
+            return g;
+        }
+
+        public void Build(bool animate)
+        {
+            Built = true;
+            Hp = Balance.GateHealth;
+            visual.SetActive(true);
+            if (animate) Tween.ScaleIn(visual.transform, Vector3.one);
+            UpdateBar();
+        }
+
+        public void Repair()
+        {
+            if (!Built) return;
+            bool wasDown = Hp <= 0;
+            Hp = Balance.GateHealth;
+            if (wasDown) { visual.SetActive(true); Tween.ScaleIn(visual.transform, Vector3.one); }
+            UpdateBar();
+        }
+
+        public void Damage(int amount)
+        {
+            if (!Alive) return;
+            Hp = Mathf.Max(0, Hp - amount);
+            Tween.Pop(visual.transform, 0.08f, 0.15f, Vector3.one);
+            Sfx.Play(Sfx.Hit, 0.5f, 0.6f);
+            Art.Burst(transform.position + Vector3.up * 1.5f, Art.Hex("#A1887F"), 6, 0.3f, 3f, 0.5f, 1f);
+            UpdateBar();
+            if (Hp == 0)
+            {
+                Art.Burst(transform.position + Vector3.up, Art.Hex("#8D6E63"), 30, 0.5f, 5f, 0.9f, 1.5f);
+                visual.SetActive(false);
+                Game.I.Hud.Toast("Kapı kırıldı!");
+            }
+        }
+
+        private void UpdateBar()
+        {
+            hpBar.SetActive(Built && Hp > 0 && Hp < Balance.GateHealth);
+            hpFill.localScale = new Vector3(1.9f * Hp / Balance.GateHealth, 0.13f, 1f);
+            hpFill.localPosition = new Vector3(-0.95f * (1f - (float)Hp / Balance.GateHealth), 0, -0.01f);
+        }
+
+        private void Update()
+        {
+            if (hpBar.activeSelf) hpBar.transform.rotation = Game.I.Cam.transform.rotation;
+        }
+    }
+}

@@ -1,0 +1,71 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace DragonKebab
+{
+    [Serializable]
+    public sealed class SaveData
+    {
+        public int version = 1;
+        public int money;
+        public int wave;
+        public int tutorialStep;
+        public List<string> unlocked = new List<string>();
+        public List<string> partialIds = new List<string>();
+        public List<int> partialPaid = new List<int>();
+
+        public bool IsUnlocked(string id) => unlocked.Contains(id);
+
+        public void Unlock(string id)
+        {
+            if (!unlocked.Contains(id)) unlocked.Add(id);
+            SetPaid(id, 0);
+        }
+
+        public int GetPaid(string id)
+        {
+            int i = partialIds.IndexOf(id);
+            return i >= 0 ? partialPaid[i] : 0;
+        }
+
+        public void SetPaid(string id, int paid)
+        {
+            int i = partialIds.IndexOf(id);
+            if (paid <= 0)
+            {
+                if (i >= 0) { partialIds.RemoveAt(i); partialPaid.RemoveAt(i); }
+                return;
+            }
+            if (i >= 0) partialPaid[i] = paid;
+            else { partialIds.Add(id); partialPaid.Add(paid); }
+        }
+
+        public string ToJson() => JsonUtility.ToJson(this);
+
+        public static SaveData FromJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return new SaveData();
+            try
+            {
+                var data = JsonUtility.FromJson<SaveData>(json) ?? new SaveData();
+                if (data.partialIds.Count != data.partialPaid.Count) { data.partialIds.Clear(); data.partialPaid.Clear(); }
+                return data;
+            }
+            catch (Exception) { return new SaveData(); }
+        }
+
+        public static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
+
+        public static SaveData Load() => File.Exists(FilePath) ? FromJson(File.ReadAllText(FilePath)) : new SaveData();
+
+        public void Write()
+        {
+            string tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, ToJson());
+            if (File.Exists(FilePath)) File.Delete(FilePath);
+            File.Move(tmp, FilePath);
+        }
+    }
+}

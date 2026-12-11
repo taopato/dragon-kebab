@@ -1,0 +1,114 @@
+using UnityEngine;
+
+namespace DragonKebab
+{
+    // Moves items between a carrier's back stack and the zones it stands in, and picks up loose drops.
+    public sealed class Interactor : MonoBehaviour
+    {
+        public ItemStack Back;
+        public bool IsPlayer;
+        public bool CanFeedGrills = true;
+        public bool CanTakeKebabs = true;
+        public bool CanCollectLoose = true;
+        public System.Action OnTransfer;
+
+        private float timer;
+
+        private void Update()
+        {
+            timer -= Time.deltaTime;
+            if (timer > 0f) return;
+            timer = Balance.TransferInterval;
+            Vector3 p = transform.position;
+            var zones = Zone.All;
+            for (int i = zones.Count - 1; i >= 0; i--)
+            {
+                Zone z = zones[i];
+                if (z == null || !z.Usable || !z.Contains(p)) continue;
+                Handle(z);
+            }
+            if (CanCollectLoose) CollectLoose(p);
+        }
+
+        private void Handle(Zone z)
+        {
+            switch (z.Kind)
+            {
+                case ZoneKind.GrillIn:
+                    if (!CanFeedGrills) return;
+                    z.MarkOccupied();
+                    Give(z.Stack, ItemType.Meat);
+                    break;
+                case ZoneKind.GrillOut:
+                    if (!CanTakeKebabs) return;
+                    z.MarkOccupied();
+                    Take(z.Stack, ItemType.Kebab);
+                    break;
+                case ZoneKind.Register:
+                    if (IsPlayer) Game.I.Counter.PlayerAtRegister();
+                    if (!CanTakeKebabs && !IsPlayer) return;
+                    z.MarkOccupied();
+                    Give(z.Stack, ItemType.Kebab);
+                    break;
+                case ZoneKind.Money:
+                    if (!IsPlayer) return;
+                    z.MarkOccupied();
+                    for (int k = 0; k < 2; k++) CollectMoney(z.Stack);
+                    break;
+                case ZoneKind.Unlock:
+                    if (IsPlayer && z.Pad != null) z.Pad.PayFrom(transform);
+                    break;
+            }
+        }
+
+        private void Give(ItemStack target, ItemType type)
+        {
+            if (target == null || !target.CanAccept(type) || Back.CountOf(type) == 0) return;
+            Item item = Back.TakeTop(type);
+            target.Add(item, true, 0.7f);
+            OnTransfer?.Invoke();
+            if (IsPlayer) Sfx.Play(Sfx.Drop, 0.35f, 1f + target.Count * 0.01f);
+        }
+
+        private void Take(ItemStack source, ItemType type)
+        {
+            if (source == null || source.CountOf(type) == 0 || Back.IsFull) return;
+            Item item = source.TakeTop(type);
+            Back.Add(item, true, 0.7f);
+            OnTransfer?.Invoke();
+            if (IsPlayer) Sfx.Play(Sfx.Pick, 0.35f, 1f + Back.Count * 0.03f);
+        }
+
+        private void CollectMoney(ItemStack pile)
+        {
+            if (pile == null || pile.IsEmpty) return;
+            Item bill = pile.TakeTop();
+            int value = bill.Value;
+            Vector3 target = transform.InverseTransformPoint(transform.position + Vector3.up * 1.2f);
+            Tween.FlyTo(bill.transform, transform, target, 0.22f, 0.8f, () =>
+            {
+                ItemFactory.Release(bill);
+                Game.I.Economy.Add(value);
+            });
+            Sfx.Play(Sfx.Coin, 0.3f, 1f + Mathf.Repeat(Time.time * 3f, 0.4f));
+            Haptics.Light();
+        }
+
+        private void CollectLoose(Vector3 p)
+        {
+            var loose = LooseItem.All;
+            for (int i = loose.Count - 1; i >= 0; i--)
+            {
+                LooseItem l = loose[i];
+                if (l == null || !l.Ready || Back.IsFull) continue;
+                Vector3 d = l.transform.position - p;
+                d.y = 0f;
+                if (d.sqrMagnitude > Balance.PickupRadius * Balance.PickupRadius) continue;
+                Item item = l.Claim();
+                Back.Add(item, true, 1.1f);
+                if (IsPlayer) Sfx.Play(Sfx.Pick, 0.4f, 1f + Back.Count * 0.04f);
+                return;
+            }
+        }
+    }
+}

@@ -1,0 +1,79 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DragonKebab
+{
+    public static class Ui
+    {
+        private static Font font;
+        public static Font Font => font ? font : font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        public static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
+        {
+            var g = new GameObject(name, typeof(RectTransform));
+            var rt = (RectTransform)g.transform;
+            rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            return rt;
+        }
+
+        public static Image Image(Transform parent, Sprite sprite, Color color, Vector2 pos, Vector2 size, Vector2? anchor = null)
+        {
+            var rt = Rect("Image", parent, anchor ?? new Vector2(0.5f, 0.5f), pos, size);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.color = color;
+            img.raycastTarget = false;
+            if (sprite == Sprites.RoundRect) img.type = UnityEngine.UI.Image.Type.Sliced;
+            return img;
+        }
+
+        public static Text Label(Transform parent, string text, int size, Color color, Vector2 pos, Vector2 box, Vector2? anchor = null, TextAnchor align = TextAnchor.MiddleCenter)
+        {
+            var rt = Rect("Label", parent, anchor ?? new Vector2(0.5f, 0.5f), pos, box);
+            var t = rt.gameObject.AddComponent<Text>();
+            t.font = Font;
+            t.text = text;
+            t.fontSize = size;
+            t.fontStyle = FontStyle.Bold;
+            t.color = color;
+            t.alignment = align;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        public static Outline Outline(Graphic g, Color c, float d = 3f)
+        {
+            var o = g.gameObject.AddComponent<Outline>();
+            o.effectColor = c;
+            o.effectDistance = new Vector2(d, -d);
+            return o;
+        }
+
+        // Billboard world-space canvas for labels floating above objects.
+        public static Canvas WorldCanvas(Transform parent, Vector3 localPos, Vector2 size, float scale)
+        {
+            var g = new GameObject("WorldCanvas", typeof(RectTransform));
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = localPos;
+            var c = g.AddComponent<Canvas>();
+            c.renderMode = RenderMode.WorldSpace;
+            var rt = (RectTransform)g.transform;
+            rt.sizeDelta = size;
+            rt.localScale = Vector3.one * scale;
+            return c;
+        }
+
+        public static string Money(int v)
+        {
+            if (v >= 1000000) return (v / 1000000f).ToString("0.#") + "M";
+            if (v >= 10000) return (v / 1000f).ToString("0.#") + "K";
+            return v.ToString();
+        }
+    }
+}

@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DragonKebab
+{
+    public enum ItemType { Meat, Kebab, Money }
+
+    public sealed class Item : MonoBehaviour
+    {
+        public ItemType Type;
+        public int Value;
+
+        public static float Height(ItemType t) => t == ItemType.Meat ? 0.2f : t == ItemType.Kebab ? 0.15f : 0.11f;
+    }
+
+    // Pools the stackable item visuals.
+    public static class ItemFactory
+    {
+        private static readonly Dictionary<ItemType, Stack<Item>> pool = new Dictionary<ItemType, Stack<Item>>();
+        private static Transform poolRoot;
+
+        public static Item Get(ItemType type, Vector3 worldPos, int value = 0)
+        {
+            if (!pool.TryGetValue(type, out Stack<Item> stack)) pool[type] = stack = new Stack<Item>();
+            Item item = null;
+            while (stack.Count > 0 && item == null) item = stack.Pop();
+            if (item == null) item = Build(type);
+            item.gameObject.SetActive(true);
+            item.transform.SetParent(null);
+            item.transform.position = worldPos;
+            item.transform.rotation = Quaternion.identity;
+            item.transform.localScale = Vector3.one;
+            item.Value = value;
+            return item;
+        }
+
+        public static void Release(Item item)
+        {
+            if (item == null) return;
+            Tween.Kill(item.transform);
+            if (poolRoot == null) poolRoot = new GameObject("ItemPool").transform;
+            item.transform.SetParent(poolRoot, false);
+            item.gameObject.SetActive(false);
+            if (!pool.TryGetValue(item.Type, out Stack<Item> stack)) pool[item.Type] = stack = new Stack<Item>();
+            stack.Push(item);
+        }
+
+        private static Item Build(ItemType type)
+        {
+            var root = new GameObject(type.ToString());
+            var item = root.AddComponent<Item>();
+            item.Type = type;
+            switch (type)
+            {
+                case ItemType.Meat:
+                    Art.Model("Kenney/Food/meatRaw", root.transform, Vector3.zero, 0.5f, 0f, true);
+                    break;
+                case ItemType.Kebab:
+                    var plate = Art.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.02f, 0), new Vector3(0.5f, 0.02f, 0.5f), Art.Hex("#F4EEE0"));
+                    plate.name = "Plate";
+                    var sk = Art.Model("Kenney/Food/skewer", root.transform, new Vector3(0, 0.05f, 0), 0.62f, 35f, true);
+                    sk.transform.localScale = new Vector3(1.25f, 1.6f, 1.25f);
+                    break;
+                case ItemType.Money:
+                    Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0, 0.05f, 0), new Vector3(0.52f, 0.1f, 0.3f), Art.Hex("#58B947"));
+                    Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0, 0.05f, 0), new Vector3(0.12f, 0.104f, 0.304f), Art.Hex("#E8F5C8"));
+                    break;
+            }
+            return item;
+        }
+    }
+}
