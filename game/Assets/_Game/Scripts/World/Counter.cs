@@ -184,6 +184,7 @@ namespace DragonKebab
             Pay(MoneyPile, front.transform.position, front.Order, front.AyranOrder, front.Tip, front.PatienceRatio, front.Dish,
                 front.SpecialOrder);
             Sold += front.Order + front.SpecialOrder;
+            if (front.Dish == ItemType.Kebab) Game.I.RecordKebabSale(front.Order);
             AdanaSold += (front.Dish == ItemType.Adana ? front.Order : 0) + front.SpecialOrder;
             if (front.Multi) MultiOrders++;
             if (front.Vip) VipServed++;

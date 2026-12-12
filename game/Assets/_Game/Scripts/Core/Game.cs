@@ -57,6 +57,22 @@ namespace DragonKebab
                 HappyStreak = Mathf.Min(HappyStreak + 1, Balance.MaxHappyStreak);
         }
 
+        public void RecordKebabSale(int count)
+        {
+            if (count <= 0) return;
+            int before = Save.regionKebabs;
+            Save.regionKebabs = (int)Math.Min((long)before + count, int.MaxValue);
+            if (before < Balance.RegionStarKebabs && Save.regionKebabs >= Balance.RegionStarKebabs) AwardRegionStars();
+        }
+
+        public void AwardRegionStars()
+        {
+            int gems = Save.AwardStars(Regions.Playing.Id);
+            if (gems <= 0) return;
+            Hud.Toast(Loc.F("stars.reward", gems));
+            SaveNow();
+        }
+
         public void LoseOrder(Vector3 from)
         {
             LostOrders++;
@@ -107,6 +123,7 @@ namespace DragonKebab
                 Dev.Shots.RemoveAll(shot => shot.time <= Time.time);
             }
             Save.InitializeGemWallet();
+            foreach (var region in Regions.All) Save.AwardStars(region.Id);
             if (Dev.Money > 0) Save.money = Dev.Money;
             if (!string.IsNullOrEmpty(Dev.Region)) Save.region = Dev.Region;
             bool masterStart = Save.GrantMasterStart(Regions.PlayingIndex, Debug.isDebugBuild && Dev.Fresh && !string.IsNullOrEmpty(Dev.Region));
@@ -156,6 +173,9 @@ namespace DragonKebab
             Upgrades.Define();
             DefineUnlocks(root, tent);
             Unlocks.Prioritize(RegionProfile.Current.EarlyUnlocks);
+            if (Regions.IsDone(Regions.Playing.Id) && Save.unlocked.Count == 0)
+                foreach (var def in Unlocks.Defs)
+                    if (def.Id != "king" && def.Id != "cook2") Save.Unlock(def.Id);
             Unlocks.RestoreAll();
             var navigation = VillageNavigation.Create(root);
             var courtyard = root.GetComponentInChildren<CourtyardTiles>();
@@ -287,7 +307,7 @@ namespace DragonKebab
             u.Add("king", "u.king", Balance.KingPrice, World.GatePos + new Vector3(0f, 0f, -2.8f), a =>
             {
                 if (a) Waves.SummonKing();
-            }, () => VillageComplete());
+            }, () => VillageComplete() && !Regions.IsDone(Regions.Playing.Id));
 
             void AddChef(int index, string id, string look, Func<bool> available)
             {
@@ -312,6 +332,7 @@ namespace DragonKebab
             var region = Regions.Playing;
             if (Regions.IsDone(region.Id)) return;
             Regions.Complete(region.Id);
+            AwardRegionStars();
             if (Debug.isDebugBuild)
                 Debug.Log($"[Dev] region completed region={region.Id} diamonds={Save.diamonds}");
             Hud.Banner(Loc.T("region.won"), Art.Hex("#F9A825"));
@@ -332,16 +353,7 @@ namespace DragonKebab
         // Moves to another region: a fresh village there; money and every upgrade level travel along.
         public void Travel(string regionId)
         {
-            Save.region = regionId;
-            Save.unlocked.Clear();
-            Save.partialIds.Clear();
-            Save.partialPaid.Clear();
-            Save.wave = 0;
-            Save.questIndex = 0;
-            Save.questProgress = 0;
-            Save.questUnlock = "";
-            Save.tutorialStep = (int)Tutorial.Stage.Complete;
-            Save.fireWood = -1;
+            Save.SwitchVillage(Regions.Playing.Id, regionId);
             if (Debug.isDebugBuild && Dev.Fresh) testTravelSave = Save;
             SaveNow();
             Reload();

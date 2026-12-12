@@ -45,6 +45,7 @@ namespace DragonKebab
         private Canvas canvas;
         private RectTransform uiRoot, closeButton, card, cardButton;
         private Text cardTitle, cardStatus, cardBody, cardButtonText, toast;
+        private readonly Image[] regionStars = new Image[3];
         private Image cardButtonBg, progressFill;
         private RectTransform progressBar;
         private float toastUntil;
@@ -457,6 +458,9 @@ namespace DragonKebab
             card = Framed(safe, new Vector2(0f, 250f), new Vector2(960f, 440f), new Vector2(0.5f, 0f), Border, Panel);
             cardTitle = Ui.Label(card, "", 56, Gold, new Vector2(0f, 162f), new Vector2(900f, 70f));
             cardStatus = Ui.Label(card, "", 35, Cream, new Vector2(0f, 104f), new Vector2(900f, 50f));
+            for (int i = 0; i < regionStars.Length; i++)
+                regionStars[i] = Ui.Image(card, Sprites.Of(Sprites.Star), Gold, new Vector2(272f + i * 52f, 106f),
+                    new Vector2(43f, 43f));
             progressBar = Ui.Image(card, Sprites.RoundRect, Art.Hex("#151B17"), new Vector2(0f, 58f), new Vector2(760f, 30f)).rectTransform;
             progressFill = Ui.Image(progressBar, Sprites.RoundRect, Green, Vector2.zero, new Vector2(756f, 24f));
             progressFill.rectTransform.anchorMin = progressFill.rectTransform.anchorMax = new Vector2(0f, 0.5f);
@@ -563,7 +567,12 @@ namespace DragonKebab
                     button = Loc.T("map.play");
                     active = true;
                 }
-                else if (st == Regions.State.Done) { status = Loc.T("map.done"); button = Loc.T("map.done"); }
+                else if (st == Regions.State.Done)
+                {
+                    status = Loc.T("map.done");
+                    button = Loc.T("map.revisit");
+                    active = true;
+                }
                 else if (Regions.CanTravel(key))
                 {
                     status = Loc.T("map.open");
@@ -601,6 +610,14 @@ namespace DragonKebab
                 else if (Regions.ChestReady(i)) { status = Loc.T("map.chest.ready"); button = Loc.F("map.chest.take", Ui.Money(Regions.ChestReward(i))); active = true; }
                 else { status = Loc.F("map.chest.locked", Loc.T(Regions.NameKeys[i])); button = Loc.T("map.lockedbtn"); }
             }
+            int starFlags = key < 100 ? Game.I.Save.StarsFor(Regions.All[key].Id) : 0;
+            bool showStars = key < 100 && (key == Regions.PlayingIndex || Regions.IsDone(Regions.All[key].Id) || Regions.CanTravel(key));
+            for (int i = 0; i < regionStars.Length; i++)
+            {
+                regionStars[i].enabled = showStars;
+                regionStars[i].color = (starFlags & (1 << i)) != 0 ? Gold : Art.Hex("#6C7970");
+            }
+            if (showStars && key < 100 && Regions.IsDone(Regions.All[key].Id)) body += "\n" + Loc.T("stars.goal");
             cardStatus.text = status;
             cardBody.text = body;
             cardButtonText.text = button;
@@ -619,12 +636,23 @@ namespace DragonKebab
             return true;
         }
 
+        internal static bool DebugVisitPrevious()
+        {
+            int previous = Regions.PlayingIndex - 1;
+            if (!Debug.isDebugBuild || !IsOpen || previous < 0 || !Regions.IsDone(Regions.All[previous].Id)) return false;
+            Game.Dev.RevisitAt = -1f;
+            Debug.Log($"[Dev] Map VISIT {Regions.Playing.Id} → {Regions.All[previous].Id}");
+            I.Select(previous, false);
+            I.Act();
+            return true;
+        }
+
         private void Act()
         {
             if (selected < 100)
             {
                 var def = Regions.All[selected];
-                if (Regions.CanTravel(selected))
+                if (Regions.CanTravel(selected) || (selected != Regions.PlayingIndex && Regions.IsDone(def.Id)))
                 {
                     Sfx.Play(Sfx.Unlock, 0.7f, 1f);
                     Hide();

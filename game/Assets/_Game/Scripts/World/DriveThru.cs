@@ -91,6 +91,7 @@ namespace DragonKebab
             if (front.Wants > 0 || front.WantsAyran > 0) return;
             Counter.Pay(MoneyPile, front.transform.position + Vector3.up * 0.5f, front.Order, front.AyranOrder, front.Tip, front.PatienceRatio);
             Served++;
+            Game.I.RecordKebabSale(front.Order);
             Remove(front, false);
         }
 
