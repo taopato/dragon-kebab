@@ -126,7 +126,7 @@ Kurallar:
   - karenin üstünde açılacak şeyin yarı saydam **hayalet modeli** görünür (Grill → ızgara, Chef → şapkalı figür).
 - **Kabul:** Orman ve Çöl avlu ekran görüntüsü; 3 farklı açılış karesi yakın çekim.
 
-**P0-5 · Bölge silahları (K5)**
+**P0-5 · Bölge silahları (K5)** ✅ (`b84d1b3`)
 - İlkel küp silahlar yerine Orman'daki Kenney silah modelleri kullanılır, bölge rengiyle boyanır (`Art.Tint` / malzeme kopyası).
 - Üstüne küçük bir bölge süsü eklenir: buz kristali, alev, kum taşı, mor taş.
 - Seviye arttıkça model büyür (Orman'daki gibi).
@@ -261,6 +261,8 @@ Her bölgede 3 yıldız:
 
 **P0-4 · Fırın avlusu ve açılış önizlemeleri (`5bd5827`).** 42/42 EditMode. Orman ve Çöl taş avlu, bordür ve hamur tezgâhı çekimleri ile ızgara, kasiyer ve demirci önizlemeleri doğrulandı.
 
-**Sıradaki madde P0-5.** Her madde bitince:
+**P0-5 · Bölge silahları (`b84d1b3`).** 42/42 EditMode. Buz, Ateş, Çöl ve Dağ yakın çekimlerinde mevcut lisanslı modeller, bölgesel renk ve süs doğrulandı.
+
+**Sıradaki madde P0-6.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
