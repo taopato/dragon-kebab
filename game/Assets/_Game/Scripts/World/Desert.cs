@@ -85,7 +85,7 @@ namespace DragonKebab
         {
             var g = Art.Empty("Shade palm", root, pos);
             Art.Model("Kenney/Nature/tree_palmTall", g.transform, Vector3.zero, 4.2f, pos.x * 37f);
-            Art.Decal(g.transform, Vector3.up * 0.01f, Balance.PalmShade * 2f, Sprites.SoftShadow, new Color(0.18f, 0.12f, 0.05f, 0.55f));
+            Art.Decal(g.transform, Vector3.up * 0.01f, Balance.PalmShade * 2f, Sprites.SoftShadow, new Color(0.18f, 0.12f, 0.05f, 0.55f), Art.DecalArea);
             VillageNavigation.Block(g.transform, 0.6f, 0.6f);
             Shades.Add((pos, Balance.PalmShade));
         }

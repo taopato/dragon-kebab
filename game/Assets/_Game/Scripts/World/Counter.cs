@@ -80,8 +80,9 @@ namespace DragonKebab
             c.RegisterZone = Zone.Create(ZoneKind.Register, root.transform, new Vector3(1.8f, 0, -0.92f), null, ItemType.Kebab, Art.Hex("#BCE7A2"), Balance.RegisterHalf);
             c.RegisterZone.Counter = c;
             var money = Art.Empty("MoneyPile", parent, pos + new Vector3(-2.7f, 0, 1.2f));
-            Art.Decal(money.transform, Vector3.zero, 2.0f, Sprites.SoftShadow, Color.white);
+            var shadow = Art.Decal(money.transform, Vector3.zero, 2.0f, Sprites.SoftShadow, Color.white);
             c.MoneyPile = Art.Empty("Pile", money.transform, new Vector3(0, 0.02f, 0)).AddComponent<ItemStack>();
+            StackShadow.Attach(shadow, c.MoneyPile);
             c.MoneyPile.AnyType = false; c.MoneyPile.Accepts = ItemType.Money; c.MoneyPile.Capacity = 600;
             c.MoneyPile.Columns = 2; c.MoneyPile.Rows = 3; c.MoneyPile.CellX = 0.56f; c.MoneyPile.CellZ = 0.34f;
             c.MoneyZone = Zone.Create(ZoneKind.Money, parent, money.transform.position, c.MoneyPile, ItemType.Money, Art.Hex("#AED581"), Balance.MoneyZoneRadius);

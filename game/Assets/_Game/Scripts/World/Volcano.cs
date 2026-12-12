@@ -151,8 +151,8 @@ namespace DragonKebab
             g.transform.localRotation = Quaternion.Euler(0f, phase * 47f, 0f);
             var c = g.AddComponent<LavaCrack>();
             float size = Balance.LavaRadius * 2.4f;
-            c.glowMat = Art.Decal(g.transform, Vector3.zero, size * 1.12f, CrackGlow, Art.Hex("#B3260B")).GetComponent<MeshRenderer>().sharedMaterial;
-            c.coreMat = Art.Decal(g.transform, Vector3.up * 0.005f, size, CrackCore, Art.Hex("#FF8A1F")).GetComponent<MeshRenderer>().sharedMaterial;
+            c.glowMat = Art.Decal(g.transform, Vector3.zero, size * 1.12f, CrackGlow, Art.Hex("#B3260B"), Art.DecalArea).GetComponent<MeshRenderer>().sharedMaterial;
+            c.coreMat = Art.Decal(g.transform, Vector3.up * 0.005f, size, CrackCore, Art.Hex("#FF8A1F"), Art.DecalAreaOver).GetComponent<MeshRenderer>().sharedMaterial;
             c.spout = Art.Particles(g.transform, new Vector3(0, 0.1f, 0), new Color(1f, 0.5f, 0.1f, 1f), 0f, 0.55f, 4.5f, 0.7f, 0.9f);
             var shape = c.spout.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
