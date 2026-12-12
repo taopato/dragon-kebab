@@ -167,15 +167,28 @@ namespace DragonKebab
 
     public static class Haptics
     {
-        private static float last;
+        private static float last = -1f;
+#if UNITY_IOS && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void DragonKebabLightImpact();
+#endif
+
+        private static bool Ready()
+        {
+            if (Game.I?.Save?.disableHaptics != false || Time.unscaledTime - last < 0.35f) return false;
+            last = Time.unscaledTime;
+            return true;
+        }
 
         // Very light tick, throttled so stacks of money do not buzz constantly.
         public static void Light()
         {
-#if UNITY_IOS || UNITY_ANDROID
-            if (Time.unscaledTime - last < 0.35f) return;
-            last = Time.unscaledTime;
-            // Native light-impact haptics arrive with the iOS plugin; full vibration is too strong here.
+#if UNITY_IOS && !UNITY_EDITOR
+            if (!Ready()) return;
+            DragonKebabLightImpact();
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            if (!Ready()) return;
+            Handheld.Vibrate();
 #endif
         }
     }

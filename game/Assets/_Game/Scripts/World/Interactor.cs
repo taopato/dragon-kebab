@@ -110,6 +110,7 @@ namespace DragonKebab
             if (pile == null || pile.IsEmpty) return;
             Item bill = pile.TakeTop();
             int value = bill.Value;
+            if (IsPlayer) Game.I.Hud.CoinTrail(bill.transform.position);
             Vector3 target = transform.InverseTransformPoint(transform.position + Vector3.up * 1.2f);
             Tween.FlyTo(bill.transform, transform, target, 0.22f, 0.8f, () =>
             {

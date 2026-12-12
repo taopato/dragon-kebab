@@ -115,6 +115,8 @@ namespace DragonKebab
             { "menu.sound.on", ("Ses: Açık", "Sound: On") },
             { "menu.sound.off", ("Ses: Kapalı", "Sound: Off") },
             { "menu.lang", ("Dil: Türkçe", "Language: English") },
+            { "menu.haptics.on", ("Titreşim: Açık", "Vibration: On") },
+            { "menu.haptics.off", ("Titreşim: Kapalı", "Vibration: Off") },
             { "menu.reset", ("İlerlemeyi sıfırla", "Reset progress") },
             { "menu.reset.sure", ("Emin misin? Tekrar dokun", "Sure? Tap again") },
             { "gems.market", ("Elmas Pazarı", "Diamond Market") },
