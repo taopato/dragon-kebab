@@ -199,7 +199,7 @@ Kurallar:
 - Toast yerine kart: "Sen yokken X kazandın". Düğmeler: [Al] ve [2× al (reklam)].
 - Mevcut `Game.cs` `pendingOfflineCoins` akışı kullanılır.
 
-**P2-2 · Günlük ödül takvimi**
+**P2-2 · Günlük ödül takvimi** ✅ (`c309665`)
 - 7 günlük takvim: para, elmas, 7. gün kozmetik şapka.
 - Bir gün kaçarsa seri baştan başlar.
 - Saat UTC gününe göre (`SaveData` içinde gün ve seri).
@@ -279,6 +279,8 @@ Her bölgede 3 yıldız:
 
 **P2-1 · Çevrimdışı kazanç kartı (`81459eb`).** 45/45 EditMode. Kazanç kalıcı bekleyen bakiyede. Windows simüle ödüllü video yolunda 1.250 altın 2.500 olarak bir kez toplandı. TR ve EN kart çekimleri alındı.
 
-**Sıradaki madde P2-2.** Her madde bitince:
+**P2-2 · Yedi günlük ödül takvimi (`c309665`).** 47/47 EditMode. Aynı gün ikinci ödül, saatin geri alınması ve gün atlama doğrulandı. Yedinci gün şapka açıldı. Türkçe ve İngilizce kartlar çekildi.
+
+**Sıradaki madde P2-3.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
