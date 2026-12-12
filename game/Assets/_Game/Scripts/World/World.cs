@@ -425,6 +425,7 @@ namespace DragonKebab
                 * Balance.RegionPrice(Regions.PlayingIndex));
             int gems = wave % 5 == 0 ? Mathf.Clamp(1 + wave / 10, 1, 3) : 0;
             AddLoot(prize, gems);
+            Game.I.AwardRegionStars();
             Countdown = Balance.WaveInterval * Peak.WaveTime;
             Game.I.Gate?.Repair();
             Game.I.Hud.Banner(Loc.T("wave.won"), Art.Hex("#66BB6A"));

@@ -104,6 +104,85 @@ namespace DragonKebab
             AddGems(Balance.GemAdReward);
             return true;
         }
+        [Serializable]
+        public sealed class VillageVisit
+        {
+            public string id;
+            public bool saved;
+            public int wave, kebabs, questIndex, questProgress, fireWood, stars;
+            public string questUnlock;
+            public List<string> unlocked, partialIds;
+            public List<int> partialPaid;
+        }
+
+        public List<VillageVisit> villages = new List<VillageVisit>();
+        public int regionKebabs;
+
+        private VillageVisit Visit(string id, bool create = false)
+        {
+            var entry = villages.Find(v => v.id == id);
+            if (entry != null || !create) return entry;
+            entry = new VillageVisit { id = id };
+            villages.Add(entry);
+            return entry;
+        }
+
+        public void SwitchVillage(string current, string destination)
+        {
+            var old = Visit(current, true);
+            old.saved = true;
+            old.wave = wave;
+            old.kebabs = regionKebabs;
+            old.questIndex = questIndex;
+            old.questProgress = questProgress;
+            old.questUnlock = questUnlock;
+            old.fireWood = fireWood;
+            old.unlocked = new List<string>(unlocked);
+            old.partialIds = new List<string>(partialIds);
+            old.partialPaid = new List<int>(partialPaid);
+
+            region = destination;
+            var next = Visit(destination);
+            bool restore = next?.saved == true;
+            unlocked = restore ? new List<string>(next.unlocked) : new List<string>();
+            partialIds = restore ? new List<string>(next.partialIds) : new List<string>();
+            partialPaid = restore ? new List<int>(next.partialPaid) : new List<int>();
+            wave = restore ? next.wave : 0;
+            regionKebabs = restore ? next.kebabs : 0;
+            questIndex = restore ? next.questIndex : 0;
+            questProgress = restore ? next.questProgress : 0;
+            questUnlock = restore ? next.questUnlock : "";
+            fireWood = restore ? next.fireWood : -1;
+            tutorialStep = (int)Tutorial.Stage.Complete;
+        }
+
+        public int StarsFor(string id)
+        {
+            string current = string.IsNullOrEmpty(region) ? Regions.All[0].Id : region;
+            var visit = Visit(id);
+            int waves = id == current ? wave : visit?.wave ?? 0;
+            int kebabs = id == current ? regionKebabs : visit?.kebabs ?? 0;
+            int stars = regionsDone.Contains(id) ? 1 : 0;
+            if (waves >= Balance.RegionStarWaves) stars |= 2;
+            if (kebabs >= Balance.RegionStarKebabs) stars |= 4;
+            return stars;
+        }
+
+        public int AwardStars(string id)
+        {
+            int current = StarsFor(id);
+            var visit = Visit(id, current != 0);
+            if (visit == null) return 0;
+            int newlyEarned = current & ~visit.stars;
+            if (newlyEarned == 0) return 0;
+            int reward = Balance.RegionStarGems * RegionStarCount(newlyEarned);
+            visit.stars |= newlyEarned;
+            AddGems(reward);
+            return reward;
+        }
+
+        public static int RegionStarCount(int flags) => (flags & 1) + ((flags >> 1) & 1) + ((flags >> 2) & 1);
+
         public int wave, pendingRaidCoins, pendingRaidGems;
         public int tutorialStep;
         public int questIndex, questProgress;
@@ -140,6 +219,7 @@ namespace DragonKebab
         public bool GrantMasterStart(int regionIndex, bool directTest)
         {
             if (regionIndex <= 0 || regionIndex >= Regions.All.Length || unlocked.Count > 0
+                || regionsDone.Contains(Regions.All[regionIndex].Id)
                 || (!directTest && !regionsDone.Contains(Regions.All[regionIndex - 1].Id))) return false;
             foreach (string id in Balance.MasterStartUnlocks) Unlock(id);
             tutorialStep = (int)Tutorial.Stage.Complete;

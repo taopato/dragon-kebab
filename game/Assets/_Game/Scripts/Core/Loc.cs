@@ -160,6 +160,8 @@ namespace DragonKebab
             { "u.king", ("Ejder Kral'ı Çağır", "Summon the Dragon King") },
             { "region.won", ("BÖLGE FETHEDİLDİ!", "REGION CONQUERED!") },
             { "map.revisit", ("Ziyaret et", "Visit") },
+            { "stars.reward", ("Bölge yıldızı · +{0} elmas", "Region star · +{0} diamonds") },
+            { "stars.goal", ("Kralı yen · 20 dalga savun · 500 kebap sat", "Defeat the King · Defend 20 raids · Sell 500 kebabs") },
             { "map.done", ("Tamamlandı", "Completed") },
             { "map.soon", ("Yakında", "Coming soon") },
             { "map.soon.long", ("Bu bölge hazırlanıyor. Yakında açılacak!", "This region is being prepared. Coming soon!") },

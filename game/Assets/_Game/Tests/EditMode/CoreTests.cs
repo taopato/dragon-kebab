@@ -117,6 +117,29 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void RegionStarsPayOnceAndVillageProgressSurvivesTravel()
+        {
+            var save = new SaveData();
+            save.FinishRegion("forest");
+            save.wave = Balance.RegionStarWaves;
+            save.regionKebabs = Balance.RegionStarKebabs;
+            save.Unlock("grill2");
+            save.SetPaid("cashier", 17);
+            Assert.AreEqual(7, save.StarsFor("forest"));
+            Assert.AreEqual(3 * Balance.RegionStarGems, save.AwardStars("forest"));
+            save.SwitchVillage("forest", "ice");
+            Assert.IsFalse(save.IsUnlocked("grill2"));
+            Assert.AreEqual(0, save.wave);
+            Assert.AreEqual(7, save.StarsFor("forest"));
+            save = SaveData.FromJson(save.ToJson());
+            save.SwitchVillage("ice", "forest");
+            Assert.IsTrue(save.IsUnlocked("grill2"));
+            Assert.AreEqual(17, save.GetPaid("cashier"));
+            Assert.AreEqual(Balance.RegionStarKebabs, save.regionKebabs);
+            Assert.AreEqual(0, save.AwardStars("forest"));
+        }
+
+        [Test]
         public void OnlyTheStoneOvenRecipesUseDough()
         {
             Assert.AreEqual((2, 1, 3.2f), Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Forest));

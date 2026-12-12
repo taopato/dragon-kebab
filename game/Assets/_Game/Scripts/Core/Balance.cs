@@ -356,6 +356,7 @@ namespace DragonKebab
         public const int KingBreathDamage = 27, KingWhelpCall = 4;
         public const int KingChestCoins = 400, KingChestGems = 3;
         public const float KingRevealZoom = 1.34f;
+        public const int RegionStarWaves = 20, RegionStarKebabs = 500, RegionStarGems = 5;
         public const int DailyDays = 7, DailyHat = 3, DailyDuplicateHatGems = 20;
         public static readonly int[] DailyCoins = { 60, 0, 110, 0, 170, 250, 0 };
         public static readonly int[] DailyGems = { 0, 5, 0, 10, 0, 0, 0 };
