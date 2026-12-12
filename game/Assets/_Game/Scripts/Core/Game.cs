@@ -214,9 +214,16 @@ namespace DragonKebab
             u.Add("supply", "u.supply", Balance.SupplyPorterPrice, Balance.SupplyPorterPad,
                 a => SupplyPorter.Create(Depot, Balance.SupplyPorterPad, "character-male-a", a), () => u.IsUnlocked("barracks"));
             u.Add("tower2", "u.tower2", 200, World.TowerPos[1] + new Vector3(0, 0, -1.6f), a => Show(Tower.Create(root, World.TowerPos[1]).gameObject, a));
-            u.Add("grill3", "u.grill3", 300, World.GrillPos[2] + Balance.GrillUnlockOffset, a =>
+            Vector3 specialtyPad = World.GrillPos[2] + Balance.GrillUnlockOffset;
+            if (Grills[2].Dough != null) specialtyPad.x = Balance.OrchardPadX;
+            u.Add("grill3", "u.grill3", 300, specialtyPad, a =>
             {
                 Show(Grills[2].gameObject, a);
+                if (Grills[2].Dough != null)
+                {
+                    VillageArt.ExpandCourtyard(root);
+                    DoughBench.Create(Grills[2]);
+                }
                 Counter.EnableAdana();
             });
             AddChef(2, "chef3", "character-male-d", () => u.IsUnlocked("grill3"));

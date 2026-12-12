@@ -62,6 +62,15 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void OnlyTheStoneOvenRecipesUseDough()
+        {
+            Assert.AreEqual((2, 1, 3.2f), Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Forest));
+            Assert.AreEqual((2, 1, 3.4f), Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Desert));
+            Assert.AreEqual(0, Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Fire).Dough);
+            Assert.AreEqual(0, Balance.RegionalRecipe(ItemType.Kebab, RegionTheme.Forest).Dough);
+        }
+
+        [Test]
         public void EconomyNeverGoesNegative()
         {
             var e = new Economy(10);

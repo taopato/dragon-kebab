@@ -38,7 +38,7 @@ namespace DragonKebab
 
         public static Transform Specialty(Transform parent, Vector3 position, RegionTheme theme, float scale)
         {
-            if (theme == RegionTheme.Forest) return ItemFactory.AdanaSkewer(parent, position);
+
             var dish = Art.Empty("Regional dish", parent, position).transform;
             dish.localScale = Vector3.one * scale;
             switch (theme)
@@ -51,6 +51,7 @@ namespace DragonKebab
                     wrap.transform.localScale = new Vector3(0.72f, 1f, 1.47f);
                     Art.Model("Kenney/Food/meatSausage", dish, new Vector3(0.09f, 0.07f, 0f), 0.35f, 25f, true);
                     break;
+                case RegionTheme.Forest:
                 case RegionTheme.Desert:
                     Flatbread(dish);
                     break;

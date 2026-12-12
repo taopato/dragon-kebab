@@ -41,7 +41,7 @@ namespace DragonKebab
     {
         public static readonly List<IBurnable> Targets = new List<IBurnable>();
 
-        public ItemStack Input, Output;
+        public ItemStack Input, Output, Dough;
         public Zone InZone, CookZone, OutZone;
         public int Received;
         public Transform Chef;
@@ -74,9 +74,20 @@ namespace DragonKebab
         }
         public bool Burning => Time.time < burnUntil;
         public bool Active => isActiveAndEnabled;
-        public bool HasWork => batch.Started || Input.Count >= Balance.GrillRecipe(Output.Accepts).Meat;
+        private (int Meat, int Dough, float Seconds) Recipe => Balance.RegionalRecipe(Output.Accepts, RegionProfile.Theme);
+
+        private bool IngredientsReady
+        {
+            get
+            {
+                var recipe = Recipe;
+                return Input.Count >= recipe.Meat && (recipe.Dough == 0 || Dough.Count >= recipe.Dough);
+            }
+        }
+
+        public bool HasWork => batch.Started || IngredientsReady;
         public bool CanCook => Active && !Burning && HasWork && !Output.IsFull;
-        public int MeatCommitted => (Received + (batch.Started ? 1 : 0)) * Balance.GrillRecipe(Output.Accepts).Meat;
+        public int MeatCommitted => (Received + (batch.Started ? 1 : 0)) * Recipe.Meat;
 
         public static Grill Create(Transform parent, Vector3 pos, ItemType product, Vector3 cookOffset)
         {
@@ -89,6 +100,13 @@ namespace DragonKebab
             g.Input.AnyType = false; g.Input.Accepts = ItemType.Meat; g.Input.Capacity = Balance.GrillInputCap;
             g.Input.Columns = 4; g.Input.Rows = 1; g.Input.CellX = 0.48f;
 
+            if (Balance.RegionalRecipe(product, RegionProfile.Theme).Dough > 0)
+            {
+                g.Dough = Art.Empty("Dough stock", root.transform, new Vector3(0.88f, 1.0f, -0.64f)).AddComponent<ItemStack>();
+                g.Dough.AnyType = false;
+                g.Dough.Accepts = ItemType.Dough;
+                g.Dough.Capacity = Balance.DoughCapacity;
+            }
             g.Output = Art.Empty("Output", root.transform, new Vector3(0, 0.92f, -0.78f)).AddComponent<ItemStack>();
             g.Output.AnyType = false; g.Output.Accepts = product; g.Output.Capacity = Balance.GrillOutputCap;
             g.Output.Columns = 3; g.Output.Rows = 1; g.Output.CellX = 0.62f;
@@ -104,7 +122,8 @@ namespace DragonKebab
         private void BuildVisual(ItemType product)
         {
             Transform t = transform;
-            VillageArt.Hearth(t, product == ItemType.Adana);
+            if (Balance.RegionalRecipe(product, RegionProfile.Theme).Dough > 0) VillageArt.StoneOven(t);
+            else VillageArt.Hearth(t, product == ItemType.Adana);
             coals = Art.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.89f, 0), new Vector3(1.9f, 0.04f, 0.80f), Art.Hex("#AD4D32")).transform;
             coals.GetComponent<MeshRenderer>().sharedMaterial = Art.Unlit(Art.Hex("#AD4D32"));
             for (int i = 0; i < 9; i++)
@@ -162,15 +181,16 @@ namespace DragonKebab
             bool burning = Burning;
             var fe = fire.emission;
             fe.rateOverTime = burning ? 30f : 0f;
-            var recipe = Balance.GrillRecipe(Output.Accepts);
+            var recipe = Recipe;
             bool player = CookZone.PlayerPresent;
             bool chef = ChefPresent;
             bool staffed = player || chef;
             bool finished = batch.Advance(Time.deltaTime * Speed * Balance.CookRate(player, chef) * (chef ? ChefSkill : 1f) * Warmth.GrillRate(transform.position) * Volcano.GrillRate, recipe.Seconds, staffed, burning,
-                Input.Count >= recipe.Meat, Output.IsFull, out bool reserveMeat);
+                IngredientsReady, Output.IsFull, out bool reserveMeat);
             if (reserveMeat)
             {
                 for (int i = 0; i < recipe.Meat; i++) ItemFactory.Release(Input.TakeTop(ItemType.Meat));
+                for (int i = 0; i < recipe.Dough; i++) ItemFactory.Release(Dough.TakeTop(ItemType.Dough));
             }
             if (finished)
             {

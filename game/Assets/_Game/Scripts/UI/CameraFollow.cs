@@ -30,7 +30,7 @@ namespace DragonKebab
             float aspect = Mathf.Max(0.3f, cam.aspect);
             cam.fieldOfView = aspect < 1f ? Camera.HorizontalToVerticalFieldOfView(HorizontalFov, aspect) : 40f;
             Vector3 target = Game.I.Player.transform.position + LookOffset;
-            target.x = Mathf.Clamp(target.x, -7f, 7f);
+            target.x = Mathf.Clamp(target.x, -7f, World.CourtyardLimit(target.z) - 3.5f);
             target.z = Mathf.Clamp(target.z, -8.5f, MaxZ);
             focus = snapped ? Vector3.Lerp(focus, target, 1f - Mathf.Exp(-Time.deltaTime * 6f)) : target;
             snapped = true;

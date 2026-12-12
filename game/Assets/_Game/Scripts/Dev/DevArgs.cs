@@ -233,6 +233,7 @@ namespace DragonKebab
                     $"raw={grill.Input.Count} cooked={grill.Received} stock={counter.Display.Count} cookingArea={grill.CookZone.PlayerPresent} registerArea={counter.RegisterZone.PlayerPresent} gateClosed={game.Gate.Closed} " +
                     $"task={pilot?.Doing} player={game.Player.transform.position} bag={game.Player.Back.Count} front={front?.AtCounter}/{front?.Wants}/{front?.transform.position} " +
                     $"grill2={game.Grills[1].Input.Count}/{game.Grills[1].Received}/{game.Grills[1].CookZone.PlayerPresent} " +
+                    $"ovenRaw={game.Grills[2].Input.Count} dough={game.Grills[2].Dough?.Count ?? 0} " +
                     $"chefs={game.Grills[0].ChefPresent}/{game.Grills[1].ChefPresent}/{game.Grills[2].ChefPresent} " +
                     $"cashier={counter.RegisterZone.ActorPresent(counter.Cashier)} driveSold={game.Drive.Served} " +
                     $"depot={game.Depot.Stock.Count} delivered={game.Depot.Delivered} supplied={game.Depot.Supplied} " +

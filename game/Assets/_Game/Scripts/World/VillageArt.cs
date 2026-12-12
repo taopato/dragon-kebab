@@ -57,7 +57,8 @@ namespace DragonKebab
         public static void CourtyardProps(Transform parent)
         {
             Cottage(parent, new Vector3(-11.9f, 0, -5.2f), -18f, Art.Hex("#A24D37"));
-            Cottage(parent, new Vector3(12.2f, 0, 0.8f), 24f, Art.Hex("#53756C"));
+            bool bakeryRegion = RegionProfile.Theme == RegionTheme.Forest || RegionProfile.Theme == RegionTheme.Desert;
+            Cottage(parent, new Vector3(bakeryRegion ? 15.8f : 12.2f, 0, 0.8f), 24f, Art.Hex("#53756C"));
             Cottage(parent, new Vector3(-8.9f, 0, -15.5f), -25f, Art.Hex("#805140"));
             Cottage(parent, new Vector3(10f, 0, -15.9f), 22f, Art.Hex("#A45A42"));
 
@@ -141,6 +142,32 @@ namespace DragonKebab
             Ui.Image(sign.transform, Sprites.RoundRect, Timber, Vector2.zero, new Vector2(342, 54));
             Ui.Image(sign.transform, Sprites.Of(signIcon != null ? signIcon : Sprites.KebabIcon), Color.white, new Vector2(-132, 0), new Vector2(45, 45));
             Ui.Label(sign.transform, Loc.T(signKey), 29, Art.Hex("#FFF1D2"), new Vector2(21, 0), new Vector2(285, 55));
+        }
+
+        public static void ExpandCourtyard(Transform parent)
+        {
+            float east = Balance.OrchardCourtEdge;
+            float north = Balance.OrchardCourtNorth;
+            float south = Balance.OrchardCourtSouth;
+            Patch(parent, "Bakery courtyard", paving, 0.013f, 5f, new[]
+            {
+                new Vector2(10.3f, south), new Vector2(10.3f, north), new Vector2(east - 0.65f, north),
+                new Vector2(east + 0.4f, north - 1.2f), new Vector2(east + 0.4f, south + 1f),
+                new Vector2(east - 0.6f, south)
+            });
+            Art.Model("Kenney/Town/lantern", parent, new Vector3(east - 0.55f, 0f, north - 0.8f), 1.9f);
+            Art.Model("Kenney/Town/cart", parent, new Vector3(east + 0.65f, 0f, south + 0.8f), 1.25f, -25f);
+        }
+
+        public static void StoneOven(Transform parent)
+        {
+            Box("Stone oven plinth", parent, new Vector3(0f, 0.44f, 0f), new Vector3(2.25f, 0.88f, 1.72f), DarkStone);
+            Box("Bread shelf", parent, new Vector3(0f, 0.88f, -0.57f), new Vector3(2.23f, 0.15f, 0.59f), Sandstone);
+            Art.Prim(PrimitiveType.Sphere, parent, new Vector3(0f, 1.30f, 0.35f), new Vector3(2.15f, 1.15f, 1.25f),
+                Art.Hex("#B39075"));
+            Box("Mouth shadow", parent, new Vector3(0f, 1.16f, -0.28f), new Vector3(0.94f, 0.43f, 0.18f), Art.Hex("#35251E"));
+            Art.Prim(PrimitiveType.Cylinder, parent, new Vector3(0.65f, 1.83f, 0.42f), new Vector3(0.32f, 0.45f, 0.32f),
+                DarkStone);
         }
 
         public static void Hearth(Transform parent, bool adana)

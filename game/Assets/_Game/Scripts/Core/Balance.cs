@@ -66,6 +66,29 @@ namespace DragonKebab
         public const float SoundSilentDistance = 18f;
         public const int KebabPrice = 5;
         public const float AdanaCookTime = 3.5f;
+        public const float DoughTime = 3.1f;
+        public const int DoughCapacity = 4;
+        public const float OrchardCourtEdge = 14.3f;
+        public const float OrchardCourtSouth = -8.8f;
+        public const float OrchardCourtNorth = 1.2f;
+        public const float OrchardOvenX = 11.65f;
+        public const float OrchardPadX = 9.25f;
+        public static readonly Vector3 DoughBenchOffset = new Vector3(-1.55f, 0f, -3.4f);
+        public static readonly Vector2 DoughBenchFootprint = new Vector2(1.2f, 0.85f);
+
+        public static (int Meat, int Dough, float Seconds) RegionalRecipe(ItemType product, RegionTheme theme)
+        {
+            if (product != ItemType.Adana) return (1, 0, CookTime);
+            return theme switch
+            {
+                RegionTheme.Forest => (2, 1, 3.2f),
+                RegionTheme.Ice => (1, 0, 3.1f),
+                RegionTheme.Fire => (2, 0, 2.4f),
+                RegionTheme.Desert => (2, 1, 3.4f),
+                RegionTheme.Peak => (3, 0, 4.2f),
+                _ => (2, 0, AdanaCookTime)
+            };
+        }
         public const int AdanaPrice = 14;
         public const int BillValue = 5;
         public const int GrillInputCap = 14;
