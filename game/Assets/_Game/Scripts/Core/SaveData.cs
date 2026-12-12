@@ -139,8 +139,9 @@ namespace DragonKebab
             old.questProgress = questProgress;
             old.questUnlock = questUnlock;
             old.fireWood = fireWood;
-            // Unclaimed raid loot is banked into the village it was won in.
-            old.money = (int)Math.Min((long)money + pendingRaidCoins, int.MaxValue);
+            // Unclaimed raid loot and offline earnings are banked into the village they were earned in.
+            old.money = (int)Math.Min((long)money + pendingRaidCoins + offlineUnclaimed, int.MaxValue);
+            offlineUnclaimed = 0;
             AddGems(pendingRaidGems);
             pendingRaidGems = 0;
             old.unlocked = new List<string>(unlocked);
