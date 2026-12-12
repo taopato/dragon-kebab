@@ -99,7 +99,9 @@ namespace DragonKebab
         public const float SpecialtyStockUrgency = 0.35f;
         public const float SpecialtyOrderChance = 0.30f;
         // Side hunting grounds (World.OpenSide): prey kept in each open ground and unlock prices.
-        public const int SidePrey = 4, SideWhelps = 2;
+        public const int SidePrey = 5, SideWhelps = 2;
+        public const float PreyRespawnInterval = 0.9f, PreySpawnDistance = 4.75f;
+        public const int PreySpawnAttempts = 8;
         public const int EastGroundPrice = 350, WestGroundPrice = 650;
         public static readonly Vector3 EastGroundPad = new Vector3(9.0f, 0f, 12.5f), WestGroundPad = new Vector3(-9.0f, 0f, 12.5f);
 
@@ -237,9 +239,9 @@ namespace DragonKebab
         public static readonly (int Prey, int Whelps, int Brutes, int Queue, int RoadSide, float LaneOffset, float BeastScale)[] RegionTuning =
         {
             // RegionTheme order: Forest, Fire, Ice, Desert, Peak. RoadSide 1 = kiosk east, -1 = kiosk west.
-            (ForestLizards, ForestWhelps, 3, MaxQueue, 1, 0f, 1f),
-            (8, 3, 2, 5, -1, -1.2f, 1.12f),
-            (5, 2, 2, 5, 1, -1f, 1.15f),
+            (ForestLizards, ForestWhelps, 4, MaxQueue, 1, 0f, 1f),
+            (11, 4, 3, 5, -1, -1.2f, 1.12f),
+            (8, 3, 3, 5, 1, -1f, 1.15f),
             (7, 1, 2, 7, -1, 0.8f, 0.9f),
             (4, 4, 4, 5, 1, -0.45f, 1.27f)
         };
@@ -404,8 +406,15 @@ namespace DragonKebab
         public const int GateHealth = 60;
         public const float BurnSeconds = 8f;
 
-        public const int ForestLizards = 6;
-        public const int ForestWhelps = 2;
+        public const int ForestLizards = 9;
+        public const int ForestWhelps = 3;
+
+        public static int RegionalDragonHp(int baseHp, DragonKind kind, int region)
+        {
+            float perRegion = kind is DragonKind.Brute or DragonKind.FireDrake or DragonKind.Elder ? 0.085f
+                : kind == DragonKind.Whelp ? 0.05f : 0f;
+            return Mathf.RoundToInt(baseHp * (1f + Mathf.Clamp(region, 0, 4) * perRegion));
+        }
 
         public const float KingRevealSeconds = 2f, KingBreathWarning = 1.5f, KingBreathEvery = 6.5f;
         public const float KingBreathRadius = 2.35f, KingFirstBreath = 2.8f;

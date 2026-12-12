@@ -88,7 +88,7 @@ namespace DragonKebab
                 s.Height *= DragonSpecies.HeightFactor(s.Model);
                 s.Body = DragonSpecies.Recolor(kind, s.Model, s.Paint, s.Body);
             }
-            d.MaxHp = d.Hp = s.Hp;
+            d.MaxHp = d.Hp = Balance.RegionalDragonHp(s.Hp, kind, Regions.PlayingIndex);
             d.Tier = s.Tier;
             d.speed = s.Speed;
             d.drops = s.Drops;

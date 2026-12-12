@@ -297,51 +297,90 @@ namespace DragonKebab
         }
     }
 
-    // Keeps the forest populated with prey.
+    // Replenishes the forest and any purchased area without making one shortage starve the others.
     public sealed class ForestSpawner : MonoBehaviour
     {
+        private static readonly (World.Area Area, DragonKind Kind)[] Groups =
+        {
+            (World.Area.Forest, DragonKind.Lizard), (World.Area.Forest, DragonKind.Whelp),
+            (World.Area.Deep, DragonKind.Brute), (World.Area.East, DragonKind.Lizard), (World.Area.East, DragonKind.Whelp),
+            (World.Area.West, DragonKind.Lizard), (World.Area.West, DragonKind.Whelp)
+        };
+
+        private readonly int[] counts = new int[Groups.Length];
         private float timer;
+        private int nextGroup;
         public int Whelps;
         public int Brutes;
+
+        public int Living(World.Area area)
+        {
+            int total = 0;
+            for (int i = 0; i < Groups.Length; i++)
+                if (Groups[i].Area == area) total += counts[i];
+            return total;
+        }
 
         private void Start()
         {
             for (int i = 0; i < RegionProfile.Current.Prey; i++)
-                Dragon.Spawn(DragonKind.Lizard, i == 0 && Regions.PlayingIndex == 0 ? Balance.StarterPrey : World.RandomForestPoint(), false);
+            {
+                if (i == 0 && Regions.PlayingIndex == 0)
+                    Dragon.Spawn(DragonKind.Lizard, Balance.StarterPrey, false);
+                else TrySpawn(World.Area.Forest, DragonKind.Lizard);
+            }
         }
 
         private void Update()
         {
             timer -= Time.deltaTime;
             if (timer > 0f) return;
-            timer = 2.5f;
-            int lizards = 0, whelps = 0, brutes = 0;
-            foreach (var d in Dragon.All)
+            timer = Balance.PreyRespawnInterval;
+            System.Array.Clear(counts, 0, counts.Length);
+            foreach (var dragon in Dragon.All)
             {
-                if (d.Wave || d.Dead || d.Home == World.Area.East || d.Home == World.Area.West) continue;
-                if (d.Kind == DragonKind.Lizard) lizards++;
-                else if (d.Kind == DragonKind.Brute) brutes++;
-                else whelps++;
+                if (dragon.Wave || dragon.Dead) continue;
+                for (int i = 0; i < Groups.Length; i++)
+                    if (dragon.Home == Groups[i].Area && dragon.Kind == Groups[i].Kind) { counts[i]++; break; }
             }
-            if (brutes < Brutes) { Dragon.Spawn(DragonKind.Brute, World.RandomDeepPoint(), false); return; }
-            foreach (bool east in new[] { true, false })
+
+            for (int step = 0; step < Groups.Length; step++)
             {
-                if (!(east ? World.EastOpen : World.WestOpen)) continue;
-                var area = east ? World.Area.East : World.Area.West;
-                int prey = 0, hunters = 0;
-                foreach (var d in Dragon.All)
+                int i = (nextGroup + step) % Groups.Length;
+                var group = Groups[i];
+                int desired = group.Area switch
                 {
-                    if (d.Wave || d.Dead || d.Home != area) continue;
-                    if (d.Kind == DragonKind.Lizard) prey++; else hunters++;
-                }
-                if (prey < Balance.SidePrey) { Dragon.Spawn(DragonKind.Lizard, World.RandomSidePoint(east), false); return; }
-                if (hunters < Balance.SideWhelps) { Dragon.Spawn(DragonKind.Whelp, World.RandomSidePoint(east), false); return; }
+                    World.Area.Forest => group.Kind == DragonKind.Lizard ? RegionProfile.Current.Prey : Whelps,
+                    World.Area.Deep => Brutes,
+                    World.Area.East when World.EastOpen => group.Kind == DragonKind.Lizard ? Balance.SidePrey : Balance.SideWhelps,
+                    World.Area.West when World.WestOpen => group.Kind == DragonKind.Lizard ? Balance.SidePrey : Balance.SideWhelps,
+                    _ => 0
+                };
+                if (counts[i] >= desired || !TrySpawn(group.Area, group.Kind)) continue;
+                counts[i]++;
+                nextGroup = (i + 1) % Groups.Length;
+                break;
             }
+        }
+
+        private static bool TrySpawn(World.Area area, DragonKind kind)
+        {
             Vector3 player = Game.I.Player.transform.position;
-            Vector3 p = World.RandomForestPoint();
-            for (int tries = 0; tries < 5 && (p - player).sqrMagnitude < 36f; tries++) p = World.RandomForestPoint();
-            if (lizards < RegionProfile.Current.Prey) Dragon.Spawn(DragonKind.Lizard, p, false);
-            else if (whelps < Whelps) Dragon.Spawn(DragonKind.Whelp, p, false);
+            float distance = Balance.PreySpawnDistance;
+            for (int i = 0; i < Balance.PreySpawnAttempts; i++)
+            {
+                Vector3 point = World.RandomPointIn(area);
+                if ((point - player).sqrMagnitude < distance * distance) continue;
+                if (kind != DragonKind.Whelp)
+                {
+                    if (!VillageNavigation.TryPoint(point, out var ground) || !World.Inside(area, ground)) continue;
+                    if ((ground - player).sqrMagnitude < distance * distance) continue;
+                    point = ground;
+                }
+                Dragon.Spawn(kind, point, false);
+                return true;
+            }
+            return false;
         }
     }
 
