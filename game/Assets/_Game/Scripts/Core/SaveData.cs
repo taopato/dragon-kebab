@@ -9,7 +9,7 @@ namespace DragonKebab
     public sealed class SaveData
     {
         public int version = 1;
-        public int money;
+        public int money, offlineUnclaimed;
         public int diamonds;
         public bool gemWalletInitialized, gemEmblem, gemMarketIntroduced;
         public int chefColor, ownedChefColors;

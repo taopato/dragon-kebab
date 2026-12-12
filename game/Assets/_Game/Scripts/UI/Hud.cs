@@ -55,6 +55,7 @@ namespace DragonKebab
         }
 
         private GemMarket gemMarket;
+        private ReturnRewards returnRewards;
         private RectTransform raidPanel, raidFill;
         private Image raidIcon;
         private Text raidLabel;
@@ -139,6 +140,7 @@ namespace DragonKebab
             Game.I.Economy.Changed += _ => Tween.Pop(moneyPill, 0.08f, 0.15f, Vector3.one);
             shownMoney = Game.I.Economy.Money;
             gemMarket = new GemMarket(Safe);
+            returnRewards = new ReturnRewards(Root);
             RefreshMenu();
         }
 
@@ -263,6 +265,7 @@ namespace DragonKebab
 
         public void OpenGemMarket() => gemMarket.Open();
         internal void DebugBuyEmblem() => gemMarket.DebugBuyEmblem();
+        internal void DebugDoubleOffline() => returnRewards.DebugDouble();
 
         public void OpenSettings(bool open)
         {
@@ -310,6 +313,7 @@ namespace DragonKebab
         private bool OnTap(Vector2 screen)
         {
             if (WorldMap.IsOpen) return true;
+            if (returnRewards.Tap(screen)) return true;
             if (gemMarket.Tap(screen)) return true;
             if (SettingsOpen) { SettingsTap(screen); return true; }
             if (Upgrades.Tap(screen)) return true;
@@ -544,6 +548,7 @@ namespace DragonKebab
         private void Update()
         {
             if (Screen.safeArea != lastSafe) ApplySafeArea();
+            if (!SettingsOpen && !gemMarket.IsOpen && !WorldMap.IsOpen && !Upgrades.IsOpen) returnRewards.Refresh();
             int target = Game.I.Economy.Money;
             if (shownMoney != target)
             {
