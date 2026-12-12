@@ -343,8 +343,9 @@ namespace DragonKebab
             muteIcon.sprite = Sprites.Of(Sfx.Muted ? Sprites.SpeakerOffIcon : Sprites.SpeakerIcon);
         }
 
-        public void Toast(string text, float seconds = 1.8f)
+        public void Toast(string text, float seconds = 1.8f, float y = 220f)
         {
+            toast.rectTransform.anchoredPosition = new Vector2(0f, y);
             toast.text = text;
             toastUntil = Time.unscaledTime + seconds;
             Tween.Pop(toast.transform, 0.3f, 0.3f, Vector3.one);
