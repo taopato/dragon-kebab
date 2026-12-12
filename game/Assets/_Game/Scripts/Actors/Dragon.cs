@@ -84,7 +84,8 @@ namespace DragonKebab
             {
                 // Each region has its own species: palette here, body shape and horns/spikes in Build.
                 s.Height *= RegionProfile.Current.BeastScale;
-                if (kind == DragonKind.Lizard && RegionProfile.Theme == RegionTheme.Desert) s.Model = "Trex";
+                s.Model = DragonSpecies.ModelFor(kind, s.Model);
+                s.Height *= DragonSpecies.HeightFactor(s.Model);
                 s.Body = DragonSpecies.Recolor(kind, s.Model, s.Paint, s.Body);
             }
             d.MaxHp = d.Hp = s.Hp;
