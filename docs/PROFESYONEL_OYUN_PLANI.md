@@ -205,7 +205,7 @@ Kurallar:
 - Saat UTC gününe göre (`SaveData` içinde gün ve seri).
 - **Kabul:** EditMode testi ile gün atlama ve seri sıfırlama.
 
-**P2-3 · Bölge yıldızları**
+**P2-3 · Bölge yıldızları** ✅ (`1632353`)
 Her bölgede 3 yıldız:
 1. Kral'ı yen.
 2. 20 dalga savun.
@@ -281,6 +281,8 @@ Her bölgede 3 yıldız:
 
 **P2-2 · Yedi günlük ödül takvimi (`c309665`).** 47/47 EditMode. Aynı gün ikinci ödül, saatin geri alınması ve gün atlama doğrulandı. Yedinci gün şapka açıldı. Türkçe ve İngilizce kartlar çekildi.
 
-**Sıradaki madde P2-3.** Her madde bitince:
+**P2-3 · Bölge yıldızları ve ziyaret (`1632353`).** 48/48 EditMode. Kral, 20 dalga ve 500 kebap yıldızları birer kez elmas verir. Haritadan Orman → Buz → Orman geçişi ve geri dönünce açılışlarla 45 elmasın korunması doğrulandı.
+
+**Sıradaki madde P2-4.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
