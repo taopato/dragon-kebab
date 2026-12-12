@@ -77,6 +77,8 @@ namespace DragonKebab
                 {
                     float x = side * (10.9f + 0.42f * Mathf.Sin(i * 2.6f));
                     float z = -11.8f + i * 2.1f;
+                    if (bakeryRegion && side == 1 && z >= Balance.OrchardCourtSouth - 0.5f
+                        && z <= Balance.OrchardCourtNorth + 0.5f) continue;
                     float size = 0.4f + (i % 3) * 0.13f;
                     Art.Model("Kenney/Nature/" + (i % 3 == 0 ? "plant_bush" : "grass_large"),
                         parent, new Vector3(x, 0, z), size, i * 42f);
@@ -151,12 +153,27 @@ namespace DragonKebab
             float south = Balance.OrchardCourtSouth;
             Patch(parent, "Bakery courtyard", paving, 0.013f, 5f, new[]
             {
-                new Vector2(10.3f, south), new Vector2(10.3f, north), new Vector2(east - 0.65f, north),
-                new Vector2(east + 0.4f, north - 1.2f), new Vector2(east + 0.4f, south + 1f),
-                new Vector2(east - 0.6f, south)
+                new Vector2(11.65f, south), new Vector2(11.65f, north), new Vector2(east, north),
+                new Vector2(east + 0.45f, north - 0.45f), new Vector2(east + 0.45f, south + 0.45f),
+                new Vector2(east, south)
             });
+            float borderX = east + 0.32f;
+            var trim = Art.Hex("#A58762");
+            Box("East stone edging", parent, new Vector3(borderX, 0.02f, (north + south) * 0.5f),
+                new Vector3(0.23f, 0.10f, north - south - 0.75f), trim);
+            float sideWidth = east - 11.65f;
+            Box("North stone edging", parent, new Vector3(11.65f + sideWidth * 0.5f, 0.02f, north - 0.07f),
+                new Vector3(sideWidth, 0.1f, 0.23f), trim);
+            Box("South stone edging", parent, new Vector3(11.65f + sideWidth * 0.5f, 0.02f, south + 0.07f),
+                new Vector3(sideWidth, 0.1f, 0.23f), trim);
             Art.Model("Kenney/Town/lantern", parent, new Vector3(east - 0.55f, 0f, north - 0.8f), 1.9f);
-            Art.Model("Kenney/Town/cart", parent, new Vector3(east + 0.65f, 0f, south + 0.8f), 1.25f, -25f);
+        }
+
+        public static void DoughTable(Transform parent)
+        {
+            Box("Dough worktop", parent, new Vector3(0f, 0.73f, 0f), new Vector3(1.38f, 0.16f, 0.82f), HoneyWood);
+            for (int side = -1; side <= 1; side += 2)
+                Box("Bench trestle", parent, new Vector3(side * 0.48f, 0.32f, 0f), new Vector3(0.22f, 0.65f, 0.56f), Timber);
         }
 
         public static void StoneOven(Transform parent)

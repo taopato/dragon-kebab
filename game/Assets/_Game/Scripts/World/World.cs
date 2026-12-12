@@ -75,8 +75,8 @@ namespace DragonKebab
                 float size = 3.2f + (float)rng.NextDouble() * 2f;
                 float yaw = (float)rng.NextDouble() * 360f;
                 bool expansionSite = (theme == RegionTheme.Forest || theme == RegionTheme.Desert)
-                    && x > MaxX && x < Balance.OrchardCourtEdge + 1f
-                    && z > Balance.OrchardCourtSouth - 0.5f && z < Balance.OrchardCourtNorth + 0.5f;
+                    && x > MaxX && x < Balance.OrchardCourtEdge + 2.1f
+                    && z > Balance.OrchardCourtSouth - 1.45f && z < Balance.OrchardCourtNorth + 1.45f;
                 if (!expansionSite) Art.Model("Kenney/Nature/" + tree, root, new Vector3(x, 0, z), size, yaw);
             }
             DeepBlockers.Clear();

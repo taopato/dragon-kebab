@@ -20,11 +20,19 @@ namespace DragonKebab
             bench.stock.CellX = 0.32f;
             bench.stock.CellZ = 0.32f;
             VillageNavigation.Block(root.transform, Balance.DoughBenchFootprint.x, Balance.DoughBenchFootprint.y);
-            Art.Model("Kenney/Town/stallBench", root.transform, Vector3.zero, 1.3f, 0f, true);
-            Art.Model("Kenney/Food/fryingPan", root.transform, new Vector3(-0.28f, 0.82f, 0.12f), 0.5f, 15f, true);
-            var sign = Ui.WorldCanvas(root.transform, Vector3.up * 1.45f, new Vector2(210, 48), 0.008f);
+            VillageArt.DoughTable(root.transform);
+            Art.Model("Kenney/Town/stallBench", root.transform, new Vector3(0f, 0f, 0.57f), 1.3f, 0f, true);
+            var flour = Art.Hex("#E0BC91");
+            Art.Prim(PrimitiveType.Sphere, root.transform, new Vector3(-0.43f, 0.87f, 0.11f),
+                new Vector3(0.46f, 0.45f, 0.42f), flour);
+            Art.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(-0.43f, 1.10f, 0.11f),
+                new Vector3(0.16f, 0.033f, 0.16f), Art.Hex("#8C623F"));
+            Art.Model("Kenney/Food/plate", root.transform, new Vector3(0.30f, 0.78f, -0.11f), 0.54f, 0f, true);
+            var sign = Ui.WorldCanvas(root.transform, Vector3.up * 1.67f, new Vector2(290, 64), 0.009f);
             sign.gameObject.AddComponent<Billboard>();
-            Ui.Outline(Ui.Label(sign.transform, Loc.T("dough.sign"), 29, Color.white, Vector2.zero, new Vector2(210, 48)), Art.Hex("#443A31"), 2f);
+            var label = UiKit.Card(sign.transform, Vector2.zero, new Vector2(290, 64), UiKit.PaperRim, UiKit.RimLight,
+                border: 4f, shadow: 5f);
+            Ui.Label(label, Loc.T("dough.sign"), 39, UiKit.Parchment, Vector2.zero, new Vector2(270, 60));
         }
 
         private void Update()
