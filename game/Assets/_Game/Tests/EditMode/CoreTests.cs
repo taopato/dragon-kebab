@@ -179,6 +179,24 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void TemporaryEmptySafeAreaKeepsTheLastUsableLayout()
+        {
+            var root = new GameObject("Safe area test", typeof(RectTransform));
+            try
+            {
+                var frame = (RectTransform)root.transform;
+                Assert.IsTrue(Ui.TryApplySafeArea(frame, new Rect(0, 72, 1290, 2540), 1290, 2796));
+                Vector2 min = frame.anchorMin;
+                Vector2 max = frame.anchorMax;
+                Assert.IsFalse(Ui.TryApplySafeArea(frame, Rect.zero, 1290, 2796));
+                Assert.IsFalse(Ui.TryApplySafeArea(frame, new Rect(0, 0, 10, 10), 0, 0));
+                Assert.AreEqual(min, frame.anchorMin);
+                Assert.AreEqual(max, frame.anchorMax);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void OnlyTheStoneOvenRecipesUseDough()
         {
             Assert.AreEqual((2, 1, 3.2f), Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Forest));
