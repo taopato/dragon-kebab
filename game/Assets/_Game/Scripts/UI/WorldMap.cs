@@ -48,6 +48,7 @@ namespace DragonKebab
         private int safeWidth, safeHeight;
         private Text cardTitle, cardStatus, cardBody, cardButtonText, toast;
         private readonly Image[] regionStars = new Image[3];
+        private RectTransform frontierNotice;
         private Image cardButtonBg, progressFill;
         private RectTransform progressBar;
         private float toastUntil;
@@ -451,6 +452,9 @@ namespace DragonKebab
             var title = Framed(safe, new Vector2(0f, -80f), new Vector2(640f, 108f), new Vector2(0.5f, 1f), Border, Panel);
             var titleText = Ui.Label(title, Loc.T("map.title"), 52, Gold, Vector2.zero, new Vector2(600f, 96f));
             Ui.Outline(titleText, new Color(0f, 0f, 0f, 0.45f), 3f);
+            frontierNotice = Framed(safe, new Vector2(0f, -193f), new Vector2(800f, 80f), new Vector2(0.5f, 1f), Border, Panel);
+            Ui.Label(frontierNotice, Loc.T("map.frontier"), 39, Gold, Vector2.zero, new Vector2(760f, 70f));
+            frontierNotice.gameObject.SetActive(false);
 
             closeButton = Framed(safe, new Vector2(-80f, -80f), new Vector2(104f, 104f), new Vector2(1f, 1f), Art.Hex("#7A1E16"), Art.Hex("#D9493A"));
             var x = Ui.Label(closeButton, "X", 58, Color.white, new Vector2(0f, 2f), new Vector2(100f, 100f));
@@ -552,6 +556,7 @@ namespace DragonKebab
         private void Select(int key, bool pan)
         {
             selected = key;
+            frontierNotice.gameObject.SetActive(Regions.AtFrontier);
             if (pan) targetZ = key < 100 ? IslandPos[key].z : ChestPos[key - 100].z;
             bool showBar = false;
             bool active = false;
@@ -618,6 +623,8 @@ namespace DragonKebab
                 regionStars[i].enabled = showStars;
                 regionStars[i].color = (starFlags & (1 << i)) != 0 ? Gold : Art.Hex("#6C7970");
             }
+            if (key == Regions.All.Length - 1 && Regions.AtFrontier)
+                body = Loc.T("r.peak.d") + "\n" + Loc.T("map.frontier.body");
             if (showStars && key < 100 && Regions.IsDone(Regions.All[key].Id)) body += "\n" + Loc.T("stars.goal");
             cardStatus.text = status;
             cardBody.text = body;

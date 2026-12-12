@@ -66,6 +66,8 @@ namespace DragonKebab
 
         public static Def Playing => All[PlayingIndex];
 
+        public static bool AtFrontier => PlayingIndex == All.Length - 1 || IsDone(All[All.Length - 2].Id);
+
         // Where the chef marker stands: the village being played.
         public static int MarkerIndex => PlayingIndex;
 
