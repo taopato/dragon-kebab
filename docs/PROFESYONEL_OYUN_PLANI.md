@@ -157,7 +157,7 @@ Kurallar:
 - Açılış sırası `RegionProfile` içinde bölgeye göre tanımlanır.
 - **Kabul:** Buz/Ateş/Çöl/Dağ sıfırdan 120 sn autoplay; bölge kuralının ilk 60 sn içinde loglanması (`flared=`, `fireWood=`, `caravans=` vb.).
 
-**P1-3 · Dalga çeşitliliği ve ödülü**
+**P1-3 · Dalga çeşitliliği ve ödülü** ✅ (`3feace9`)
 - Dalga başlamadan 10 sn önce üstte **dalga önizlemesi:** gelecek ejderha ikonları + sayı.
 - Her 5. dalga **ara patron:** büyük ejderha, üstte can çubuğu.
 - Dalga bitince **ganimet sandığı:** kapı önüne düşer, oyuncu yürüyünce açılır. İçinden para, bazen 1–3 elmas çıkar.
@@ -269,6 +269,8 @@ Her bölgede 3 yıldız:
 
 **P1-2 · Usta başlangıcı ve bölge ritmi (`5307a8e`).** 43/43 EditMode. Buz, Ateş, Çöl, Dağ 120 sn koşuda 8/20/20/18 satış, kayıp, engel ihlali ve takılma 0. Buz ateşi, Ateş 27,8 sn alevlenme, Çöl baştan sıcaklık ve 61 sn kervan, Dağ erken balista pad'i. Hazır gelen çekirdek ızgara 2, kasiyer ve ilk aşçı.
 
-**Sıradaki madde P1-3.** Her madde bitince:
+**P1-3 · Dalga çeşitliliği ve ganimet (`3feace9`).** 44/44 EditMode. 10 dalgada hızlı sürü, zırhlı ve uçan birlik çıktı. Önizleme ve Ejder Muhafızı can çubuğu çekildi. 5. ve 10. ganimet 1 ve 2 elmas verdi.
+
+**Sıradaki madde P1-4.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
