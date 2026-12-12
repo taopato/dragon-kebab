@@ -227,6 +227,8 @@ namespace DragonKebab
         };
         public const float FirstGrillX = 0.4f, SecondGrillX = 4.3f;
 
+        public const int CourtyardLocals = 3;
+        public const float CourtyardTileSize = 2.25f, CourtyardLocalSpeed = 1.55f, CourtyardLocalPause = 5f;
         public const float RegionalWeaponBaseHeight = 0.64f, RegionalWeaponTierHeight = 0.115f;
         public static readonly string[] WeaponModel = { "Axe_Small", "Sword", "Axe_Double", "Sword_Golden" };
         public static readonly int[] WeaponDamage = { 1, 3, 7, 16 };

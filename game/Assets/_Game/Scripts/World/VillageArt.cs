@@ -25,12 +25,9 @@ namespace DragonKebab
             {
                 new Vector2(-45, -37), new Vector2(-45, 58), new Vector2(45, 58), new Vector2(45, -37)
             });
-            Patch(parent, "Stone courtyard", paving, 0.006f, 5f, new[]
-            {
-                new Vector2(-11.5f, -12.5f), new Vector2(-11.8f, 4.6f), new Vector2(-10.4f, 6.2f),
-                new Vector2(10.1f, 6.2f), new Vector2(11.8f, 4.5f), new Vector2(11.8f, -11.9f),
-                new Vector2(10.2f, -14f), new Vector2(-10f, -14f)
-            });
+            var court = Art.Empty("Growing village courtyard", parent).AddComponent<CourtyardTiles>();
+            court.Surface = paving;
+            court.Initial();
             Patch(parent, "Market approach", trail, 0.01f, 5f, new[]
             {
                 new Vector2(-6.3f, -30), new Vector2(-6.3f, -13.7f), new Vector2(-2.8f, -13.7f), new Vector2(-2.2f, -30)
@@ -54,6 +51,16 @@ namespace DragonKebab
             MeshObject("Forest footpath", parent, vertices.ToArray(), triangles.ToArray(), trail, 4.8f);
         }
 
+        public static void CourtyardTile(Transform tile, Material material)
+        {
+            float half = Balance.CourtyardTileSize * 0.5f;
+            Patch(tile, "Sandstone paving", material, 0f, 5f, new[]
+            {
+                new Vector2(-half, -half), new Vector2(-half, half),
+                new Vector2(half, half), new Vector2(half, -half)
+            });
+        }
+
         public static void CourtyardProps(Transform parent)
         {
             Cottage(parent, new Vector3(-11.9f, 0, -5.2f), -18f, Art.Hex("#A24D37"));
@@ -61,6 +68,17 @@ namespace DragonKebab
             Cottage(parent, new Vector3(bakeryRegion ? 15.8f : 12.2f, 0, 0.8f), 24f, Art.Hex("#53756C"));
             Cottage(parent, new Vector3(-8.9f, 0, -15.5f), -25f, Art.Hex("#805140"));
             Cottage(parent, new Vector3(10f, 0, -15.9f), 22f, Art.Hex("#A45A42"));
+
+            string flag = RegionProfile.Theme == RegionTheme.Forest || RegionProfile.Theme == RegionTheme.Ice
+                ? "bannerGreen" : "bannerRed";
+            Art.Model("Kenney/Town/" + flag, parent, new Vector3(-8.8f, 0f, 3.1f), 2.1f, -7f);
+            Art.Model("Kenney/Town/" + flag, parent, new Vector3(7.8f, 0f, 4.9f), 2.1f, 14f);
+            foreach (float x in new[] { -6.8f, 5.9f })
+            {
+                Art.Model("Kenney/Food/plate", parent, new Vector3(x, 0.07f, -10.7f), 0.69f, 0f, true);
+                Art.Model("Kenney/Nature/flower_yellowA", parent, new Vector3(x, 0.12f, -10.7f), 0.54f);
+                Art.Model("Kenney/Food/barrel", parent, new Vector3(x + 0.6f, 0f, -10.8f), 0.68f, 25f);
+            }
 
             // Props sit along the edges to leave the delivery zones and the main path clear.
             Art.Model("Kenney/Food/barrel", parent, new Vector3(9.8f, 0, -1.1f), 0.75f);
@@ -302,6 +320,82 @@ namespace DragonKebab
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             return mesh;
+        }
+    }
+
+    internal sealed class CourtyardTiles : MonoBehaviour
+    {
+        public Material Surface;
+        private readonly HashSet<Vector2Int> placed = new HashSet<Vector2Int>();
+
+        public void Initial()
+        {
+            Reveal(World.CounterPos, false);
+            Reveal(World.GrillPos[0], false);
+        }
+
+        public void MatchRegionalSurface()
+        {
+            var tile = GetComponentInChildren<MeshRenderer>();
+            if (tile != null) Surface = tile.sharedMaterial;
+        }
+
+        public void Reveal(Vector3 location, bool animate)
+        {
+            float size = Balance.CourtyardTileSize;
+            int cx = Mathf.RoundToInt(location.x / size);
+            int cz = Mathf.RoundToInt(location.z / size);
+            int sequence = 0;
+            for (int z = cz - 1; z <= cz + 1; z++)
+            for (int x = cx - 1; x <= cx + 1; x++)
+            {
+                var point = new Vector2Int(x, z);
+                if (Mathf.Abs(x * size) > World.MaxX || z * size < World.MinZ || z * size >= World.WallZ || !placed.Add(point))
+                    continue;
+                var tile = Art.Empty("Courtyard tile", transform, new Vector3(x * size, 0.006f, z * size)).transform;
+                VillageArt.CourtyardTile(tile, Surface);
+                if (animate) Tween.ScaleIn(tile, Vector3.one, 0.36f, 0.045f * sequence++);
+            }
+        }
+    }
+
+    internal sealed class CourtyardLocal : MonoBehaviour
+    {
+        private static readonly Vector3[] Stops =
+        {
+            new Vector3(-8.4f, 0f, 2.5f), new Vector3(-4.5f, 0f, 2f), new Vector3(2.15f, 0f, 2.65f),
+            new Vector3(6.7f, 0f, 3.7f), new Vector3(8f, 0f, -5.5f), new Vector3(2.0f, 0f, -10.5f)
+        };
+        private Walker walk;
+        private float next;
+        private int stop;
+
+        public static void Populate(Transform parent)
+        {
+            for (int i = 0; i < Balance.CourtyardLocals; i++)
+            {
+                int index = i * 2 % Stops.Length;
+                var local = Art.Empty("Village local", parent, Stops[index]).AddComponent<CourtyardLocal>();
+                local.stop = index;
+                local.next = Time.time + 1f + i * 1.65f;
+                local.walk = local.gameObject.AddComponent<Walker>();
+                local.walk.Speed = Balance.CourtyardLocalSpeed;
+                local.walk.Rig = Rig.Character(local.transform, RegionProfile.Current.Local(i), 1.44f, i == 0 ? Hat.Cap : Hat.None);
+            }
+        }
+
+        private void Update()
+        {
+            if (Time.time < next || !walk.Arrived) return;
+            var player = Game.I.Player.transform.position;
+            if ((transform.position - player).sqrMagnitude < 12f)
+            {
+                walk.Face(player);
+                walk.Rig.Act("interact-right");
+            }
+            stop = (stop + 1) % Stops.Length;
+            walk.GoTo(Stops[stop], 0.3f);
+            next = Time.time + Balance.CourtyardLocalPause;
         }
     }
 }
