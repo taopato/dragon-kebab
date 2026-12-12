@@ -132,7 +132,7 @@ Kurallar:
 - Seviye arttıkça model büyür (Orman'daki gibi).
 - **Kabul:** 4 bölgede silah yakın çekimi; Orman'daki kadar ayrıntılı.
 
-**P0-6 · Belge düzeltmeleri (K10, K11)**
+**P0-6 · Belge düzeltmeleri (K10, K11)** ✅ (`5a74fc8`)
 - "Özel repo" geçen yerler "herkese açık depo" olur.
 - `RegionProfile` sayıları `Balance.RegionTuning[]` dizisine taşınır.
 
@@ -263,6 +263,8 @@ Her bölgede 3 yıldız:
 
 **P0-5 · Bölge silahları (`b84d1b3`).** 42/42 EditMode. Buz, Ateş, Çöl ve Dağ yakın çekimlerinde mevcut lisanslı modeller, bölgesel renk ve süs doğrulandı.
 
-**Sıradaki madde P0-6.** Her madde bitince:
+**P0-6 · Bölge denge verisi ve belgeler (`5a74fc8`).** 42/42 EditMode. Bölge ölçüleri, av sayısı, kuyruk ve yol değerleri Balance.RegionTuning içinde. Referans Orman koşusu 20 satış, kayıp, takılma ve engel ihlali 0.
+
+**Sıradaki madde P1-1.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
