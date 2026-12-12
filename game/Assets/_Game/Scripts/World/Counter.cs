@@ -13,6 +13,17 @@ namespace DragonKebab
         public bool SellsAyran;
         public int Sold;
         public int AdanaSold { get; private set; }
+        public int MultiOrders { get; private set; }
+        public int VipServed { get; private set; }
+        private int guestsUntilVip = Balance.FirstVipGuests;
+
+        internal bool InviteVip()
+        {
+            if (!Game.I.Tutorial.IsComplete || !Game.I.Unlocks.IsUnlocked("cashier")
+                || Time.time < Balance.TutorialPatienceTime || --guestsUntilVip > 0) return false;
+            guestsUntilVip = Balance.VipGuestInterval;
+            return true;
+        }
         public readonly List<Customer> Queue = new List<Customer>();
 
         private bool firstCustomer = true;
@@ -32,16 +43,14 @@ namespace DragonKebab
             {
                 if (Queue.Count == 0) return false;
                 var front = Queue[0];
-                return (front.Wants > 0 && !DisplayFor(front.Dish).IsEmpty)
-                    || (front.WantsAyran > 0 && !AyranDisplay.IsEmpty);
+                return CanServe(front);
             }
         }
         public bool OrderNeeds(ItemType product)
         {
             if (Queue.Count == 0) return false;
             var front = Queue[0];
-            return product == ItemType.Ayran ? front.WantsAyran > AyranDisplay.Count
-                : front.Dish == product && front.Wants > DisplayFor(product).Count;
+            return front.WantsProduct(product) > DisplayFor(product).Count;
         }
 
         public Vector3 QueueSlot(int i) => queueStart + (i < 2 ? new Vector3(0, 0, -1.2f * i) : new Vector3(-1.25f * (i - 1) * RegionProfile.Current.RoadSide, 0, -1.2f));
@@ -105,7 +114,7 @@ namespace DragonKebab
             // A knight only orders Adana when the whole order can be reserved.
             int available = AdanaDisplay.Count;
             foreach (var customer in Queue)
-                if (customer.Dish == ItemType.Adana) available -= customer.Wants;
+                available -= customer.WantsProduct(ItemType.Adana);
             return available;
         }
 
@@ -124,11 +133,11 @@ namespace DragonKebab
         }
 
         // Pays an order into a money pile as bills flying from the buyer.
-        public static int Pay(ItemStack pile, Vector3 from, int count, int ayrans, int tip, float patienceRatio, ItemType dish = ItemType.Kebab)
+        public static int Pay(ItemStack pile, Vector3 from, int count, int ayrans, int tip, float patienceRatio, ItemType dish = ItemType.Kebab, int specialty = 0)
         {
             var game = Game.I;
             game.FinishOrder(patienceRatio);
-            int basePrice = Balance.OrderValue(dish, count, ayrans, 0, game.KebabPrice);
+            int basePrice = Balance.OrderValue(dish, count, ayrans, 0, game.KebabPrice, specialty);
             int total = Balance.OrderPayment(basePrice, tip, patienceRatio, game.HappyStreak, game.IncomeMultiplier);
             if (patienceRatio > Balance.FastServiceRatio) game.RecordFastService();
             if (patienceRatio > Balance.FastServiceRatio)
@@ -162,20 +171,34 @@ namespace DragonKebab
 
             if (Queue.Count == 0) return;
             Customer front = Queue[0];
-            if (!front.AtCounter || !Serving) return;
+            if (!front.AtCounter || !Serving || !CanServe(front)) return;
             serveTimer -= Time.deltaTime * Balance.SaleRate(RegisterZone.PlayerPresent, RegisterZone.ActorPresent(Cashier))
                 * (RegisterZone.ActorPresent(Cashier) ? CashierSkill : 1f);
             if (serveTimer > 0f) return;
             serveTimer = Balance.ServeInterval;
             ItemStack display = DisplayFor(front.Dish);
             if (front.Wants > 0 && !display.IsEmpty) front.Receive(display.TakeTop());
+            else if (front.WantsSpecial > 0 && !AdanaDisplay.IsEmpty) front.Receive(AdanaDisplay.TakeTop());
             else if (front.WantsAyran > 0 && !AyranDisplay.IsEmpty) front.Receive(AyranDisplay.TakeTop());
-            if (front.Wants > 0 || front.WantsAyran > 0) return;
-            // Order complete: pay and leave.
-            Pay(MoneyPile, front.transform.position, front.Order, front.AyranOrder, front.Tip, front.PatienceRatio, front.Dish);
-            Sold += front.Order;
-            if (front.Dish == ItemType.Adana) AdanaSold += front.Order;
+            if (!front.Completed) return;
+            Pay(MoneyPile, front.transform.position, front.Order, front.AyranOrder, front.Tip, front.PatienceRatio, front.Dish,
+                front.SpecialOrder);
+            Sold += front.Order + front.SpecialOrder;
+            AdanaSold += (front.Dish == ItemType.Adana ? front.Order : 0) + front.SpecialOrder;
+            if (front.Multi) MultiOrders++;
+            if (front.Vip) VipServed++;
             Remove(front, false);
+        }
+
+        private bool CanServe(Customer customer)
+        {
+            if (customer.Multi && !customer.ServedAny)
+                return Display.Count >= customer.WantsProduct(ItemType.Kebab)
+                    && AdanaDisplay.Count >= customer.WantsProduct(ItemType.Adana)
+                    && AyranDisplay.Count >= customer.WantsAyran;
+            return (customer.Wants > 0 && !DisplayFor(customer.Dish).IsEmpty)
+                || (customer.WantsSpecial > 0 && !AdanaDisplay.IsEmpty)
+                || (customer.WantsAyran > 0 && !AyranDisplay.IsEmpty);
         }
 
         public void Lose(Customer customer)
