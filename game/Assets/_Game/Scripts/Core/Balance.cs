@@ -227,6 +227,7 @@ namespace DragonKebab
         };
         public const float FirstGrillX = 0.4f, SecondGrillX = 4.3f;
 
+        public static readonly string[] MasterStartUnlocks = { "grill2", "cashier", "chef1" };
         public const int CourtyardLocals = 3;
         public const float CourtyardTileSize = 2.25f, CourtyardLocalSpeed = 1.55f, CourtyardLocalPause = 5f;
         public const float RegionalWeaponBaseHeight = 0.64f, RegionalWeaponTierHeight = 0.115f;
@@ -297,7 +298,7 @@ namespace DragonKebab
 
         // Desert caravan (ANALIZ §4.3): heat wears patience; caravans bring big orders; an oasis spring helps.
         public const float DesertPatienceDrain = 1.25f, SpringAyranBoost = 1.5f;
-        public const float CaravanFirst = 35f, CaravanInterval = 70f, CaravanPatience = 2f;
+        public const float CaravanFirst = 55f, CaravanInterval = 70f, CaravanPatience = 2f;
         public const int CaravanOrder = 5, CaravanAyran = 2, CaravanTip = 25, SpringPrice = 220;
         public static readonly Vector3 SpringPos = new Vector3(-3.2f, 0f, 2.4f);
         public static readonly Vector3 SpringPad = new Vector3(-3.2f, 0f, 0.4f);

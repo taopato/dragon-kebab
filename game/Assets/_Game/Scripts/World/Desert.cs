@@ -46,6 +46,7 @@ namespace DragonKebab
         public static void Announce()
         {
             Caravans++;
+            if (Debug.isDebugBuild) Debug.Log($"[Dev] caravan t={Time.time:F1}");
             Game.I.Hud.Banner(Loc.T("caravan.come"), Art.Hex("#E0A23A"));
             Sfx.Play(Sfx.Horn, 0.4f, 0.75f);
         }
