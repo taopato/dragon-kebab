@@ -8,9 +8,15 @@ namespace DragonKebab
         private RegionProfile(RegionTheme theme, string dye, string chef, string[] locals, params string[] earlyUnlocks)
         {
             var tuning = Balance.RegionTuning[(int)theme];
-            Counter = At(tuning.MarketX, tuning.MarketZ);
-            Drink = At(tuning.DrinkX, tuning.DrinkZ);
-            Grills = new[] { At(Balance.FirstGrillX, tuning.Grill1Z), At(Balance.SecondGrillX, tuning.Grill2Z), At(tuning.OvenX, tuning.OvenZ) };
+            var layout = Balance.RegionLayouts[(int)theme];
+            Counter = At(layout.Counter);
+            Drink = At(layout.Drink);
+            Grills = new[] { At(layout.Grill1), At(layout.Grill2), At(layout.Grill3) };
+            Depot = At(layout.Depot);
+            Tent = At(layout.Tent);
+            Barracks = At(layout.Barracks);
+            Feature = At(layout.Feature);
+            Trash = tuning.RoadSide == 1 ? new Vector3(-9.3f, 0f, -12.2f) : new Vector3(8.0f, 0f, -12.2f);
             Prey = tuning.Prey;
             Whelps = tuning.Whelps;
             Brutes = tuning.Brutes;
@@ -24,7 +30,7 @@ namespace DragonKebab
             EarlyUnlocks = earlyUnlocks;
         }
 
-        public readonly Vector3 Counter, Drink;
+        public readonly Vector3 Counter, Drink, Depot, Tent, Barracks, Feature, Trash;
         public readonly Vector3[] Grills;
         public readonly int Prey, Whelps, Brutes, Queue, RoadSide;
         public readonly float LaneOffset, BeastScale;
@@ -39,7 +45,7 @@ namespace DragonKebab
         private static readonly RegionProfile Fire = new RegionProfile(RegionTheme.Fire, "#B34F3B",
             "male-d", new[] { "male-d", "female-d", "male-c", "female-a" }, "smith", "well", "tower1");
         private static readonly RegionProfile Desert = new RegionProfile(RegionTheme.Desert, "#BD853A",
-            "female-f", new[] { "male-f", "female-f", "male-e", "female-b" }, "ayran", "spring", "cook");
+            "female-f", new[] { "male-f", "female-f", "male-e", "female-b" }, "ayran", "spring", "shades", "cook");
         private static readonly RegionProfile Peak = new RegionProfile(RegionTheme.Peak, "#785FAA",
             "male-e", new[] { "male-e", "female-c", "male-d", "female-e" }, "ballista", "tower1", "wall");
 
@@ -54,7 +60,7 @@ namespace DragonKebab
             _ => Forest
         };
 
-        private static Vector3 At(float x, float z) => new Vector3(x, 0f, z);
+        private static Vector3 At(Vector2 p) => new Vector3(p.x, 0f, p.y);
 
         public Vector3 Road(float x, float y, float z) => new Vector3(x * RoadSide, y, z + LaneOffset);
 

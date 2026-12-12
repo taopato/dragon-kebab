@@ -7,7 +7,7 @@ namespace DragonKebab
     public static class Balance
     {
         // Physics footprints and navigation tolerances are in world metres.
-        public static readonly Vector3 NavigationFloor = new Vector3(36f, 1f, 80f);
+        public static readonly Vector3 NavigationFloor = new Vector3(64f, 1f, 80f);   // wide enough for the side grounds
         public const float NavigationFloorCenterZ = 11f;
         public const float NavigationActorRadius = 0.22f;
         public const float NavigationMinRockSize = 0.9f;
@@ -27,8 +27,8 @@ namespace DragonKebab
         public const float NavigationCornerTolerance = 0.16f;
         public const float NavigationArrivalTolerance = 0.08f;
         public static readonly Vector3 GrillUnlockOffset = new Vector3(0f, 0f, 1.95f);
-        public static readonly Vector3 FirstCookOffset = new Vector3(-1.52f, 0f, -0.08f);
-        public static readonly Vector3 ExtraCookOffset = new Vector3(-1.95f, 0f, -0.3f);
+        public static readonly Vector3 FirstCookOffset = new Vector3(-2.35f, 0f, 0f);   // clear of the feed and pickup rings
+        public static readonly Vector3 ExtraCookOffset = new Vector3(-2.35f, 0f, 0f);
         public const float GateClearance = 0.8f;
         public static readonly Vector2 GrillFootprint = new Vector2(2.21f, 1.78f);
         public static readonly Vector2 CounterFootprint = new Vector2(2.94f, 1.50f);
@@ -95,6 +95,11 @@ namespace DragonKebab
         public const int DoughCapacity = 4;
         public const float SpecialtyStockUrgency = 0.35f;
         public const float SpecialtyOrderChance = 0.30f;
+        // Side hunting grounds (World.OpenSide): prey kept in each open ground and unlock prices.
+        public const int SidePrey = 4, SideWhelps = 2;
+        public const int EastGroundPrice = 350, WestGroundPrice = 650;
+        public static readonly Vector3 EastGroundPad = new Vector3(9.0f, 0f, 12.5f), WestGroundPad = new Vector3(-9.0f, 0f, 12.5f);
+
         public const float OrchardCourtEdge = 14.3f;
         public const float OrchardCourtSouth = -8.8f;
         public const float OrchardCourtNorth = 1.2f;
@@ -184,10 +189,10 @@ namespace DragonKebab
         public const int DriveWindowPrice = 600;
         public const int LegacyPorterPrice = 450;
         public static readonly int[] ChefPrices = { 100, 250, 350 };
-        public static readonly Vector3 ChefUnlockOffset = new Vector3(0f, 0f, -3.8f);
-        public static readonly Vector3 MarketPorterHome = new Vector3(1f, 0f, -5.2f);
-        public static readonly Vector3 MarketPorterPad = new Vector3(-2.2f, 0f, -4.9f);
-        public static readonly Vector3 LegacyPorterHome = new Vector3(3.2f, 0f, -5.2f);
+        public static readonly Vector3 ChefUnlockOffset = new Vector3(-2.35f, 0f, -2.25f);   // just south of the cook square
+        public static Vector3 MarketPorterHome => RegionProfile.Current.Counter + new Vector3(-2.7f, 0f, 3.4f);
+        public static Vector3 MarketPorterPad => MarketPorterHome;
+        public static Vector3 LegacyPorterHome => RegionProfile.Current.Counter + new Vector3(2.6f, 0f, 2.6f);
         public static readonly Vector3 DriveCashierOffset = new Vector3(1.8f, 0f, 1.4f);
 
         public static ItemType CarryGroup(ItemType type) => type == ItemType.Adana ? ItemType.Kebab : type;
@@ -214,18 +219,33 @@ namespace DragonKebab
         public const float CritChance = 0.15f;
 
         // Weapon tiers: a dragon of tier N needs weapon tier >= N.
-        public static readonly (float MarketX, float MarketZ, float DrinkX, float DrinkZ,
-            float Grill1Z, float Grill2Z, float OvenZ, float OvenX, int Prey, int Whelps, int Brutes, int Queue,
-            int RoadSide, float LaneOffset, float BeastScale)[] RegionTuning =
+        public static readonly (int Prey, int Whelps, int Brutes, int Queue, int RoadSide, float LaneOffset, float BeastScale)[] RegionTuning =
         {
-            // RegionTheme order: Forest, Fire, Ice, Desert, Peak.
-            (-4.5f, -6.2f, -1.2f, -6.6f, -2.4f, -2.4f, -2.4f, OrchardOvenX, ForestLizards, ForestWhelps, 3, MaxQueue, 1, 0f, 1f),
-            (-4.3f, -5.3f, -1.2f, -7.2f, -3.1f, -1.35f, -3.1f, 8.2f, 8, 3, 2, 5, -1, -1.2f, 1.12f),
-            (-5.9f, -5.5f, -0.4f, -6.8f, -1.8f, -3.6f, -2.8f, 8.2f, 5, 2, 2, 5, 1, -1f, 1.15f),
-            (-5.9f, -4.7f, -0.9f, -7.8f, -2.2f, -3.8f, -0.8f, OrchardOvenX, 7, 1, 2, 7, 1, 0.8f, 0.9f),
-            (-3.9f, -6.6f, -1.0f, -8.7f, -3.1f, -2f, -3.6f, 8.2f, 4, 4, 4, 5, -1, -0.45f, 1.27f)
+            // RegionTheme order: Forest, Fire, Ice, Desert, Peak. RoadSide 1 = kiosk east, -1 = kiosk west.
+            (ForestLizards, ForestWhelps, 3, MaxQueue, 1, 0f, 1f),
+            (8, 3, 2, 5, -1, -1.2f, 1.12f),
+            (5, 2, 2, 5, 1, -1f, 1.15f),
+            (7, 1, 2, 7, -1, 0.8f, 0.9f),
+            (4, 4, 4, 5, 1, -0.45f, 1.27f)
         };
-        public const float FirstGrillX = 0.4f, SecondGrillX = 4.3f;
+
+        // Where every station of a village stands (x, z), RegionTheme order: Forest, Fire, Ice, Desert, Peak.
+        // Feature = bonfire (Ice), well (Fire), oasis spring (Desert), ballista (Peak).
+        // Checked offline for overlapping areas and pads: python tools/layout_check.py (keep both in step).
+        public static readonly (Vector2 Counter, Vector2 Drink, Vector2 Grill1, Vector2 Grill2, Vector2 Grill3,
+            Vector2 Depot, Vector2 Tent, Vector2 Barracks, Vector2 Feature)[] RegionLayouts =
+        {
+            (new Vector2(-6.8f, -6.6f), new Vector2(-1.8f, -5.6f), new Vector2(0.2f, -2.0f), new Vector2(6.4f, -3.2f), new Vector2(OrchardOvenX, -2.4f),
+                new Vector2(-4.6f, 2.6f), new Vector2(-8.4f, 2.0f), new Vector2(2.4f, 3.4f), Vector2.zero),
+            (new Vector2(2.4f, -7.4f), new Vector2(2.2f, 0.6f), new Vector2(-3.6f, -4.4f), new Vector2(-6.4f, 0.8f), new Vector2(-0.4f, 0.2f),
+                new Vector2(5.0f, 3.2f), new Vector2(8.8f, -6.0f), new Vector2(8.6f, 0.6f), new Vector2(5.0f, -0.8f)),
+            (new Vector2(-3.6f, -6.8f), new Vector2(6.8f, -5.4f), new Vector2(-6.4f, 0.8f), new Vector2(8.4f, -1.0f), new Vector2(3.4f, -4.4f),
+                new Vector2(4.6f, 3.2f), new Vector2(-8.8f, -5.2f), new Vector2(-2.8f, 2.6f), new Vector2(-0.2f, -0.2f)),
+            (new Vector2(4.8f, -6.2f), new Vector2(-6.0f, -1.0f), new Vector2(3.0f, 1.8f), new Vector2(-0.6f, -2.8f), new Vector2(OrchardOvenX, -2.4f),
+                new Vector2(-4.6f, 2.8f), new Vector2(1.2f, -7.6f), new Vector2(-8.4f, 1.2f), new Vector2(6.0f, 2.6f)),
+            (new Vector2(-7.0f, -6.4f), new Vector2(-2.0f, -3.0f), new Vector2(-2.8f, 1.8f), new Vector2(2.6f, -2.2f), new Vector2(7.4f, -3.8f),
+                new Vector2(4.8f, 3.2f), new Vector2(8.6f, 2.8f), new Vector2(-7.8f, 2.2f), new Vector2(0.2f, 2.2f))
+        };
 
         public static readonly string[] MasterStartUnlocks = { "grill2", "cashier", "chef1" };
         public const int CourtyardLocals = 3;
@@ -257,11 +277,11 @@ namespace DragonKebab
         public static readonly Vector3 TrashZoneOffset = new Vector3(1.5f, 0f, 0.6f);
 
         // Frost Pass warmth (ANALIZ §4.1): a bonfire warms the village; logs from snowy pines keep it burning.
-        public static readonly Vector3 BonfirePos = new Vector3(-3.2f, 0f, 2.4f);
+        public static Vector3 BonfirePos => RegionProfile.Current.Feature;
         public static readonly Vector3 FuelZoneOffset = new Vector3(0f, 0f, -1.75f);
         public static readonly Vector3 WoodPileOffset = new Vector3(1.45f, 0f, -0.1f);
-        public static readonly Vector3 LumberPad = new Vector3(-5.5f, 0f, 0.2f);
-        public static readonly Vector3 HeaterPad = new Vector3(2.35f, 0f, 1.25f);
+        public static Vector3 LumberPad => BonfirePos + new Vector3(2.0f, 0f, 0f);
+        public static Vector3 HeaterPad => BonfirePos + new Vector3(0f, 0f, 2.6f);
         public static readonly Vector3 HeaterOffset = new Vector3(1.55f, 0f, 0.95f);
         public static readonly Vector3[] PinePos =
         {
@@ -271,9 +291,28 @@ namespace DragonKebab
         public const int FireWoodCap = 24, FireWoodStart = 12, FireWoodFull = 16;
         public const float FireBurnSeconds = 4f;
         public const float WarmMinRadius = 4f, WarmMaxRadius = 9f, HeaterRadius = 2.3f;
-        public const float ColdPlayerSpeed = 0.65f, ColdWorkerSpeed = 0.6f, ColdGrillRate = 0.5f;
+        public const float ColdPlayerSpeed = 0.8f, ColdWorkerSpeed = 0.6f, ColdGrillRate = 0.5f;
         public const float ChillRise = 4f, ChillFall = 0.8f;   // seconds to full chill / to thaw again
         public const int PineHits = 3, PineWood = 3;
+        // Pines out in the hunt (Tarık: "most trees on screen can be chopped"); side ones are mirrored west.
+        public static readonly Vector3[] ForestPinePos =
+        {
+            new Vector3(-7.5f, 0f, 10.8f), new Vector3(-3.8f, 0f, 12.6f), new Vector3(3.2f, 0f, 11.4f), new Vector3(6.6f, 0f, 14.2f),
+            new Vector3(-8.4f, 0f, 16.2f), new Vector3(-1.4f, 0f, 16.6f), new Vector3(4.6f, 0f, 18.6f), new Vector3(8.3f, 0f, 20.6f),
+            new Vector3(-5.6f, 0f, 21.4f), new Vector3(0.8f, 0f, 22.4f), new Vector3(-8.6f, 0f, 25.2f), new Vector3(5.8f, 0f, 25.0f),
+            new Vector3(-3.2f, 0f, 25.6f), new Vector3(1.8f, 0f, 13.8f)
+        };
+        public static readonly Vector3[] SidePinePos =
+        {
+            new Vector3(15.6f, 0f, 5.6f), new Vector3(19.4f, 0f, 11.6f), new Vector3(23.2f, 0f, 6.8f), new Vector3(18.2f, 0f, 22.6f),
+            new Vector3(22.4f, 0f, 16.8f), new Vector3(14.2f, 0f, 26.2f), new Vector3(24.0f, 0f, 26.0f)
+        };
+        // Climate (Ice cold, Desert heat): away from warmth/shade the player loses health little by little,
+        // next to it he heals. Exposure builds up over ChillRise/HeatRise seconds before it starts to hurt.
+        public const float ClimateDrain = 1.6f, ClimateHeal = 7f;
+        public const float HeatRise = 5f, HeatFall = 1f;
+        public const float CounterShade = 2.8f, OasisShade = 4.6f, SailShade = 2.9f, PalmShade = 2.3f;
+        public const int ShadesPrice = 90;
         public const float PineRegrow = 25f, ChopInterval = 0.42f, ChopReach = 1.5f, PineBlock = 0.8f;
         public const int LumberCapacity = 4;
         public const float LumberChopInterval = 0.6f;
@@ -284,9 +323,9 @@ namespace DragonKebab
         public const float FlareFirst = 25f, FlareMin = 35f, FlareSpread = 25f, FlareSeconds = 10f;
         public const float DouseReach = 2.6f, DouseSeconds = 1.0f;
         public const float BucketSpeed = 1.15f, BucketPourSeconds = 0.6f;
-        public static readonly Vector3 WellPos = new Vector3(-3.2f, 0f, 2.4f);
-        public static readonly Vector3 WellPad = new Vector3(-3.2f, 0f, 0.5f);
-        public static readonly Vector3 BucketHome = new Vector3(-1.9f, 0f, 1.3f);
+        public static Vector3 WellPos => RegionProfile.Current.Feature;
+        public static Vector3 WellPad => FeaturePad;
+        public static Vector3 BucketHome => RegionProfile.Current.Feature + new Vector3(1.4f, 0f, -1.2f);
         public const int WellPrice = 180;
         public static readonly Vector3[] LavaCrackPos =
         {
@@ -300,13 +339,14 @@ namespace DragonKebab
         public const float DesertPatienceDrain = 1.25f, SpringAyranBoost = 1.5f;
         public const float CaravanFirst = 55f, CaravanInterval = 70f, CaravanPatience = 2f;
         public const int CaravanOrder = 5, CaravanAyran = 2, CaravanTip = 25, SpringPrice = 220;
-        public static readonly Vector3 SpringPos = new Vector3(-3.2f, 0f, 2.4f);
-        public static readonly Vector3 SpringPad = new Vector3(-3.2f, 0f, 0.4f);
+        public static Vector3 SpringPos => RegionProfile.Current.Feature;
+        public static Vector3 SpringPad => FeaturePad;
 
         // Dragon Peak, the final region (ANALIZ §4.4): bigger, more frequent waves; a ballista; the Golden Hearth.
         public const float PeakWaveTime = 0.7f, PeakWavePower = 1.4f, HearthBonus = 1.1f;
-        public static readonly Vector3 BallistaPos = new Vector3(-3.4f, 0f, 4.3f);
-        public static readonly Vector3 BallistaPad = new Vector3(-3.4f, 0f, 2.3f);
+        public static Vector3 BallistaPos => RegionProfile.Current.Feature;
+        public static Vector3 BallistaPad => FeaturePad;
+        public static Vector3 FeaturePad => RegionProfile.Current.Feature + new Vector3(0f, 0f, -2.1f);
         public const float BallistaRange = 13f, BallistaInterval = 2.6f;
         public const int BallistaDamage = 4, BallistaPrice = 400;
         public const float SoldierLootSearch = 14f;   // soldiers collect any meat this close, whoever killed the dragon
@@ -321,11 +361,11 @@ namespace DragonKebab
         public const int SupplyPorter2Price = 600;
         public const int BarracksDepotPrice = 300;
         public const float ConservationSampleInterval = 1f;
-        public static readonly Vector3 DepotPosition = new Vector3(3.6f, 0f, 3.6f);
+        public static Vector3 DepotPosition => RegionProfile.Current.Depot;
         public static readonly Vector3 DepotInputOffset = new Vector3(0f, 0f, 1.85f);
         public static readonly Vector3 DepotOutputOffset = new Vector3(0f, 0f, -1.8f);
-        public static readonly Vector3 SupplyPorterPad = new Vector3(6.4f, 0f, 1.6f);
-        public static readonly Vector3 SupplyPorter2Pad = new Vector3(6.4f, 0f, 4.1f);
+        public static Vector3 SupplyPorterPad => DepotPosition + new Vector3(DepotPosition.x <= 0f ? 2.6f : -2.6f, 0f, -0.6f);
+        public static Vector3 SupplyPorter2Pad => DepotPosition + new Vector3(DepotPosition.x <= 0f ? 2.6f : -2.6f, 0f, 1.5f);
         public static readonly Vector3 DefenseRallyOffset = Vector3.back * 1.15f;
 
         public static bool NeedsMeat(int count, int capacity)

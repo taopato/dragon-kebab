@@ -22,21 +22,124 @@ namespace DragonKebab
         public static readonly Vector3 PlayerStart = new Vector3(0, 0, -1f);
         public static Vector3 CounterPos => RegionProfile.Current.Counter;
         public static Vector3[] GrillPos => RegionProfile.Current.Grills;
-        public static readonly Vector3 BarracksPos = new Vector3(-7.4f, 0, 1.6f);
+        public static Vector3 BarracksPos => RegionProfile.Current.Barracks;
         public static readonly Vector3[] TowerPos = { new Vector3(-7.2f, 0, WallZ), new Vector3(7.2f, 0, WallZ) };
         public static readonly Vector3 GatePos = new Vector3(0, 0, WallZ);
 
         public static Vector3 RandomForestPoint() => new Vector3(Random.Range(-9f, 9f), 0, Random.Range(ForestMinZ + 1f, ForestMaxZ));
+
+        // Side hunting grounds (Tarık's sketch: "yer 1" east of the village, "yer 2" west), opened by the
+        // "east" and "west" unlocks. Each is reached from the forest band north of the wall.
+        public const float SideFence = 11.8f, SideOuter = 26f, SideSouth = 2.6f, SideTop = ForestMaxZ + 1.5f;
+        public static bool EastOpen, WestOpen;
+        public static readonly List<GameObject> EastBlockers = new List<GameObject>(), WestBlockers = new List<GameObject>();
+        public static float PlayMinX => WestOpen ? -SideOuter : MinX;
+        public static float PlayMaxX => EastOpen ? SideOuter : MaxX;
+
+        public enum Area { Forest, Deep, East, West }
+
+        public static Area AreaOf(Vector3 p)
+            => p.z > DeepMinZ - 0.5f ? Area.Deep
+            : EastOpen && p.x > SideFence - 0.5f ? Area.East
+            : WestOpen && p.x < -SideFence + 0.5f ? Area.West : Area.Forest;
+
+        public static Vector3 RandomSidePoint(bool east)
+            => new Vector3((east ? 1f : -1f) * Random.Range(SideFence + 1.5f, SideOuter - 1.5f), 0f, Random.Range(SideSouth + 1.5f, ForestMaxZ));
+
+        public static Vector3 RandomPointIn(Area area) => area switch
+        {
+            Area.Deep => RandomDeepPoint(),
+            Area.East => RandomSidePoint(true),
+            Area.West => RandomSidePoint(false),
+            _ => RandomForestPoint()
+        };
+
+        public static bool Inside(Area area, Vector3 p) => area switch
+        {
+            Area.Deep => p.z > DeepMinZ,
+            Area.East => p.x > SideFence && p.z > SideSouth && p.z < SideTop,
+            Area.West => p.x < -SideFence && p.z > SideSouth && p.z < SideTop,
+            _ => p.z < ForestMaxZ + 0.5f && Mathf.Abs(p.x) <= MaxX + 0.5f
+        };
+
+        public static Vector3 ClampTo(Area area, Vector3 p)
+        {
+            switch (area)
+            {
+                case Area.East: p.x = Mathf.Clamp(p.x, SideFence + 0.6f, SideOuter - 0.6f); p.z = Mathf.Clamp(p.z, SideSouth + 0.6f, ForestMaxZ); break;
+                case Area.West: p.x = Mathf.Clamp(p.x, -SideOuter + 0.6f, -SideFence - 0.6f); p.z = Mathf.Clamp(p.z, SideSouth + 0.6f, ForestMaxZ); break;
+                case Area.Deep: p.x = Mathf.Clamp(p.x, -8.5f, 8.5f); p.z = Mathf.Clamp(p.z, DeepMinZ, DeepMaxZ); break;
+                default: p.x = Mathf.Clamp(p.x, MinX, MaxX); p.z = Mathf.Clamp(p.z, ForestMinZ, ForestMaxZ); break;
+            }
+            return p;
+        }
+
+        // Keeps a step inside walkable ground: the village (with the bakery court), the forest band north of
+        // the wall and, once open, the side grounds. The village never opens sideways into a side ground.
+        public static void ClampMove(Vector3 from, ref Vector3 p)
+        {
+            const float band = WallZ + 0.6f;
+            bool sideEast = EastOpen && from.z <= band && from.z >= SideSouth - 0.3f && from.x >= SideFence - 0.3f;
+            bool sideWest = WestOpen && from.z <= band && from.z >= SideSouth - 0.3f && from.x <= -SideFence + 0.3f;
+            if (sideEast || sideWest)
+            {
+                float s = sideEast ? 1f : -1f;
+                p.x = s * Mathf.Clamp(s * p.x, SideFence, SideOuter);
+                p.z = Mathf.Max(p.z, SideSouth);
+            }
+            else if (from.z > band)
+            {
+                p.x = Mathf.Clamp(p.x, PlayMinX, PlayMaxX);
+                if (Mathf.Abs(p.x) > MaxX) p.z = Mathf.Min(p.z, SideTop);
+                if (p.z <= band && Mathf.Abs(p.x) > MaxX && !(EastOpen && p.x >= SideFence) && !(WestOpen && p.x <= -SideFence))
+                    p.z = band + 0.01f;
+            }
+            else
+            {
+                if (from.x > MaxX) p.z = Mathf.Clamp(p.z, Balance.OrchardCourtSouth, Balance.OrchardCourtNorth);
+                p.x = Mathf.Clamp(p.x, MinX, CourtyardLimit(p.z));
+            }
+            p.z = Mathf.Clamp(p.z, MinZ, MaxZ);
+        }
+
+        // Clears the tree line of a side ground and fences it off from the village.
+        public static void OpenSide(bool east, bool animate, Transform root)
+        {
+            var blockers = east ? EastBlockers : WestBlockers;
+            foreach (var g in blockers)
+            {
+                if (g == null) continue;
+                foreach (var collider in g.GetComponentsInChildren<Collider>()) collider.enabled = false;
+                if (animate) { var t = g.transform; Art.Burst(t.position + Vector3.up, Art.Hex("#8BC34A"), 10, 0.4f, 3f, 0.7f, 1f); Tween.ScaleOut(t, 0.4f, () => Object.Destroy(g)); }
+                else Object.Destroy(g);
+            }
+            blockers.Clear();
+            if (east) EastOpen = true; else WestOpen = true;
+            float s = east ? 1f : -1f;
+            var fence = Art.Empty(east ? "East ground fence" : "West ground fence", root).transform;
+            // Palisade between the village and the ground, and along its south edge.
+            for (float z = SideSouth; z <= WallZ + 0.01f; z += 1.95f)
+                Art.Model("Kenney/Town/fence", fence, new Vector3(s * (SideFence - 0.5f), 0, z + 0.9f), 2.0f, 90f, true);
+            for (float x = SideFence; x <= SideOuter; x += 1.95f)
+                Art.Model("Kenney/Town/fence", fence, new Vector3(s * (x + 0.5f), 0, SideSouth - 0.4f), 2.0f, 0f, true);
+            VillageNavigation.Block(fence, 0.5f, WallZ - SideSouth + 0.8f, new Vector3(s * (SideFence - 0.5f), 0, (WallZ + SideSouth) * 0.5f));
+            VillageNavigation.Block(fence, SideOuter - SideFence + 1f, 0.5f, new Vector3(s * (SideFence + SideOuter) * 0.5f, 0, SideSouth - 0.4f));
+            if (animate) Tween.ScaleIn(fence, Vector3.one, 0.4f);
+        }
+
         public static Vector3 WaveEntry(int index)
         {
+            // Open side grounds send their share of every raid.
+            if (EastOpen && index % 3 == 1) return new Vector3(Random.Range(18f, SideOuter - 2f), 0f, Random.Range(12f, ForestMaxZ));
+            if (WestOpen && index % 3 == 2) return new Vector3(-Random.Range(18f, SideOuter - 2f), 0f, Random.Range(12f, ForestMaxZ));
             if (RegionProfile.Theme == RegionTheme.Peak && index % 3 != 0)
                 return new Vector3(index % 3 == 1 ? -10f : 10f, 0f, WallZ - 1.3f);
             return new Vector3(Random.Range(-8f, 8f), 0f, ForestMaxZ + 1f);
         }
 
         public static Vector3 RandomDeepPoint() => new Vector3(Random.Range(-8.5f, 8.5f), 0, Random.Range(DeepMinZ + 1f, DeepMaxZ - 1f));
-        public static readonly Vector3 TentPos = new Vector3(-8.4f, 0, -2.6f);
-        public static readonly Vector3 TrashPos = new Vector3(-9.3f, 0, -12.2f);   // far corner, away from every station
+        public static Vector3 TentPos => RegionProfile.Current.Tent;
+        public static Vector3 TrashPos => RegionProfile.Current.Trash;   // far corner, away from the kiosk and every station
         public static Vector3 AyranPos => RegionProfile.Current.Drink;
 
         // "Derin Orman": clears the tree line north of the forest and lets the player walk to the Earth Dragons.
@@ -57,6 +160,9 @@ namespace DragonKebab
         public static void BuildScenery(Transform root)
         {
             VillageArt.Ground(root);
+            EastBlockers.Clear();
+            WestBlockers.Clear();
+            EastOpen = WestOpen = false;
 
             // Forest: dense trees on the edges, a few clumps inside.
             var rng = new System.Random(7 + Regions.PlayingIndex * 19);
@@ -77,7 +183,34 @@ namespace DragonKebab
                 bool expansionSite = (theme == RegionTheme.Forest || theme == RegionTheme.Desert)
                     && x > MaxX && x < Balance.OrchardCourtEdge + 2.1f
                     && z > Balance.OrchardCourtSouth - 1.45f && z < Balance.OrchardCourtNorth + 1.45f;
-                if (!expansionSite) Art.Model("Kenney/Nature/" + tree, root, new Vector3(x, 0, z), size, yaw);
+                if (expansionSite) continue;
+                var model = Art.Model("Kenney/Nature/" + tree, root, new Vector3(x, 0, z), size, yaw);
+                if (z > SideSouth - 1f && z < SideTop + 1f) (left ? WestBlockers : EastBlockers).Add(model);
+            }
+            // Border trees around the side grounds (outer edge and north edge) and a few clumps inside.
+            for (int i = 0; i < 44; i++)
+            {
+                bool left = i % 2 == 0;
+                float s = left ? -1f : 1f;
+                Vector3 at = i < 28
+                    ? new Vector3(s * (SideOuter + 0.8f + (float)rng.NextDouble() * 4f), 0, SideSouth - 2f + (float)rng.NextDouble() * 30f)
+                    : new Vector3(s * (SideFence + (float)rng.NextDouble() * (SideOuter - SideFence + 2f)), 0, SideTop + 0.8f + (float)rng.NextDouble() * 2.5f);
+                Art.Model("Kenney/Nature/" + trees[rng.Next(trees.Length)], root, at, 3.4f + (float)rng.NextDouble() * 2f, (float)rng.NextDouble() * 360f);
+            }
+            foreach (float s in new[] { -1f, 1f })
+            {
+                foreach (var c in new[] { new Vector2(20.5f, 8.5f), new Vector2(16.5f, 19f), new Vector2(23f, 24f) })
+                {
+                    var at = new Vector3(s * c.x, 0, c.y);
+                    Art.Model("Kenney/Nature/" + trees[rng.Next(trees.Length)], root, at, 3.6f, (float)rng.NextDouble() * 360f);
+                    Art.Model("Kenney/Nature/plant_bushLarge", root, at + new Vector3(1.2f, 0, -0.7f), 0.9f, (float)rng.NextDouble() * 360f);
+                }
+                for (int i = 0; i < 26; i++)
+                {
+                    string n = new[] { "grass", "grass_large", "flower_redA", "flower_yellowA", "rock_smallA", "plant_bush" }[rng.Next(6)];
+                    var at = new Vector3(s * (SideFence + 1f + (float)rng.NextDouble() * (SideOuter - SideFence - 2f)), 0, SideSouth + 1f + (float)rng.NextDouble() * (SideTop - SideSouth - 2f));
+                    Art.Model("Kenney/Nature/" + n, root, at, n.StartsWith("rock") || n.StartsWith("plant") ? 0.45f : 0.3f, (float)rng.NextDouble() * 360f);
+                }
             }
             DeepBlockers.Clear();
             MaxZ = 28.5f;
@@ -139,7 +272,9 @@ namespace DragonKebab
             var cartPosition = bakeryRegion ? new Vector3(13.9f, 0, -11f) : new Vector3(11.4f, 0, -5.4f);
             Art.Model("Kenney/Town/cart", root, cartPosition, 1.4f, -30f);
             Art.Model("Kenney/Nature/log_stack", root, new Vector3(9.5f, 0, 1.5f), 0.9f, 90f);
-            Art.Model("Kenney/Town/fountainRound", root, new Vector3(9.4f, 0, -8.3f), 1.2f, 0f, true).transform.localScale = Vector3.one * 1.4f;
+            var profile = RegionProfile.Current;
+            var fountain = new Vector3(9.4f * profile.RoadSide, 0, profile.RoadSide == 1 ? -8.3f : -6.8f + profile.LaneOffset);
+            Art.Model("Kenney/Town/fountainRound", root, fountain, 1.2f, 0f, true).transform.localScale = Vector3.one * 1.4f;
             Art.Model("Kenney/Nature/plant_bushLarge", root, new Vector3(bakeryRegion ? 15.1f : 10.6f, 0, -6f), 1.0f);
             Art.Model("Kenney/Nature/plant_bushLarge", root, new Vector3(-10.6f, 0, -10f), 1.0f);
             Art.Model("Kenney/Nature/flower_redA", root, new Vector3(-9.8f, 0, -5f), 0.35f);
@@ -183,12 +318,25 @@ namespace DragonKebab
             int lizards = 0, whelps = 0, brutes = 0;
             foreach (var d in Dragon.All)
             {
-                if (d.Wave || d.Dead) continue;
+                if (d.Wave || d.Dead || d.Home == World.Area.East || d.Home == World.Area.West) continue;
                 if (d.Kind == DragonKind.Lizard) lizards++;
                 else if (d.Kind == DragonKind.Brute) brutes++;
                 else whelps++;
             }
             if (brutes < Brutes) { Dragon.Spawn(DragonKind.Brute, World.RandomDeepPoint(), false); return; }
+            foreach (bool east in new[] { true, false })
+            {
+                if (!(east ? World.EastOpen : World.WestOpen)) continue;
+                var area = east ? World.Area.East : World.Area.West;
+                int prey = 0, hunters = 0;
+                foreach (var d in Dragon.All)
+                {
+                    if (d.Wave || d.Dead || d.Home != area) continue;
+                    if (d.Kind == DragonKind.Lizard) prey++; else hunters++;
+                }
+                if (prey < Balance.SidePrey) { Dragon.Spawn(DragonKind.Lizard, World.RandomSidePoint(east), false); return; }
+                if (hunters < Balance.SideWhelps) { Dragon.Spawn(DragonKind.Whelp, World.RandomSidePoint(east), false); return; }
+            }
             Vector3 player = Game.I.Player.transform.position;
             Vector3 p = World.RandomForestPoint();
             for (int tries = 0; tries < 5 && (p - player).sqrMagnitude < 36f; tries++) p = World.RandomForestPoint();

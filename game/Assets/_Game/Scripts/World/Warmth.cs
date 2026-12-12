@@ -31,6 +31,23 @@ namespace DragonKebab
             return false;
         }
 
+        // The player feels the cold everywhere (village, forest, hunting grounds): only the fire and the
+        // grill braziers keep him warm.
+        public static bool PlayerWarm(Vector3 p)
+        {
+            if (!Active) return true;
+            Vector3 d = p - Fire.transform.position;
+            d.y = 0f;
+            float r = Fire.Radius;
+            if (d.sqrMagnitude <= r * r) return true;
+            foreach (var h in Heaters)
+            {
+                float dx = p.x - h.x, dz = p.z - h.z;
+                if (dx * dx + dz * dz <= Balance.HeaterRadius * Balance.HeaterRadius) return true;
+            }
+            return false;
+        }
+
         public static float WorkerSpeed(Vector3 p) => IsWarm(p) ? 1f : Balance.ColdWorkerSpeed;
         public static float GrillRate(Vector3 p) => IsWarm(p) ? 1f : Balance.ColdGrillRate;
         public static float PlayerSpeed => Active ? Mathf.Lerp(1f, Balance.ColdPlayerSpeed, Chill) : 1f;
@@ -44,7 +61,7 @@ namespace DragonKebab
             float bestD = float.MaxValue;
             foreach (var pine in Pine.All)
             {
-                if (!pine.Standing) continue;
+                if (!pine.Standing || !pine.Reachable) continue;
                 float d = (pine.transform.position - player.transform.position).sqrMagnitude;
                 if (d < bestD) { bestD = d; best = pine; }
             }
@@ -61,6 +78,12 @@ namespace DragonKebab
             Bonfire.Create(root, Balance.BonfirePos);
             for (int i = 0; i < Balance.PinePos.Length; i++)
                 Pine.Create(root, Balance.PinePos[i], i * 67f);
+            // Choppable pines across the whole hunt: the forest band and both side grounds.
+            for (int i = 0; i < Balance.ForestPinePos.Length; i++)
+                Pine.Create(root, Balance.ForestPinePos[i], i * 41f);
+            foreach (float s in new[] { 1f, -1f })
+                for (int i = 0; i < Balance.SidePinePos.Length; i++)
+                    Pine.Create(root, Vector3.Scale(Balance.SidePinePos[i], new Vector3(s, 1f, 1f)), i * 53f);
         }
 
         // A small iron brazier beside each grill: its own warm spot so the grill never freezes.
@@ -313,7 +336,7 @@ namespace DragonKebab
         {
             var p = Game.I.Player;
             if (p == null || p.Fainted) { Warmth.Chill = 0f; return; }
-            bool warm = Warmth.IsWarm(p.transform.position);
+            bool warm = Warmth.PlayerWarm(p.transform.position);
             Warmth.Chill = Mathf.Clamp01(Warmth.Chill + (warm ? -dt / Balance.ChillFall : dt / Balance.ChillRise));
             if (Warmth.Chill >= 0.99f && Time.time > coldToastAt)
             {
@@ -393,6 +416,15 @@ namespace DragonKebab
 
         public bool Standing { get; private set; } = true;
         public Lumberjack ClaimedBy;
+        // A pine out in a side hunting ground can only be reached once that ground is bought.
+        public bool Reachable
+        {
+            get
+            {
+                float x = transform.position.x;
+                return x > World.SideFence - 0.5f ? World.EastOpen : x < -World.SideFence + 0.5f ? World.WestOpen : true;
+            }
+        }
 
         private Transform tree;
         private int hits;
@@ -455,6 +487,7 @@ namespace DragonKebab
             to.y = 0f;
             if (!player.Moving && to.sqrMagnitude > 0.01f) player.transform.rotation = Quaternion.LookRotation(to);
             player.Rig.Swing(2.0f);
+            player.ShowAxe();
             Tween.Delay(0.1f, () => Hit(player.transform.position, null));
         }
 
@@ -647,7 +680,7 @@ namespace DragonKebab
             float bestD = float.MaxValue;
             foreach (var p in Pine.All)
             {
-                if (!p.Standing || (p.ClaimedBy != null && p.ClaimedBy != this)) continue;
+                if (!p.Standing || (p.ClaimedBy != null && p.ClaimedBy != this) || p.transform.position.z >= World.WallZ) continue;
                 float d = (p.transform.position - transform.position).sqrMagnitude;
                 if (d < bestD) { bestD = d; best = p; }
             }

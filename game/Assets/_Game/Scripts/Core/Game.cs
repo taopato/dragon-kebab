@@ -211,7 +211,7 @@ namespace DragonKebab
             var u = Unlocks;
             u.Add("grill2", "u.grill2", Balance.FirstGrillPrice, World.GrillPos[1] + Balance.GrillUnlockOffset, a => Show(Grills[1].gameObject, a));
             // Design §5: the cashier is the first automation, right after the second grill.
-            u.Add("cashier", "u.cashier", Balance.CashierPrice, World.CounterPos + new Vector3(2.4f, 0, 1.8f), a =>
+            u.Add("cashier", "u.cashier", Balance.CashierPrice, World.CounterPos + new Vector3(2.6f, 0, 2.6f), a =>
                 Counter.Cashier = CreateCashier(root, Counter.RegisterZone.transform.position, a), () => u.IsUnlocked("grill2"));
             u.Add("smith", "u.smith", 40, World.TentPos + new Vector3(0, 0, -1.9f), a => Show(tent.gameObject, a));
             u.Add("tower1", "u.tower1", 60, World.TowerPos[0] + new Vector3(0, 0, -1.6f), a =>
@@ -239,6 +239,8 @@ namespace DragonKebab
                 // Desert: an oasis spring gives shade (normal patience) and water (faster ayran).
                 u.Add("spring", "u.spring", Balance.SpringPrice, Balance.SpringPad,
                     a => Desert.BuildOasis(root, Balance.SpringPos, a), () => u.IsUnlocked("cashier"));
+                u.Add("shades", "u.shades", Balance.ShadesPrice, World.CounterPos + new Vector3(2.6f, 0f, 4.6f),
+                    a => Desert.BuildSails(root, Grills, a), () => u.IsUnlocked("grill2"));
             }
             if (Volcano.Active)
             {
@@ -271,6 +273,9 @@ namespace DragonKebab
             u.Add("supply", "u.supply", Balance.SupplyPorterPrice, Balance.SupplyPorterPad,
                 a => SupplyPorter.Create(Depot, Balance.SupplyPorterPad, "character-male-a", a), () => u.IsUnlocked("barracks"));
             u.Add("tower2", "u.tower2", 200, World.TowerPos[1] + new Vector3(0, 0, -1.6f), a => Show(Tower.Create(root, World.TowerPos[1]).gameObject, a));
+            // Tarık's sketch: the hunt grows to the east ("yer 1"), later to the west ("yer 2").
+            u.Add("east", "u.east", Balance.EastGroundPrice, Balance.EastGroundPad, a => World.OpenSide(true, a, root),
+                () => u.IsUnlocked("barracks"));
             Vector3 specialtyPad = World.GrillPos[2] + Balance.GrillUnlockOffset;
             if (Grills[2].Dough != null) specialtyPad.x = Balance.OrchardPadX;
             u.Add("grill3", "u.grill3", 300, specialtyPad, a =>
@@ -290,7 +295,9 @@ namespace DragonKebab
                 Drive.Cashier = CreateCashier(root, DriveThru.Window(Balance.DriveCashierOffset), a);
                 ServicePorter.Create(Drive.WindowZone.transform.position, "character-female-b", a);
             }, () => u.IsUnlocked("chef3"));
-            u.Add("soldier2", "u.soldier", 220, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
+            u.Add("soldier2", "u.soldier", 220, World.BarracksPos + new Vector3(0, 0, -4.7f), a => Barracks.Recruit(a));
+            u.Add("west", "u.west", Balance.WestGroundPrice, Balance.WestGroundPad, a => World.OpenSide(false, a, root),
+                () => u.IsUnlocked("east"));
             u.Add("deep", "u.deep", 500, new Vector3(0, 0, 27.2f), a =>
             {
                 World.OpenDeepForest(a);
@@ -302,7 +309,7 @@ namespace DragonKebab
                 () => Save.GetPaid("cook2") > 0);
             u.Add("supply2", "u.supply2", Balance.SupplyPorter2Price, Balance.SupplyPorter2Pad,
                 a => SupplyPorter.Create(Depot, Balance.SupplyPorter2Pad, "character-female-e", a), () => u.IsUnlocked("drive") && u.IsUnlocked("barracks"));
-            u.Add("soldier3", "u.soldier", 400, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
+            u.Add("soldier3", "u.soldier", 400, World.BarracksPos + new Vector3(0, 0, -4.7f), a => Barracks.Recruit(a));
             // Region finale: once the village is complete, pay at the gate to call the Dragon King.
             u.Add("king", "u.king", Balance.KingPrice, World.GatePos + new Vector3(0f, 0f, -2.8f), a =>
             {
@@ -313,6 +320,7 @@ namespace DragonKebab
             {
                 var grill = Grills[index];
                 Vector3 pad = grill.Position + Balance.ChefUnlockOffset;
+                if (grill.Dough != null) pad.z += 4.5f;   // the bakery oven's chef pad sits north of its work square
                 u.Add(id, "u." + id, Balance.ChefPrices[index], pad,
                     animate => GrillChef.Create(grill, pad, Regions.PlayingIndex == 0 ? look : RegionProfile.Current.Local(index), animate), available);
             }
@@ -350,7 +358,8 @@ namespace DragonKebab
             Tween.Delay(3.5f, () => { if (Hud != null) WorldMap.Open(); });
         }
 
-        // Moves to another region: a fresh village there; money and every upgrade level travel along.
+        // Moves to another region. Each village keeps its own coins (a new one starts at zero);
+        // diamonds and every upgrade level travel along.
         public void Travel(string regionId)
         {
             Save.SwitchVillage(Regions.Playing.Id, regionId);

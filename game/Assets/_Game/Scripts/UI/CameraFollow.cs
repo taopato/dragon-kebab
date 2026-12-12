@@ -33,7 +33,11 @@ namespace DragonKebab
             float aspect = Mathf.Max(0.3f, cam.aspect);
             cam.fieldOfView = aspect < 1f ? Camera.HorizontalToVerticalFieldOfView(HorizontalFov, aspect) : 40f;
             Vector3 target = Game.I.Player.transform.position + LookOffset;
-            target.x = Mathf.Clamp(target.x, -7f, World.CourtyardLimit(target.z) - 3.5f);
+            Vector3 at = Game.I.Player.transform.position;
+            bool outside = at.z > World.WallZ || Mathf.Abs(at.x) > World.SideFence - 0.5f;
+            float minX = World.WestOpen && outside ? -World.SideOuter + 3.5f : -7f;
+            float maxX = World.EastOpen && outside ? World.SideOuter - 3.5f : World.CourtyardLimit(target.z) - 3.5f;
+            target.x = Mathf.Clamp(target.x, minX, maxX);
             target.z = Mathf.Clamp(target.z, -8.5f, MaxZ);
             focus = snapped ? Vector3.Lerp(focus, target, 1f - Mathf.Exp(-Time.deltaTime * 6f)) : target;
             snapped = true;

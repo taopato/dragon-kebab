@@ -54,7 +54,7 @@ namespace DragonKebab
         }
 
         public Vector3 QueueSlot(int i) => queueStart + (i < 2 ? new Vector3(0, 0, -1.2f * i) : new Vector3(-1.25f * (i - 1) * RegionProfile.Current.RoadSide, 0, -1.2f));
-        public Vector3 ExitPoint => transform.position + new Vector3(-9f, 0, -9f);
+        public Vector3 ExitPoint => transform.position + new Vector3(-9f * RegionProfile.Current.RoadSide, 0, -9f);
 
         public static Counter Create(Transform parent, Vector3 pos)
         {

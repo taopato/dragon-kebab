@@ -20,13 +20,18 @@ namespace DragonKebab
             if (timer > 0f) return;
             timer = Balance.TransferInterval;
             Vector3 p = transform.position;
+            // Only the area the carrier stands deepest in is used, so neighbouring areas never fire together.
             var zones = Zone.All;
+            Zone best = null;
+            float bestDepth = float.MaxValue;
             for (int i = zones.Count - 1; i >= 0; i--)
             {
                 Zone z = zones[i];
                 if (z == null || !z.Usable || !z.Contains(p)) continue;
-                Handle(z);
+                float depth = z.Depth01(p);
+                if (depth < bestDepth) { bestDepth = depth; best = z; }
             }
+            if (best != null) Handle(best);
             if (CanCollectLoose) CollectLoose(p);
         }
 

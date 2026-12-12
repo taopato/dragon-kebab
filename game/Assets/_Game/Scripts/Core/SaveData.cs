@@ -109,7 +109,7 @@ namespace DragonKebab
         {
             public string id;
             public bool saved;
-            public int wave, kebabs, questIndex, questProgress, fireWood, stars;
+            public int wave, kebabs, questIndex, questProgress, fireWood, stars, money;
             public int questKind = -1;
             public string questUnlock;
             public List<string> unlocked, partialIds;
@@ -139,6 +139,10 @@ namespace DragonKebab
             old.questProgress = questProgress;
             old.questUnlock = questUnlock;
             old.fireWood = fireWood;
+            // Unclaimed raid loot is banked into the village it was won in.
+            old.money = (int)Math.Min((long)money + pendingRaidCoins, int.MaxValue);
+            AddGems(pendingRaidGems);
+            pendingRaidGems = 0;
             old.unlocked = new List<string>(unlocked);
             old.partialIds = new List<string>(partialIds);
             old.partialPaid = new List<int>(partialPaid);
@@ -156,6 +160,9 @@ namespace DragonKebab
             questProgress = restore ? next.questProgress : 0;
             questUnlock = restore ? next.questUnlock : "";
             fireWood = restore ? next.fireWood : -1;
+            // Every village keeps its own purse: a new region always starts from zero coins.
+            money = restore ? next.money : 0;
+            pendingRaidCoins = 0;
             tutorialStep = (int)Tutorial.Stage.Complete;
         }
 
