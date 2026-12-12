@@ -14,17 +14,24 @@ namespace DragonKebab
         public static readonly List<GameObject> DeepBlockers = new List<GameObject>();
 
         public static readonly Vector3 PlayerStart = new Vector3(0, 0, -1f);
-        public static readonly Vector3 CounterPos = new Vector3(-4.5f, 0, -6.2f);
-        public static readonly Vector3[] GrillPos = { new Vector3(0.4f, 0, -2.4f), new Vector3(4.3f, 0, -2.4f), new Vector3(8.2f, 0, -2.4f) };
+        public static Vector3 CounterPos => RegionProfile.Current.Counter;
+        public static Vector3[] GrillPos => RegionProfile.Current.Grills;
         public static readonly Vector3 BarracksPos = new Vector3(-7.4f, 0, 1.6f);
         public static readonly Vector3[] TowerPos = { new Vector3(-7.2f, 0, WallZ), new Vector3(7.2f, 0, WallZ) };
         public static readonly Vector3 GatePos = new Vector3(0, 0, WallZ);
 
         public static Vector3 RandomForestPoint() => new Vector3(Random.Range(-9f, 9f), 0, Random.Range(ForestMinZ + 1f, ForestMaxZ));
+        public static Vector3 WaveEntry(int index)
+        {
+            if (RegionProfile.Theme == RegionTheme.Peak && index % 3 != 0)
+                return new Vector3(index % 3 == 1 ? -10f : 10f, 0f, WallZ - 1.3f);
+            return new Vector3(Random.Range(-8f, 8f), 0f, ForestMaxZ + 1f);
+        }
+
         public static Vector3 RandomDeepPoint() => new Vector3(Random.Range(-8.5f, 8.5f), 0, Random.Range(DeepMinZ + 1f, DeepMaxZ - 1f));
         public static readonly Vector3 TentPos = new Vector3(-8.4f, 0, -2.6f);
         public static readonly Vector3 TrashPos = new Vector3(-9.3f, 0, -12.2f);   // far corner, away from every station
-        public static readonly Vector3 AyranPos = new Vector3(-1.2f, 0, -6.6f);
+        public static Vector3 AyranPos => RegionProfile.Current.Drink;
 
         // "Derin Orman": clears the tree line north of the forest and lets the player walk to the Earth Dragons.
         public static void OpenDeepForest(bool animate)
@@ -46,7 +53,7 @@ namespace DragonKebab
             VillageArt.Ground(root);
 
             // Forest: dense trees on the edges, a few clumps inside.
-            var rng = new System.Random(7);
+            var rng = new System.Random(7 + Regions.PlayingIndex * 19);
             var theme = Regions.Playing.Theme;
             string[] trees = theme == RegionTheme.Desert
                 ? new[] { "tree_palm", "tree_palmBend", "tree_palmTall", "tree_palm", "cactus_tall", "tree_palmTall", "cactus_short" }
@@ -150,7 +157,8 @@ namespace DragonKebab
 
         private void Start()
         {
-            for (int i = 0; i < Balance.ForestLizards; i++) Dragon.Spawn(DragonKind.Lizard, World.RandomForestPoint(), false);
+            for (int i = 0; i < RegionProfile.Current.Prey; i++)
+                Dragon.Spawn(DragonKind.Lizard, i == 0 && Regions.PlayingIndex == 0 ? Balance.StarterPrey : World.RandomForestPoint(), false);
         }
 
         private void Update()
@@ -170,7 +178,7 @@ namespace DragonKebab
             Vector3 player = Game.I.Player.transform.position;
             Vector3 p = World.RandomForestPoint();
             for (int tries = 0; tries < 5 && (p - player).sqrMagnitude < 36f; tries++) p = World.RandomForestPoint();
-            if (lizards < Balance.ForestLizards) Dragon.Spawn(DragonKind.Lizard, p, false);
+            if (lizards < RegionProfile.Current.Prey) Dragon.Spawn(DragonKind.Lizard, p, false);
             else if (whelps < Whelps) Dragon.Spawn(DragonKind.Whelp, p, false);
         }
     }
@@ -221,15 +229,17 @@ namespace DragonKebab
             }
             Sfx.Play(Sfx.Roar, 0.7f, 0.8f);
             float delay = 0f;
+            int entryIndex = 0;
             while (points > 0)
             {
                 DragonKind kind = wave >= 3 && points >= 3 && Random.value < 0.35f ? DragonKind.FireDrake : DragonKind.Whelp;
                 points -= kind == DragonKind.FireDrake ? 3 : 1;
                 spawning++;
+                Vector3 entry = World.WaveEntry(entryIndex++);
                 Tween.Delay(delay, () =>
                 {
                     spawning--;
-                    var d = Dragon.Spawn(kind, new Vector3(Random.Range(-8f, 8f), 0, World.ForestMaxZ + 1f), true);
+                    var d = Dragon.Spawn(kind, entry, true);
                     Alive++;
                     d.Died += _ => OnDragonDied();
                 });
@@ -255,10 +265,11 @@ namespace DragonKebab
             for (int i = 0; i < 4 + Regions.PlayingIndex * 2; i++)
             {
                 spawning++;
+                Vector3 entry = World.WaveEntry(i);
                 Tween.Delay(2f + i * 0.8f, () =>
                 {
                     spawning--;
-                    var d = Dragon.Spawn(DragonKind.Whelp, new Vector3(Random.Range(-8f, 8f), 0, World.ForestMaxZ + 1f), true);
+                    var d = Dragon.Spawn(DragonKind.Whelp, entry, true);
                     Alive++;
                     d.Died += _ => OnDragonDied();
                 });

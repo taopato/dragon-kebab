@@ -56,7 +56,7 @@ namespace DragonKebab
             rig.Puppet = Puppet.Create(root.transform, "KnightCharacter", height);
             rig.Puppet.Paint(new Dictionary<string, Color>
             {
-                { "Armor", Art.Hex("#8FA9C2") }, { "Boots", Art.Hex("#5D4037") }, { "Skin", Art.Hex("#F1C27D") },
+                { "Armor", Color.Lerp(Art.Hex("#8FA9C2"), Art.Hex(RegionProfile.Current.Dye), 0.52f) }, { "Boots", Art.Hex("#5D4037") }, { "Skin", Art.Hex("#F1C27D") },
             });
             rig.idle = "Idle_swordRight"; rig.walk = "Walking"; rig.run = "Run_swordRight"; rig.attack = "Run_swordAttack"; rig.carry = "Idle_swordRight"; rig.die = "Death";
             rig.Head = rig.Puppet.Bone("Head");

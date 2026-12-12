@@ -70,14 +70,14 @@ namespace DragonKebab
                     break;
                 case ItemType.Adana:
                     Art.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.02f, 0), new Vector3(0.5f, 0.02f, 0.5f), Art.Hex("#F4EEE0"));
-                    AdanaSkewer(root.transform, new Vector3(0, 0.1f, 0)).localRotation = Quaternion.Euler(0, 35f, 0);
+                    RegionalArt.Specialty(root.transform, new Vector3(0, 0.1f, 0), RegionProfile.Theme, 1f).localRotation = Quaternion.Euler(0, 35f, 0);
                     break;
                 case ItemType.Ayran:
                     var cup = Art.Model("Kenney/Food/cup", root.transform, Vector3.zero, 0.34f);
                     foreach (var r in cup.GetComponentsInChildren<MeshRenderer>())
                     {
                         var mats = r.sharedMaterials;
-                        for (int i = 0; i < mats.Length; i++) mats[i] = Art.Lit(i == 0 ? Art.Hex("#F7F4EC") : Art.Hex("#4FA3E0"));
+                        for (int i = 0; i < mats.Length; i++) mats[i] = Art.Lit(i == 0 ? Art.Hex("#F7F4EC") : Art.Hex(RegionProfile.Current.Dye));
                         r.sharedMaterials = mats;
                     }
                     Art.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.335f, 0), new Vector3(0.24f, 0.01f, 0.24f), Art.Hex("#FFFFFF"));

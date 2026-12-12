@@ -119,7 +119,7 @@ namespace DragonKebab
             var skewerPos = new Vector3(-0.2f, 0.97f, 0f);
             if (product == ItemType.Adana)
             {
-                cookingSkewer = ItemFactory.AdanaSkewer(t, skewerPos);
+                cookingSkewer = RegionalArt.Specialty(t, skewerPos, Regions.Playing.Theme, 1.3f);
                 var sign = Ui.WorldCanvas(t, new Vector3(0, 2.35f, -0.35f), new Vector2(220, 45), 0.0085f);
                 sign.gameObject.AddComponent<Billboard>();
                 var label = Ui.Label(sign.transform, Loc.T("u.grill3"), 30, Color.white, Vector2.zero, new Vector2(220, 45));

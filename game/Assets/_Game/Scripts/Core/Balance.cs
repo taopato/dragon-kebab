@@ -57,6 +57,9 @@ namespace DragonKebab
         public const float LooseItemLife = 30f;
         public const float LooseItemBlink = 6f;
 
+        public const int FirstGrillPrice = 25;
+        public static readonly Vector3 StarterPrey = new Vector3(0.8f, 0f, 11.1f);
+
         public const float CookTime = 1.6f;
         public const float FlipInterval = 0.75f;
         public const float SoundFullDistance = 5f;

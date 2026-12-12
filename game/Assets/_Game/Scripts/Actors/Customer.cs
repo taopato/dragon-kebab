@@ -63,14 +63,14 @@ namespace DragonKebab
         private Rig rig;
         private static int lastLook = -1;
 
-        public static Customer Spawn(Counter counter, int slot, bool caravan = false)
+        public static Customer Spawn(Counter counter, int slot, bool caravan = false, bool firstOrder = false)
         {
             var g = new GameObject(caravan ? "Caravan merchant" : "Customer");
             g.transform.position = new Vector3(counter.Position.x + Random.Range(-1.5f, 1.5f), 0f, -19f);
             var c = g.AddComponent<Customer>();
             c.counter = counter;
             c.Caravan = caravan;
-            bool knight = !caravan && Random.value < Balance.KnightChance;
+            bool knight = !firstOrder && !caravan && Random.value < Balance.KnightChance;
             if (caravan)
             {
                 // Desert caravan merchant: fez, a travel pack and a big group order.
@@ -84,12 +84,12 @@ namespace DragonKebab
                 int look = Random.Range(0, Rig.Villagers.Length);
                 if (look == lastLook) look = (look + 1) % Rig.Villagers.Length;
                 lastLook = look;
-                c.rig = Rig.Character(g.transform, Rig.Villagers[look], Random.Range(1.45f, 1.6f));
+                c.rig = Rig.Character(g.transform, Regions.PlayingIndex == 0 ? Rig.Villagers[look] : RegionProfile.Current.Local(look), Random.Range(1.45f, 1.6f));
             }
             c.walker = g.AddComponent<Walker>();
             c.walker.Rig = c.rig;
             c.walker.Speed = Random.Range(2.6f, 3.2f);
-            c.Order = c.Wants = caravan ? Balance.CaravanOrder : Balance.CustomerOrder(knight, Random.value);
+            c.Order = c.Wants = caravan ? Balance.CaravanOrder : firstOrder ? 1 : Balance.CustomerOrder(knight, Random.value);
             c.Dish = caravan ? ItemType.Kebab : Balance.CustomerDish(knight, c.Order, counter.AvailableAdana());
             c.Tip = caravan ? Balance.CaravanTip : knight ? Balance.KnightTip : Random.Range(0, Balance.VillagerMaxTip + 1);
             if (caravan && counter.SellsAyran) c.AyranOrder = c.WantsAyran = Balance.CaravanAyran;

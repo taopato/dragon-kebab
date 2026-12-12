@@ -15,6 +15,7 @@ namespace DragonKebab
         public int AdanaSold { get; private set; }
         public readonly List<Customer> Queue = new List<Customer>();
 
+        private bool firstCustomer = true;
         private float spawnTimer = 1f;
         private float serveTimer;
         private float burnUntil;
@@ -43,14 +44,14 @@ namespace DragonKebab
                 : front.Dish == product && front.Wants > DisplayFor(product).Count;
         }
 
-        public Vector3 QueueSlot(int i) => queueStart + (i < 2 ? new Vector3(0, 0, -1.2f * i) : new Vector3(-1.25f * (i - 1), 0, -1.2f));
+        public Vector3 QueueSlot(int i) => queueStart + (i < 2 ? new Vector3(0, 0, -1.2f * i) : new Vector3(-1.25f * (i - 1) * RegionProfile.Current.RoadSide, 0, -1.2f));
         public Vector3 ExitPoint => transform.position + new Vector3(-9f, 0, -9f);
 
         public static Counter Create(Transform parent, Vector3 pos)
         {
             var root = Art.Empty("Counter", parent, pos);
             var c = root.AddComponent<Counter>();
-            VillageArt.MarketStall(root.transform, "market.sign", Art.Hex("#A44939"));
+            VillageArt.MarketStall(root.transform, "market.sign", Art.Hex(RegionProfile.Current.Dye));
             VillageNavigation.Block(root.transform, Balance.CounterFootprint.x, Balance.CounterFootprint.y);
             c.Display = Art.Empty("Display", root.transform, new Vector3(-0.35f, 0.98f, -0.25f)).AddComponent<ItemStack>();
             c.Display.AnyType = false; c.Display.Accepts = ItemType.Kebab; c.Display.Capacity = Balance.CounterCap;
@@ -143,19 +144,20 @@ namespace DragonKebab
             var fe = fire.emission;
             fe.rateOverTime = Burning ? 30f : 0f;
 
-            if (CaravanWaiting && Queue.Count < Balance.MaxQueue)
+            if (CaravanWaiting && Queue.Count < RegionProfile.Current.Queue)
             {
                 CaravanWaiting = false;
                 Queue.Add(Customer.Spawn(this, Queue.Count, true));
                 Desert.Announce();
             }
             spawnTimer -= Time.deltaTime;
-            if (spawnTimer <= 0f && Queue.Count < Balance.MaxQueue)
+            if (spawnTimer <= 0f && Queue.Count < RegionProfile.Current.Queue)
             {
                 float variance = Balance.CustomerSpawnVariance;
                 spawnTimer = Balance.CustomerInterval / Balance.PopularityFactor(Game.I.Popularity)
                     * Random.Range(1f - variance, 1f + variance);
-                Queue.Add(Customer.Spawn(this, Queue.Count));
+                Queue.Add(Customer.Spawn(this, Queue.Count, firstOrder: firstCustomer && Regions.PlayingIndex == 0));
+                firstCustomer = false;
             }
 
             if (Queue.Count == 0) return;
