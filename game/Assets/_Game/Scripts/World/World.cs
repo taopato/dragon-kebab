@@ -197,6 +197,8 @@ namespace DragonKebab
         }
     }
 
+    public enum RaidPattern { Swarm, Armored, Flying }
+
     // Periodic dragon raids once the first tower stands.
     public sealed class WaveManager : MonoBehaviour
     {
@@ -206,6 +208,26 @@ namespace DragonKebab
         public bool Active => Alive > 0 || spawning > 0;
         public int Number => Game.I.Save.wave + 1;
         private int spawning;
+        private int plannedWave = -1;
+        private DragonKind[] plan;
+        private GameObject lootChest;
+        public Dragon Boss { get; private set; }
+        public bool Previewing => Enabled && !Active && Countdown <= Balance.RaidPreviewSeconds;
+        public RaidPattern NextPattern => Balance.RaidType(Game.I.Save.wave, Regions.PlayingIndex);
+        public int PreviewCount => Plan().Length;
+        public bool LootReady => Game.I.Save.pendingRaidCoins > 0;
+        public Vector3 LootPosition => World.GatePos + Balance.RaidChestOffset;
+
+        private DragonKind[] Plan()
+        {
+            int wave = Game.I.Save.wave;
+            if (wave != plannedWave)
+            {
+                plannedWave = wave;
+                plan = Balance.RaidPlan(wave, Regions.PlayingIndex);
+            }
+            return plan;
+        }
 
         public void Enable(bool first)
         {
@@ -216,6 +238,12 @@ namespace DragonKebab
 
         private void Update()
         {
+            if (LootReady)
+            {
+                if (lootChest == null) BuildLoot();
+                if (!Game.I.Player.Fainted && (Game.I.Player.transform.position - LootPosition).sqrMagnitude
+                    <= Balance.RaidLootReach * Balance.RaidLootReach) ClaimLoot();
+            }
             if (!Enabled || Active) return;
             Countdown -= Time.deltaTime;
             if (Countdown > 0f) return;
@@ -224,41 +252,70 @@ namespace DragonKebab
 
         public void StartWave()
         {
-            int wave = Game.I.Save.wave;
-            int points = Mathf.RoundToInt(Balance.WavePoints(wave) * Peak.WavePower);
-            bool boss = Balance.BossWave(wave);
+            if (Active) return;
+            var planned = Plan();
+            RaidPattern pattern = NextPattern;
             Game.I.Gate.SetClosed(true);
-            Game.I.Hud.Banner(Loc.T(boss ? "wave.boss" : "wave.coming"), Art.Hex(boss ? "#F9A825" : "#FF7043"));
-            if (boss)
-            {
-                spawning++;
-                Tween.Delay(1.5f, () =>
-                {
-                    spawning--;
-                    var e = Dragon.Spawn(DragonKind.Elder, new Vector3(0, 0, World.ForestMaxZ + 1f), true);
-                    Alive++;
-                    e.Died += _ => OnDragonDied();
-                    Juice.Shake(0.4f, 0.6f);
-                });
-            }
+            Game.I.Hud.Banner(Loc.T(Balance.BossWave(Game.I.Save.wave) ? "wave.boss" : "raid." + pattern), Art.Hex("#FF7043"));
             Sfx.Play(Sfx.Roar, 0.7f, 0.8f);
-            float delay = 0f;
-            int entryIndex = 0;
-            while (points > 0)
+            if (Debug.isDebugBuild) Debug.Log($"[Dev] raid {Number} pattern={pattern} count={planned.Length}");
+            for (int i = 0; i < planned.Length; i++)
             {
-                DragonKind kind = wave >= 3 && points >= 3 && Random.value < 0.35f ? DragonKind.FireDrake : DragonKind.Whelp;
-                points -= kind == DragonKind.FireDrake ? 3 : 1;
+                DragonKind kind = planned[i];
+                Vector3 entry = World.WaveEntry(i);
                 spawning++;
-                Vector3 entry = World.WaveEntry(entryIndex++);
-                Tween.Delay(delay, () =>
+                Tween.Delay(i * 0.8f, () =>
                 {
                     spawning--;
-                    var d = Dragon.Spawn(kind, entry, true);
+                    var dragon = Dragon.Spawn(kind, entry, true);
                     Alive++;
-                    d.Died += _ => OnDragonDied();
+                    if (kind == DragonKind.Elder) Boss = dragon;
+                    else if (kind == DragonKind.Brute) dragon.SetRaidSpeed(Balance.RaidBruteSpeed);
+                    else if (pattern == RaidPattern.Swarm) dragon.SetRaidSpeed(Balance.RaidSwarmSpeed);
+                    dragon.Died += _ => OnDragonDied();
                 });
-                delay += 0.9f;
             }
+        }
+
+        private void BuildLoot()
+        {
+            lootChest = Art.Empty("Raid loot", transform, LootPosition);
+            var chest = lootChest.transform;
+            Color wood = Art.Hex("#9A5B2E"), gold = Art.Hex("#F2B632");
+            Art.Prim(PrimitiveType.Cube, chest, new Vector3(0f, 0.24f, 0f), new Vector3(1.22f, 0.48f, 0.76f), wood);
+            Art.Prim(PrimitiveType.Cylinder, chest, new Vector3(0f, 0.45f, 0f), new Vector3(0.76f, 0.61f, 0.76f),
+                wood, new Vector3(0f, 0f, 90f));
+            foreach (float x in new[] { -0.43f, 0.43f })
+                Art.Prim(PrimitiveType.Cube, chest, new Vector3(x, 0.29f, -0.38f), new Vector3(0.13f, 0.51f, 0.06f), gold);
+            Art.Prim(PrimitiveType.Cube, chest, new Vector3(0f, 0.37f, -0.40f), new Vector3(0.18f, 0.16f, 0.09f), gold);
+            Art.Decal(chest, Vector3.zero, 2.15f, Sprites.Ring, gold);
+            var label = Ui.WorldCanvas(chest, Vector3.up * 1.04f, new Vector2(200f, 55f), 0.009f);
+            label.gameObject.AddComponent<Billboard>();
+            Ui.Outline(Ui.Label(label.transform, Loc.T("raid.chest"), 37, Color.white, Vector2.zero, new Vector2(200f, 55f)),
+                Art.Hex("#49321D"), 3f);
+            Tween.ScaleIn(chest, Vector3.one, 0.4f);
+        }
+
+        private void AddLoot(int coins, int gems)
+        {
+            var save = Game.I.Save;
+            save.pendingRaidCoins = Mathf.Clamp(save.pendingRaidCoins + coins, 0, Balance.RaidLootCoinCap);
+            save.pendingRaidGems = Mathf.Clamp(save.pendingRaidGems + gems, 0, Balance.RaidLootGemCap);
+        }
+
+        private void ClaimLoot()
+        {
+            var game = Game.I;
+            int coins = game.Save.pendingRaidCoins, gems = game.Save.pendingRaidGems;
+            game.Save.pendingRaidCoins = game.Save.pendingRaidGems = 0;
+            game.Economy.Add(coins);
+            game.Save.AddGems(gems);
+            game.SaveNow();
+            game.Hud.Toast(gems > 0 ? Loc.F("raid.loot.gems", Ui.Money(coins), gems) : Loc.F("raid.loot", Ui.Money(coins)));
+            Art.Burst(LootPosition + Vector3.up * 0.4f, Art.Hex("#FFD54F"), 23, 0.24f, 5f, 0.8f, 1f);
+            Sfx.Play(Sfx.Unlock, 0.65f);
+            Destroy(lootChest);
+            if (Debug.isDebugBuild) Debug.Log($"[Dev] raid loot coins={coins} gems={gems}");
         }
 
         // The region finale, bought at the gate: the Dragon King with an escort. Beating him ends the region.
@@ -300,6 +357,11 @@ namespace DragonKebab
             Alive--;
             if (Active) return;
             Game.I.Save.wave++;
+            int wave = Game.I.Save.wave;
+            int prize = Mathf.RoundToInt((Balance.RaidChestBaseCoins + Balance.RaidChestCoinsPerWave * wave)
+                * Balance.RegionPrice(Regions.PlayingIndex));
+            int gems = wave % 5 == 0 ? Mathf.Clamp(1 + wave / 10, 1, 3) : 0;
+            AddLoot(prize, gems);
             Countdown = Balance.WaveInterval * Peak.WaveTime;
             Game.I.Gate?.Repair();
             Game.I.Hud.Banner(Loc.T("wave.won"), Art.Hex("#66BB6A"));
