@@ -214,6 +214,19 @@ namespace DragonKebab
         public const float CritChance = 0.15f;
 
         // Weapon tiers: a dragon of tier N needs weapon tier >= N.
+        public static readonly (float MarketX, float MarketZ, float DrinkX, float DrinkZ,
+            float Grill1Z, float Grill2Z, float OvenZ, float OvenX, int Prey, int Whelps, int Brutes, int Queue,
+            int RoadSide, float LaneOffset, float BeastScale)[] RegionTuning =
+        {
+            // RegionTheme order: Forest, Fire, Ice, Desert, Peak.
+            (-4.5f, -6.2f, -1.2f, -6.6f, -2.4f, -2.4f, -2.4f, OrchardOvenX, ForestLizards, ForestWhelps, 3, MaxQueue, 1, 0f, 1f),
+            (-4.3f, -5.3f, -1.2f, -7.2f, -3.1f, -1.35f, -3.1f, 8.2f, 8, 3, 2, 5, -1, -1.2f, 1.12f),
+            (-5.9f, -5.5f, -0.4f, -6.8f, -1.8f, -3.6f, -2.8f, 8.2f, 5, 2, 2, 5, 1, -1f, 1.15f),
+            (-5.9f, -4.7f, -0.9f, -7.8f, -2.2f, -3.8f, -0.8f, OrchardOvenX, 7, 1, 2, 7, 1, 0.8f, 0.9f),
+            (-3.9f, -6.6f, -1.0f, -8.7f, -3.1f, -2f, -3.6f, 8.2f, 4, 4, 4, 5, -1, -0.45f, 1.27f)
+        };
+        public const float FirstGrillX = 0.4f, SecondGrillX = 4.3f;
+
         public const float RegionalWeaponBaseHeight = 0.64f, RegionalWeaponTierHeight = 0.115f;
         public static readonly string[] WeaponModel = { "Axe_Small", "Sword", "Axe_Double", "Sword_Golden" };
         public static readonly int[] WeaponDamage = { 1, 3, 7, 16 };
