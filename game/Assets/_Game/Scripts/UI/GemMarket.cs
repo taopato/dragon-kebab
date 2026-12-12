@@ -22,7 +22,8 @@ namespace DragonKebab
             }
         }
 
-        private readonly RectTransform overlay, sheet, close;
+        private readonly RectTransform overlay, sheet, close, wardrobe, wardrobeBack;
+        private readonly Offer[] colors = new Offer[Balance.ChefDyes.Length];
         private readonly Offer outfit, coins, ad;
         private readonly Text balance;
         private float previousTimeScale;
@@ -47,21 +48,29 @@ namespace DragonKebab
             Ui.Image(wallet, Sprites.Of(Sprites.Gem), Color.white, new Vector2(-54f, 0f), new Vector2(46f, 46f));
             balance = Label(wallet, "", 42, UiKit.Ink, new Vector2(27f, 0f), new Vector2(112f, 62f));
 
-            outfit = Row(-306f, Sprites.ChefHatIcon, "gems.outfit", Loc.T("gems.outfit.desc"), Sprites.Gem);
-            coins = Row(-453f, Sprites.CoinIcon, "gems.coins", "", Sprites.Gem);
-            ad = Row(-600f, Sprites.Gem, "gems.video", Loc.F("gems.video.desc", Balance.GemAdReward), Sprites.Play);
+            outfit = Row(sheet, -306f, Sprites.ChefHatIcon, "gems.wardrobe", Loc.T("gems.wardrobe.desc"), Sprites.Gem);
+            coins = Row(sheet, -453f, Sprites.CoinIcon, "gems.coins", "", Sprites.Gem);
+            ad = Row(sheet, -600f, Sprites.Gem, "gems.video", "", Sprites.Play);
+            wardrobe = UiKit.Card(overlay, new Vector2(0f, 40f), new Vector2(900f, 750f), UiKit.Paper,
+                UiKit.PaperRim, border: 10f, shadow: 16f);
+            wardrobeBack = UiKit.SheetHeader(wardrobe, Loc.T("gems.wardrobe"), 880f);
+            for (int i = 0; i < colors.Length; i++)
+                colors[i] = Row(wardrobe, -216f - i * 143f, Sprites.ChefHatIcon, "gems.dye." + i, "", Sprites.Gem,
+                    Art.Hex(Balance.ChefDyes[i]));
+            wardrobe.gameObject.SetActive(false);
             overlay.gameObject.SetActive(false);
         }
 
-        private Offer Row(float y, Texture2D icon, string title, string description, Texture2D priceIcon)
+        private Offer Row(RectTransform parent, float y, Texture2D icon, string title, string description,
+            Texture2D priceIcon, Color? tint = null)
         {
             var row = new Offer
             {
-                Card = UiKit.Card(sheet, new Vector2(0f, y), new Vector2(802f, 130f),
+                Card = UiKit.Card(parent, new Vector2(0f, y), new Vector2(802f, 130f),
                     UiKit.ParchmentLight, UiKit.RimLight, new Vector2(0.5f, 1f), 5f, 6f)
             };
             Ui.Image(row.Card, Sprites.Of(Sprites.Circle), UiKit.Parchment, new Vector2(-337f, 0f), new Vector2(90f, 90f));
-            Ui.Image(row.Card, Sprites.Of(icon), Color.white, new Vector2(-337f, 0f), new Vector2(75f, 75f));
+            Ui.Image(row.Card, Sprites.Of(icon), tint ?? Color.white, new Vector2(-337f, 0f), new Vector2(75f, 75f));
             var textBox = new Vector2(462f, 50f);
             Label(row.Card, Loc.T(title), 38, UiKit.Ink, new Vector2(-51f, 23f), textBox, TextAnchor.MiddleLeft);
             row.Description = Label(row.Card, description, 29, UiKit.InkSoft, new Vector2(-51f, -23f), textBox, TextAnchor.MiddleLeft);
@@ -90,7 +99,9 @@ namespace DragonKebab
         {
             if (IsOpen) return;
             previousTimeScale = Time.timeScale;
+            Game.I.Hud.ClearToast();
             overlay.SetAsLastSibling();
+            SetWardrobe(false);
             overlay.gameObject.SetActive(true);
             if (!(Debug.isDebugBuild && Game.Dev.Shots.Count > 0)) Time.timeScale = 0f;
             Refresh();
@@ -106,13 +117,18 @@ namespace DragonKebab
         {
             var game = Game.I;
             balance.text = Ui.Money(game.Save.diamonds);
-            outfit.Description.text = Loc.T(game.Save.gemEmblem ? "gems.outfit.equipped" : "gems.outfit.desc");
-            if (game.Save.gemEmblem)
-                outfit.SetPrice(Loc.T("gems.owned"), UiKit.Grey, false);
-            else
-                SetPurchasePrice(outfit, Balance.ChefEmblemGems);
+            outfit.SetPrice(Loc.T("gems.colors"), UiKit.Blue, false);
+            for (int i = 0; i < colors.Length; i++)
+            {
+                bool equipped = game.Save.chefColor == i;
+                bool owned = game.Save.OwnsChefColor(i);
+                colors[i].Description.text = Loc.T(equipped ? "gems.equipped" : "gems.hat.desc");
+                if (owned) colors[i].SetPrice(Loc.T(equipped ? "gems.equipped.short" : "gems.equip"),
+                    equipped ? UiKit.Grey : UiKit.Green, false);
+                else SetPurchasePrice(colors[i], Balance.ChefEmblemGems);
+            }
 
-            coins.Description.text = Loc.F("gems.coins.desc", Ui.Money(Balance.GemCoinReward));
+            coins.Description.text = Loc.F("gems.coins.desc", Ui.Money(Balance.GemCoinBundle(game.StallIncomePerSecond)));
             SetPurchasePrice(coins, Balance.GemCoinCost);
 
             bool showAd = game.Tutorial != null && game.Tutorial.IsComplete && Time.time >= Balance.GemAdMinTime;
@@ -133,23 +149,23 @@ namespace DragonKebab
         public bool Tap(Vector2 screen)
         {
             if (!IsOpen) return false;
+            if (wardrobe.gameObject.activeSelf)
+            {
+                if (Hits(wardrobeBack, screen) || !Hits(wardrobe, screen)) SetWardrobe(false);
+                else
+                    for (int i = 0; i < colors.Length; i++)
+                        if (Hits(colors[i].Button.Root, screen)) { EquipColor(i); break; }
+                Refresh();
+                return true;
+            }
             var game = Game.I;
             if (Hits(close, screen) || !Hits(sheet, screen)) Close();
-            else if (Hits(outfit.Button.Root, screen) && !game.Save.gemEmblem)
-            {
-                if (game.Save.TrySpendGems(Balance.ChefEmblemGems))
-                {
-                    game.Save.gemEmblem = true;
-                    game.Player.ShowGemEmblem();
-                    game.SaveNow();
-                }
-                else ShowFeedback("gems.low");
-            }
+            else if (Hits(outfit.Button.Root, screen)) SetWardrobe(true);
             else if (Hits(coins.Button.Root, screen))
             {
                 if (game.Save.TrySpendGems(Balance.GemCoinCost))
                 {
-                    game.Economy.Add(Balance.GemCoinReward);
+                    game.Economy.Add(Balance.GemCoinBundle(game.StallIncomePerSecond));
                     game.SaveNow();
                 }
                 else ShowFeedback("gems.low");
@@ -177,16 +193,33 @@ namespace DragonKebab
         private void ShowFeedback(string key)
         {
             string text = Loc.T(key);
+            var panel = wardrobe.gameObject.activeSelf ? wardrobe : sheet;
             if (IsOpen)
-                Game.I.Hud.Toast(text, y: sheet.anchoredPosition.y - sheet.rect.height * 0.5f - 72f);
+                Game.I.Hud.Toast(text, y: panel.anchoredPosition.y - panel.rect.height * 0.5f - 72f);
             else
                 Game.I.Hud.Toast(text);
         }
 
+        private void SetWardrobe(bool show)
+        {
+            wardrobe.gameObject.SetActive(show);
+            sheet.gameObject.SetActive(!show);
+        }
+
+        private void EquipColor(int id)
+        {
+            var game = Game.I;
+            if (!game.Save.TryEquipChefColor(id)) { ShowFeedback("gems.low"); return; }
+            game.Player.ApplyChefColor();
+            game.SaveNow();
+        }
+
         public void DebugBuyEmblem()
         {
-            if (Debug.isDebugBuild && IsOpen)
-                Tap(RectTransformUtility.WorldToScreenPoint(null, outfit.Button.Root.position));
+            if (!Debug.isDebugBuild || !IsOpen) return;
+            SetWardrobe(true);
+            EquipColor(2);
+            Refresh();
         }
 
         private static bool Hits(RectTransform area, Vector2 screen)

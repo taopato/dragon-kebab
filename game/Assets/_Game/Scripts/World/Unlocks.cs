@@ -23,6 +23,9 @@ namespace DragonKebab
         private Text priceText;
         private Image fill;
         private Transform visual;
+        private UiKit.Button gemButton;
+        private Text gemPrice;
+        private int lastGemPrice;
 
         public int Paid => Game.I.Save.GetPaid(Def.Id);
         public int Remaining => Def.Price - Paid;
@@ -43,6 +46,12 @@ namespace DragonKebab
             Ui.Image(canvas.transform, Sprites.Of(Sprites.Bill), Color.white, new Vector2(-58, -8), new Vector2(64, 40));
             pad.priceText = Ui.Label(canvas.transform, "", 50, Color.white, new Vector2(22, -10), new Vector2(150, 60), null, TextAnchor.MiddleLeft);
             Ui.Outline(pad.priceText, new Color(0, 0, 0, 0.6f), 2f);
+            pad.gemButton = UiKit.Button3D(canvas.transform, new Vector2(0f, -82f), new Vector2(140f, 54f), UiKit.Blue);
+            Ui.Image(pad.gemButton.Face.rectTransform, Sprites.Of(Sprites.Gem), Color.white,
+                new Vector2(-39f, 0f), new Vector2(36f, 36f));
+            pad.gemPrice = Ui.Label(pad.gemButton.Face.rectTransform, "", 36, Color.white,
+                new Vector2(22f, 0f), new Vector2(82f, 50f));
+            pad.gemButton.Root.gameObject.SetActive(false);
             var zone = Zone.Create(ZoneKind.Unlock, g.transform, Vector3.zero, null, ItemType.Money, Color.white, 1.0f);
             zone.transform.localPosition = Vector3.zero;
             zone.Pad = pad;
@@ -71,8 +80,31 @@ namespace DragonKebab
             if (Remaining <= 0) Game.I.Unlocks.Complete(Def);
         }
 
+        public bool TryGemTap(Vector2 screen)
+        {
+            var game = Game.I;
+            if (!gemButton.Root.gameObject.activeInHierarchy || Def.Pad != this
+                || game.Cam.WorldToScreenPoint(gemButton.Root.position).z <= 0f
+                || !RectTransformUtility.RectangleContainsScreenPoint(gemButton.Root, screen, game.Cam)) return false;
+            int cost = Balance.GemUnlockPrice(Def.Price, Remaining, game.StallIncomePerSecond);
+            if (cost == 0 || game.Unlocks.IsUnlocked(Def.Id) || !(Def.Available?.Invoke() ?? true)) return true;
+            if (game.Save.TrySpendGems(cost)) game.Unlocks.Complete(Def);
+            else game.Hud.Toast(Loc.T("gems.low"));
+            return true;
+        }
+
         private void Update()
         {
+            var game = Game.I;
+            int cost = game.GemsVisible && Def.Id != "king"
+                ? Balance.GemUnlockPrice(Def.Price, Remaining, game.StallIncomePerSecond) : 0;
+            if (gemButton.Root.gameObject.activeSelf != (cost > 0)) gemButton.Root.gameObject.SetActive(cost > 0);
+            if (cost > 0)
+            {
+                if (lastGemPrice != cost) gemPrice.text = Ui.Money(cost);
+                gemButton.SetColor(game.Save.diamonds >= cost ? UiKit.Blue : UiKit.Grey);
+            }
+            lastGemPrice = cost;
             visual.localScale = Vector3.one * (1f + Mathf.Sin(Time.time * 3f) * 0.025f);
         }
     }

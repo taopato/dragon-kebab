@@ -267,7 +267,7 @@ namespace DragonKebab
                 if (Game.I.Quests.Claim()) Tween.Pop(questPill, 0.12f, 0.25f, Vector3.one);
                 return true;
             }
-            if (Inside(gemPill, screen))
+            if (Game.I.GemsVisible && Inside(gemPill, screen))
             {
                 gemMarket.Open();
                 return true;
@@ -294,6 +294,9 @@ namespace DragonKebab
                 });
                 return true;
             }
+            if (Game.I.GemsVisible)
+                foreach (var def in Game.I.Unlocks.VisiblePads())
+                    if (def.Pad.TryGemTap(screen)) return true;
             return false;
         }
 
@@ -343,8 +346,11 @@ namespace DragonKebab
             muteIcon.sprite = Sprites.Of(Sfx.Muted ? Sprites.SpeakerOffIcon : Sprites.SpeakerIcon);
         }
 
+        internal void ClearToast() => toast.text = "";
+
         public void Toast(string text, float seconds = 1.8f, float y = 220f)
         {
+            if (gemMarket?.IsOpen == true && y == 220f) return;
             toast.rectTransform.anchoredPosition = new Vector2(0f, y);
             toast.text = text;
             toastUntil = Time.unscaledTime + seconds;
@@ -413,6 +419,9 @@ namespace DragonKebab
                 if (!f.Busy) continue;
                 float k = (Time.unscaledTime - f.Start) / f.Life;
                 if (k >= 1f) { f.Busy = false; f.Text.gameObject.SetActive(false); continue; }
+                bool visible = gemMarket?.IsOpen != true;
+                if (f.Text.gameObject.activeSelf != visible) f.Text.gameObject.SetActive(visible);
+                if (!visible) continue;
                 Vector3 sp = cam.WorldToScreenPoint(f.World + Vector3.up * k * 1.1f);
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, sp, null, out Vector2 local);
                 f.Text.rectTransform.anchoredPosition = local;
@@ -460,6 +469,7 @@ namespace DragonKebab
                 shownMoney = shownMoney < target ? Mathf.Min(target, shownMoney + step) : Mathf.Max(target, shownMoney - step);
             }
             money.text = Ui.Money(shownMoney);
+            gemPill.gameObject.SetActive(Game.I.GemsVisible);
             gemText.text = Ui.Money(Game.I.Save.diamonds);
             bool chest = Regions.AnyChestReady() || Regions.CanTravel(Regions.CurrentIndex);
             if (mapDot.gameObject.activeSelf != chest) mapDot.gameObject.SetActive(chest);

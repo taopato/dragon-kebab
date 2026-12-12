@@ -66,6 +66,17 @@ namespace DragonKebab
         public float BoostLeft;
         public Light Sun;
         public int IncomeMultiplier => BoostLeft > 0f ? 2 : 1;
+        public double StallIncomePerSecond => Balance.StallCoinsPerSecond(Save) * Balance.RegionIncome(Regions.PlayingIndex);
+        public bool GemsVisible
+        {
+            get
+            {
+                if (Save.gemMarketIntroduced) return true;
+                if (Tutorial?.IsComplete != true || Time.time < Balance.GemIntroSeconds) return false;
+                Save.gemMarketIntroduced = true;
+                return true;
+            }
+        }
 
         private float saveTimer;
         private bool paused;

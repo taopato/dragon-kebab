@@ -101,6 +101,41 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void InstantUnlockUsesRemainingPriceAndClampsGemCost()
+        {
+            Assert.AreEqual(0, Balance.GemUnlockPrice(100, 49, 1));
+            Assert.AreEqual(3, Balance.GemUnlockPrice(100, 50, 1));
+            Assert.AreEqual(6, Balance.GemUnlockPrice(800, 700, 1));
+            Assert.AreEqual(30, Balance.GemUnlockPrice(9999, 9999, 1));
+        }
+
+        [Test]
+        public void CoinBundleTracksIncomeAndChefColorsKeepOwnership()
+        {
+            Assert.AreEqual(1200, Balance.GemCoinBundle(2));
+            Assert.AreEqual(6000, Balance.GemCoinBundle(10));
+            var save = new SaveData();
+            save.InitializeGemWallet();
+            Assert.IsFalse(save.gemMarketIntroduced);
+            Assert.IsTrue(save.TryEquipChefColor(1));
+            Assert.IsTrue(save.TryEquipChefColor(0));
+            Assert.IsTrue(save.TryEquipChefColor(1));
+            Assert.IsFalse(save.TryEquipChefColor(3));
+            Assert.IsTrue(SaveData.FromJson(save.ToJson()).OwnsChefColor(1));
+            save.AddGems(1);
+            Assert.IsTrue(save.gemMarketIntroduced);
+        }
+
+        [Test]
+        public void AnOldChefEmblemBecomesAnOwnedFrostBlueHat()
+        {
+            var save = SaveData.FromJson("{\"gemEmblem\":true}");
+            Assert.AreEqual(2, save.chefColor);
+            Assert.IsTrue(save.OwnsChefColor(2));
+            Assert.IsTrue(save.gemMarketIntroduced);
+        }
+
+        [Test]
         public void EconomyNeverGoesNegative()
         {
             var e = new Economy(10);

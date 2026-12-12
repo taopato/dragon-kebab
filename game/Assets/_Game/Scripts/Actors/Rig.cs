@@ -11,6 +11,7 @@ namespace DragonKebab
     {
         public Puppet Puppet;
         public Transform Hand, Head;
+        public Transform HatRoot { get; private set; }
         public float Speed01;
         public bool Carrying;
         public bool Dead;
@@ -72,7 +73,7 @@ namespace DragonKebab
             float top = transform.position.y + height;
             foreach (var r in Puppet.GetComponentsInChildren<Renderer>())
                 if (r.name.Contains("head")) top = r.bounds.max.y;
-            var h = Art.Empty("Hat", Head).transform;
+            var h = HatRoot = Art.Empty("Hat", Head).transform;
             h.position = new Vector3(Head.position.x, top - height * 0.04f, Head.position.z);
             h.rotation = transform.rotation;
             h.localScale = Vector3.one * (height / 1.6f) / Mathf.Max(0.0001f, Head.lossyScale.x);
