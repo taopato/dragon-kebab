@@ -1,13 +1,15 @@
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace DragonKebab
 {
-    // AdMob identifiers. Empty real IDs (or development builds) fall back to Google's public test ad units,
-    // so TestFlight builds show test ads until the Ejderha Kebapçısı AdMob app and rewarded unit exist.
+    // AdMob identifiers (AdMob app "Dragon Kebab Tycoon", one per platform, created 2026-12-12).
+    // Development builds and TestFlight installs use Google's public test units, so testers never tap live
+    // ads (AdMob counts that as invalid traffic); App Store / Play installs use the real rewarded units.
     public static class MonetizationConfig
     {
-        public const string AndroidRewardedId = "";
-        public const string IosRewardedId = "";
+        public const string AndroidRewardedId = "ca-app-pub-2540161740534897/2474622966";
+        public const string IosRewardedId = "ca-app-pub-2540161740534897/7588842138";
 
         public const string TestAndroidAppId = "ca-app-pub-3940256099942544~3347511713";
         public const string TestIosAppId = "ca-app-pub-3940256099942544~1458002511";
@@ -20,9 +22,16 @@ namespace DragonKebab
             {
                 bool iPhone = Application.platform == RuntimePlatform.IPhonePlayer;
                 string real = iPhone ? IosRewardedId : AndroidRewardedId;
-                if (Debug.isDebugBuild || string.IsNullOrEmpty(real)) return iPhone ? TestIosRewarded : TestAndroidRewarded;
+                if (Debug.isDebugBuild || string.IsNullOrEmpty(real) || IsTestFlight) return iPhone ? TestIosRewarded : TestAndroidRewarded;
                 return real;
             }
         }
+
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")] private static extern bool DK_IsTestFlight();
+        public static bool IsTestFlight => DK_IsTestFlight();
+#else
+        public static bool IsTestFlight => false;
+#endif
     }
 }

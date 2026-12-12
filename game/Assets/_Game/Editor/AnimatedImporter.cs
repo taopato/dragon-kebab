@@ -54,7 +54,7 @@ namespace DragonKebab.EditorTools
             string n = clip;
             int bar = n.LastIndexOf('|');
             if (bar >= 0) n = n.Substring(bar + 1);
-            foreach (var prefix in new[] { "Dragon_", "Velociraptor_", "Trex_", "TRex_" })
+            foreach (var prefix in new[] { "Dragon_", "Velociraptor_", "Trex_", "TRex_", "Apatosaurus_", "Parasaurolophus_", "Stegosaurus_", "Triceratops_", "Bat_" })
                 if (n.StartsWith(prefix)) n = n.Substring(prefix.Length);
             return n;
         }
@@ -76,7 +76,16 @@ namespace DragonKebab.EditorTools
         }
 
         // Builds <model>_ctrl.controller next to every animated FBX and logs clips, bones and materials.
-        public static void BuildControllers()
+        public static void BuildControllers() => BuildControllers(false);
+
+        // Batch entry: imports new FBX files and builds only the controllers that do not exist yet.
+        public static void BuildMissingControllers()
+        {
+            AssetDatabase.ImportAsset(Folder, ImportAssetOptions.ImportRecursive);
+            BuildControllers(true);
+        }
+
+        private static void BuildControllers(bool onlyMissing)
         {
             foreach (string path in Directory.GetFiles(Folder, "*.fbx"))
             {
@@ -85,6 +94,7 @@ namespace DragonKebab.EditorTools
                 var clips = AssetDatabase.LoadAllAssetsAtPath(assetPath).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).ToList();
                 string ctrlPath = Folder + "/" + name + "_ctrl.controller";
                 if (clips.Count == 0) continue;
+                if (onlyMissing && File.Exists(ctrlPath)) continue;
                 AssetDatabase.DeleteAsset(ctrlPath);
                 var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
                 var sm = ctrl.layers[0].stateMachine;

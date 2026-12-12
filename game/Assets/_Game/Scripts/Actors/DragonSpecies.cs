@@ -24,6 +24,22 @@ namespace DragonKebab
             }
         }
 
+        // Body shapes per region (Quaternius CC0 models): the brute and some whelps change species entirely.
+        public static string ModelFor(DragonKind kind, string model)
+        {
+            switch (RegionProfile.Theme)
+            {
+                case RegionTheme.Ice: return kind == DragonKind.Brute ? "Triceratops" : model;
+                case RegionTheme.Fire: return kind == DragonKind.Brute ? "Stegosaurus" : kind == DragonKind.Whelp ? "Bat" : model;
+                case RegionTheme.Desert: return kind == DragonKind.Brute ? "Parasaurolophus" : kind == DragonKind.Lizard ? "Trex" : model;
+                case RegionTheme.Peak: return kind == DragonKind.Brute ? "Apatosaurus" : kind == DragonKind.Whelp ? "Bat" : model;
+                default: return model;
+            }
+        }
+
+        // Long, low quadrupeds look far bigger than a raptor of the same height.
+        public static float HeightFactor(string model) => model == "Triceratops" || model == "Stegosaurus" ? 0.74f : 1f;
+
         public static bool Applies => Regions.PlayingIndex > 0 && RegionProfile.Theme != RegionTheme.Forest;
 
         // Repaints the model's materials with the species palette. Returns the colour used for hit flashes/bars.
@@ -38,8 +54,18 @@ namespace DragonKebab
                 case "Dragon":
                     next["Main"] = main; next["Belly"] = p.Light; next["Wings"] = p.Dark; next["Claws"] = Color.Lerp(p.Dark, Color.black, 0.5f);
                     break;
+                case "Bat":
+                    next["Main"] = main; next["Belly"] = p.Light; next["Black"] = p.Dark; next["Nose"] = p.Dark;
+                    break;
                 case "Velociraptor":
-                    next["Brown"] = main; next["LightBrown"] = p.Light; next["Black"] = p.Dark;
+                case "Apatosaurus":
+                    next["Brown"] = main; next["LightBrown"] = p.Light; next["Black"] = p.Dark; next["Material"] = p.Dark;
+                    break;
+                case "Stegosaurus":
+                    next["Brown"] = main; next["LightBrown"] = p.Light; next["DarkBrown"] = p.Accent;
+                    break;
+                case "Triceratops":
+                    next["Brown"] = main; next["LightBrown"] = p.Light; next["Purple"] = p.Accent;
                     break;
                 default:
                     next["Green"] = main; next["LightGreen"] = Color.Lerp(main, p.Light, 0.4f); next["LightYellow"] = p.Light;
@@ -73,7 +99,7 @@ namespace DragonKebab
         {
             if (puppet.Model == null) return;
             puppet.transform.localScale = Vector3.Scale(puppet.transform.localScale, Proportions);
-            bool dragon = model == "Dragon";
+            bool dragon = model == "Dragon" || model == "Bat";
             var p = Of(RegionProfile.Theme);
             Transform head = puppet.Bone("Head");
             Transform[] back = dragon
@@ -132,8 +158,8 @@ namespace DragonKebab
         // A box placed at the bone (offset in the dragon's own frame) and then fixed to that bone.
         private static void Piece(Puppet puppet, Transform bone, Vector3 offset, Vector3 size, Vector3 euler, Color c, bool glow)
         {
-            if (bone == null) return;
             var root = puppet.transform;
+            if (bone == null || bone == root) return;   // the model has no such bone (the bat has no tail)
             var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Object.DestroyImmediate(g.GetComponent<Collider>());
             g.name = "Species";
