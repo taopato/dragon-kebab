@@ -79,6 +79,50 @@ namespace DragonKebab
             return dx * dx + dz * dz <= Radius * Radius;
         }
 
+        // 0 at the centre, 1 on the edge: picks the one area an actor is really standing in.
+        public float Depth01(Vector3 p)
+        {
+            Vector3 c = transform.position;
+            float dx = Mathf.Abs(p.x - c.x), dz = Mathf.Abs(p.z - c.z);
+            return (IsWorkArea ? Mathf.Max(dx, dz) : Mathf.Sqrt(dx * dx + dz * dz)) / Mathf.Max(0.01f, Radius);
+        }
+
+        // Painted size on the ground (decals are drawn slightly larger than the trigger).
+        private float Painted => Radius * (IsWorkArea ? 1.125f : 1.075f);
+
+        private static bool Touch(Zone a, Zone b)
+        {
+            Vector3 pa = a.transform.position, pb = b.transform.position;
+            if (a.IsWorkArea && b.IsWorkArea)
+                return Mathf.Abs(pa.x - pb.x) < a.Painted + b.Painted && Mathf.Abs(pa.z - pb.z) < a.Painted + b.Painted;
+            if (a.IsWorkArea || b.IsWorkArea)
+            {
+                Zone square = a.IsWorkArea ? a : b, circle = a.IsWorkArea ? b : a;
+                Vector3 s = square.transform.position, c = circle.transform.position;
+                float h = square.Painted;
+                float dx = c.x - Mathf.Clamp(c.x, s.x - h, s.x + h), dz = c.z - Mathf.Clamp(c.z, s.z - h, s.z + h);
+                return dx * dx + dz * dz < circle.Painted * circle.Painted;
+            }
+            float r = a.Painted + b.Painted;
+            return (pa.x - pb.x) * (pa.x - pb.x) + (pa.z - pb.z) * (pa.z - pb.z) < r * r;
+        }
+
+        // Debug check: painted areas must never overlap, or one step would trigger two jobs.
+        public static int CountOverlaps(bool log)
+        {
+            int count = 0;
+            for (int i = 0; i < All.Count; i++)
+            for (int j = i + 1; j < All.Count; j++)
+            {
+                Zone a = All[i], b = All[j];
+                if (a == null || b == null || !a.Usable || !b.Usable || a.Kind == ZoneKind.Unlock || b.Kind == ZoneKind.Unlock) continue;
+                if (!Touch(a, b)) continue;
+                count++;
+                if (log) Debug.Log($"[Dev] zone overlap {a.name}@{a.transform.position.x:F1},{a.transform.position.z:F1} x {b.name}@{b.transform.position.x:F1},{b.transform.position.z:F1}");
+            }
+            return count;
+        }
+
         public void MarkOccupied() => occupiedUntil = Time.time + 0.15f;
 
         private void Update()

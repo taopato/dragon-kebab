@@ -15,7 +15,7 @@ namespace DragonKebab
         private RectTransform questPill, questFill;
         private Image questBg, questFillImage;
         private Text questText, questCount, questReward;
-        private RectTransform settings, settingsPanel, soundRow, langRow, vibrationRow, privacyRow, resetRow, closeRow, closeX;
+        private RectTransform settings, settingsPanel, soundRow, langRow, vibrationRow, privacyRow, privacyPolicyRow, resetRow, closeRow, closeX;
         private UiKit.Button resetButton;
         private Image muteIcon;
         private float timeScaleWas = 1f;
@@ -23,7 +23,7 @@ namespace DragonKebab
         // Phone thumbs need about 44 pt: buttons are 120 canvas units and their hit area reaches further.
         private const float ButtonSize = 120f, TouchSlop = 28f;
         private Image mapDot;
-        private Image bannerBg, damage, frost, boostBg;
+        private Image bannerBg, damage, frost, heat, boostBg;
         private float toastUntil, bannerUntil, damageUntil;
         private int shownMoney;
         private Text muteLabel, langLabel, vibrationLabel, resetLabel, privacyLabel, versionLabel;
@@ -74,6 +74,10 @@ namespace DragonKebab
             frost.rectTransform.anchorMin = Vector2.zero; frost.rectTransform.anchorMax = Vector2.one;
             frost.rectTransform.sizeDelta = Vector2.zero;
             frost.raycastTarget = false;
+            heat = Ui.Image(Root, Sprites.Of(Sprites.Vignette), new Color(1f, 0.55f, 0.15f, 0f), Vector2.zero, Vector2.zero);
+            heat.rectTransform.anchorMin = Vector2.zero; heat.rectTransform.anchorMax = Vector2.one;
+            heat.rectTransform.sizeDelta = Vector2.zero;
+            heat.raycastTarget = false;
             Joystick.Create(Root);
             Safe = Ui.Rect("Safe", Root, Vector2.zero, Vector2.zero, Vector2.zero);
             Safe.anchorMin = Vector2.zero; Safe.anchorMax = Vector2.one; Safe.offsetMin = Safe.offsetMax = Vector2.zero;
@@ -238,7 +242,7 @@ namespace DragonKebab
         {
             settings = Ui.Image(Root, Sprites.Of(Texture2D.whiteTexture), new Color(0.05f, 0.06f, 0.05f, 0.62f), Vector2.zero, Vector2.zero).rectTransform;
             settings.anchorMin = Vector2.zero; settings.anchorMax = Vector2.one; settings.sizeDelta = Vector2.zero;
-            settingsPanel = UiKit.Card(settings, new Vector2(0, 40), new Vector2(900, 1080), UiKit.Paper, UiKit.PaperRim, new Vector2(0.5f, 0.5f), 10f, 16f);
+            settingsPanel = UiKit.Card(settings, new Vector2(0, 40), new Vector2(900, 1240), UiKit.Paper, UiKit.PaperRim, new Vector2(0.5f, 0.5f), 10f, 16f);
             closeX = UiKit.SheetHeader(settingsPanel, Loc.T("menu.title"), 880f);
 
             muteLabel = Row(settingsPanel, 270, Art.Hex("#2F9E8F"), Sprites.SpeakerIcon, out soundRow, out _);
@@ -246,11 +250,13 @@ namespace DragonKebab
             langLabel = Row(settingsPanel, 120, Art.Hex("#2F7FD0"), Sprites.GlobeIcon, out langRow, out _);
             vibrationLabel = Row(settingsPanel, 0f, Art.Hex("#617E4C"), Sprites.HeartIcon, out vibrationRow, out _);
             privacyLabel = Row(settingsPanel, -30, Art.Hex("#6A5ACD"), Sprites.ShieldIcon, out privacyRow, out _);
+            var policy = Row(settingsPanel, -165f, Art.Hex("#546E7A"), Sprites.GlobeIcon, out privacyPolicyRow, out _);
+            policy.text = Loc.T("menu.privacy.policy");
             resetLabel = Row(settingsPanel, -180, Art.Hex("#A0522D"), Sprites.ResetIcon, out resetRow, out resetButton);
-            var close = Row(settingsPanel, -370, UiKit.Green, null, out closeRow, out _);
+            var close = Row(settingsPanel, -442, UiKit.Green, null, out closeRow, out _);
             close.text = Loc.T("menu.close");
             close.fontSize = 52;
-            versionLabel = Ui.Label(settingsPanel, "", 30, UiKit.InkSoft, new Vector2(0, -490), new Vector2(700, 50));
+            versionLabel = Ui.Label(settingsPanel, "", 30, UiKit.InkSoft, new Vector2(0, -562), new Vector2(700, 50));
             versionLabel.text = Loc.F("menu.version", Application.version);
             settings.gameObject.SetActive(false);
         }
@@ -393,6 +399,11 @@ namespace DragonKebab
                 return;
             }
             if (Inside(privacyRow, screen, slop)) { AdService.ShowPrivacyOptions(() => { }); return; }
+            if (Inside(privacyPolicyRow, screen, slop))
+            {
+                Application.OpenURL("https://taopato.github.io/dragon-kebab/privacy.html" + (Loc.English ? "#english" : "#turkce"));
+                return;
+            }
             if (Inside(resetRow, screen, slop))
             {
                 if (resetArmed) { OpenSettings(false); Game.I.ResetProgress(); return; }
@@ -413,8 +424,8 @@ namespace DragonKebab
             privacyRow.gameObject.SetActive(privacy);
             // Rows close up when the privacy row is not needed.
             vibrationLabel.text = Loc.T(Game.I.Save.disableHaptics ? "menu.haptics.off" : "menu.haptics.on");
-            float y = 309f;
-            foreach (var row in new[] { soundRow, langRow, vibrationRow, privacyRow, resetRow })
+            float y = 377f;
+            foreach (var row in new[] { soundRow, langRow, vibrationRow, privacyRow, privacyPolicyRow, resetRow })
             {
                 if (!row.gameObject.activeSelf) continue;
                 row.anchoredPosition = new Vector2(0, y);
@@ -616,6 +627,7 @@ namespace DragonKebab
             float low = p != null && !p.Fainted && p.Hp < p.MaxHp * 0.3f ? 0.25f + Mathf.Sin(Time.unscaledTime * 6f) * 0.1f : 0f;
             damage.color = new Color(0.85f, 0.05f, 0.02f, Mathf.Max(dmg * 0.55f, low));
             frost.color = new Color(0.62f, 0.85f, 1f, Warmth.Active ? Warmth.Chill * 0.45f : 0f);
+            heat.color = new Color(1f, 0.55f, 0.15f, Desert.Active ? Desert.Heat * 0.38f : 0f);
             UpdateFloaters();
             UpdateQuestBar();
             UpdateRaidBar();

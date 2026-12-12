@@ -61,7 +61,7 @@ namespace DragonKebab
             d.WindowZone.Stack2 = d.Tray;
             d.WindowZone.Item2 = ItemType.Ayran;
 
-            var money = Art.Empty("DriveMoney", root.transform, Window(new Vector3(-2.6f, 0, 2.0f)));
+            var money = Art.Empty("DriveMoney", root.transform, Window(new Vector3(-3.1f, 0, 2.0f)));
             Art.Decal(money.transform, Vector3.zero, 2.0f, Sprites.SoftShadow, Color.white);
             d.MoneyPile = Art.Empty("Pile", money.transform, new Vector3(0, 0.02f, 0)).AddComponent<ItemStack>();
             d.MoneyPile.AnyType = false; d.MoneyPile.Accepts = ItemType.Money; d.MoneyPile.Capacity = 600;

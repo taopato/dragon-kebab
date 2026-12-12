@@ -76,6 +76,25 @@ namespace DragonKebab
                 renderer.SetPropertyBlock(hatColor);
         }
 
+        private GameObject axe;
+        private float axeUntil;
+
+        // Woodcutting: the weapon makes way for a small axe for a moment.
+        public void ShowAxe()
+        {
+            if (axe == null)
+            {
+                axe = Art.Empty("Axe", Rig.Hand);
+                axe.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                var m = Art.Model("Weapons/Axe_Small", axe.transform, Vector3.zero, 0.6f);
+                m.transform.localPosition = new Vector3(0, -0.12f, 0);
+                Art.SetLayerShadows(axe, false);
+            }
+            axe.SetActive(true);
+            if (weapon != null) weapon.gameObject.SetActive(false);
+            axeUntil = Time.time + 0.7f;
+        }
+
         public void SetWeapon(int tier, bool animate)
         {
             WeaponTier = Mathf.Clamp(tier, 0, Balance.WeaponModel.Length - 1);
@@ -130,8 +149,11 @@ namespace DragonKebab
             if (Hp <= 0f) Faint();
         }
 
+        public static int Faints;   // dev stat
+
         private void Faint()
         {
+            Faints++;
             Fainted = true;
             Interactor.enabled = false;
             Rig.Puppet.Flash(false, Color.white);
@@ -185,9 +207,7 @@ namespace DragonKebab
             if (agent == null) agent = VillageNavigation.Attach(gameObject);
             Vector3 start = transform.position;
             Vector3 p = start + (velocity + bump) * dt;
-            if (start.x > World.MaxX) p.z = Mathf.Clamp(p.z, Balance.OrchardCourtSouth, Balance.OrchardCourtNorth);
-            p.x = Mathf.Clamp(p.x, World.MinX, World.CourtyardLimit(p.z));
-            p.z = Mathf.Clamp(p.z, World.MinZ, World.MaxZ);
+            World.ClampMove(start, ref p);
             if (agent.isOnNavMesh || VillageNavigation.Place(agent, start))
                 agent.Move(VillageNavigation.ConstrainStep(start, p - start));
             p = transform.position;
@@ -211,8 +231,27 @@ namespace DragonKebab
 
         private void UpdateHealth(float dt)
         {
-            if (!Fainted && Hp < MaxHp && Time.time - hurtAt > 2.5f)
+            if (Warmth.Active || Desert.Active)
+            {
+                // Frost Pass and the desert: warmth or shade heals, the open cold or sun slowly hurts.
+                Vector3 at = transform.position;
+                bool comfortable = Warmth.Active ? Warmth.PlayerWarm(at) : Desert.InShade(at);
+                float exposure = Warmth.Active ? Warmth.Chill : Desert.Heat;
+                if (!Fainted && comfortable && Hp < MaxHp && Time.time - hurtAt > 1f)
+                    Hp = Mathf.Min(MaxHp, Hp + Balance.ClimateHeal * dt);
+                else if (!Fainted && !comfortable && exposure >= 0.99f)
+                {
+                    Hp = Mathf.Max(0f, Hp - Balance.ClimateDrain * dt);
+                    if (Hp <= 0f) Faint();
+                }
+            }
+            else if (!Fainted && Hp < MaxHp && Time.time - hurtAt > 2.5f)
                 Hp = Mathf.Min(MaxHp, Hp + (transform.position.z < World.WallZ ? Balance.RegenVillage : Balance.RegenField) * dt);
+            if (axe != null && axe.activeSelf && Time.time > axeUntil)
+            {
+                axe.SetActive(false);
+                if (weapon != null) weapon.gameObject.SetActive(true);
+            }
             bool show = Hp < MaxHp - 0.5f && !Fainted;
             if (hpBar.gameObject.activeSelf != show) hpBar.gameObject.SetActive(show);
             if (!show) return;

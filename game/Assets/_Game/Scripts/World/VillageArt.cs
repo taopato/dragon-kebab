@@ -73,21 +73,13 @@ namespace DragonKebab
                 ? "bannerGreen" : "bannerRed";
             Art.Model("Kenney/Town/" + flag, parent, new Vector3(-8.8f, 0f, 3.1f), 2.1f, -7f);
             Art.Model("Kenney/Town/" + flag, parent, new Vector3(7.8f, 0f, 4.9f), 2.1f, 14f);
-            foreach (float x in new[] { -6.8f, 5.9f })
-            {
-                Art.Model("Kenney/Food/plate", parent, new Vector3(x, 0.07f, -10.7f), 0.69f, 0f, true);
-                Art.Model("Kenney/Nature/flower_yellowA", parent, new Vector3(x, 0.12f, -10.7f), 0.54f);
-                Art.Model("Kenney/Food/barrel", parent, new Vector3(x + 0.6f, 0f, -10.8f), 0.68f, 25f);
-            }
-
-            // Props sit along the edges to leave the delivery zones and the main path clear.
-            Art.Model("Kenney/Food/barrel", parent, new Vector3(9.8f, 0, -1.1f), 0.75f);
-            Art.Model("Kenney/Food/barrel", parent, new Vector3(10.45f, 0, -1.4f), 0.62f);
+            // Props sit along the edges; the village floor belongs to the stations (see Balance.RegionLayouts).
             Art.Model("Kenney/Town/fence", parent, new Vector3(9.8f, 0, 4.6f), 2.8f, 12f, true);
             Art.Model("Kenney/Town/fence", parent, new Vector3(-9.7f, 0, 4.5f), 2.8f, -12f, true);
-            Art.Model("Kenney/Nature/rock_largeC", parent, new Vector3(-13.5f, 0, 10.5f), 2.8f, 30f);
-            Art.Model("Kenney/Nature/rock_largeA", parent, new Vector3(13.6f, 0, 11.5f), 2.3f, 214f);
-            Art.Model("Kenney/Nature/rock_largeC", parent, new Vector3(14.8f, 0, 17f), 3.5f, 72f);
+            // Big rocks stand beyond the side hunting grounds so the way in stays open.
+            Art.Model("Kenney/Nature/rock_largeC", parent, new Vector3(-29.0f, 0, 10.5f), 2.8f, 30f);
+            Art.Model("Kenney/Nature/rock_largeA", parent, new Vector3(28.8f, 0, 11.5f), 2.3f, 214f);
+            Art.Model("Kenney/Nature/rock_largeC", parent, new Vector3(29.4f, 0, 19f), 3.5f, 72f);
 
             for (int side = -1; side <= 1; side += 2)
             {

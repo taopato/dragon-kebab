@@ -68,6 +68,8 @@ namespace DragonKebab
 
         public static string NameOf(DragonKind k) => Loc.T("d." + k);
 
+        public World.Area Home;   // the hunting ground this dragon wanders in
+
         public static Dragon Spawn(DragonKind kind, Vector3 pos, bool wave)
         {
             var g = new GameObject(kind.ToString());
@@ -75,6 +77,7 @@ namespace DragonKebab
             var d = g.AddComponent<Dragon>();
             d.Kind = kind;
             d.Wave = wave;
+            d.Home = kind == DragonKind.Brute ? World.Area.Deep : World.AreaOf(pos);
             d.seed = Random.Range(0f, 100f);
             var s = SpecOf(kind);
             if (Regions.PlayingIndex > 0)
@@ -286,12 +289,12 @@ namespace DragonKebab
             if (!flying) return;
             Vector3 clamped = transform.position;
             clamped.y = 0f;
-            clamped.x = Mathf.Clamp(clamped.x, -11f, 11f);
+            clamped.x = Mathf.Clamp(clamped.x, World.PlayMinX - 0.5f, World.PlayMaxX + 0.5f);
             clamped.z = Mathf.Min(clamped.z, World.MaxZ);
             transform.position = clamped;
         }
 
-        private bool InOwnArea(Vector3 p) => Kind == DragonKind.Brute ? p.z > World.DeepMinZ : p.z < World.ForestMaxZ + 0.5f;
+        private bool InOwnArea(Vector3 p) => World.Inside(Home, p);
 
         private Vector3 ForestBrain(float dt)
         {
@@ -316,8 +319,7 @@ namespace DragonKebab
                 Vector3 away = -toTarget.normalized;
                 if (transform.position.z < World.ForestMinZ + 1f) away.z = Mathf.Abs(away.z) + 0.3f;
                 Vector3 escape = transform.position + away.normalized * Balance.NavigationEscapeDistance;
-                escape.x = Mathf.Clamp(escape.x, World.MinX, World.MaxX);
-                escape.z = Mathf.Clamp(escape.z, World.ForestMinZ, World.ForestMaxZ);
+                escape = World.ClampTo(Home, escape);
                 return Toward(escape, speed * 0.85f);
             }
             float aggro = Kind == DragonKind.Brute ? 5.5f : 4.2f;
@@ -337,7 +339,7 @@ namespace DragonKebab
             if (wanderTimer <= 0f || d.magnitude < 0.3f || !InOwnArea(wanderTarget))
             {
                 wanderTimer = Random.Range(2f, 5f);
-                wanderTarget = Kind == DragonKind.Brute ? World.RandomDeepPoint() : World.RandomForestPoint();
+                wanderTarget = World.RandomPointIn(Home);
                 return Vector3.zero;
             }
             return Toward(wanderTarget, speed * 0.45f);

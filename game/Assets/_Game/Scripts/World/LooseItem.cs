@@ -42,14 +42,14 @@ namespace DragonKebab
         public static Vector3 Reachable(Vector3 land)
         {
             const float inset = 0.4f;
-            land.x = Mathf.Clamp(land.x, World.MinX + inset, World.MaxX - inset);
+            land.x = Mathf.Clamp(land.x, World.PlayMinX + inset, World.PlayMaxX - inset);
             land.z = Mathf.Clamp(land.z, World.MinZ + inset, World.MaxZ - inset);
             if (!VillageNavigation.TryPoint(land, out var point)) return land;
             if (VillageNavigation.TryPoint(World.PlayerStart, out var start)
                 && UnityEngine.AI.NavMesh.CalculatePath(start, point, UnityEngine.AI.NavMesh.AllAreas, probe)
                 && probe.status == UnityEngine.AI.NavMeshPathStatus.PathPartial && probe.corners.Length > 0)
                 point = probe.corners[probe.corners.Length - 1];
-            point.x = Mathf.Clamp(point.x, World.MinX + inset, World.MaxX - inset);
+            point.x = Mathf.Clamp(point.x, World.PlayMinX + inset, World.PlayMaxX - inset);
             point.z = Mathf.Clamp(point.z, World.MinZ + inset, World.MaxZ - inset);
             return point;
         }
