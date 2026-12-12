@@ -360,7 +360,19 @@ namespace DragonKebab
         {
             Vector3 scale = g.transform.localScale;
             g.SetActive(true);
-            if (animate && g.GetComponentInChildren<Collider>() == null) Tween.ScaleIn(g.transform, scale, 0.5f);
+            if (!animate) return;
+            if (g.GetComponentInChildren<Collider>() == null)
+            {
+                Tween.ScaleIn(g.transform, scale, 0.5f);
+                return;
+            }
+            foreach (Transform detail in g.transform)
+            {
+                if (!detail.TryGetComponent(out MeshRenderer _) || detail.GetComponentInChildren<Collider>() != null) continue;
+                Vector3 target = detail.localPosition;
+                detail.localPosition -= Vector3.up * 0.35f;
+                Tween.MoveLocal(detail, target, 0.32f);
+            }
         }
 
         private void SetupCameraAndLight()

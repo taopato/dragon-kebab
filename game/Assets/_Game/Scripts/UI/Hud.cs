@@ -15,7 +15,7 @@ namespace DragonKebab
         private RectTransform questPill, questFill;
         private Image questBg, questFillImage;
         private Text questText, questCount, questReward;
-        private RectTransform settings, settingsPanel, soundRow, langRow, privacyRow, resetRow, closeRow, closeX;
+        private RectTransform settings, settingsPanel, soundRow, langRow, vibrationRow, privacyRow, resetRow, closeRow, closeX;
         private UiKit.Button resetButton;
         private Image muteIcon;
         private float timeScaleWas = 1f;
@@ -26,7 +26,9 @@ namespace DragonKebab
         private Image bannerBg, damage, frost, boostBg;
         private float toastUntil, bannerUntil, damageUntil;
         private int shownMoney;
-        private Text muteLabel, langLabel, resetLabel, privacyLabel, versionLabel;
+        private Text muteLabel, langLabel, vibrationLabel, resetLabel, privacyLabel, versionLabel;
+        private float coinTrailAt;
+        private int activeCoinTrails;
         private bool resetArmed;
         private Rect lastSafe;
         private static readonly Color Cream = Art.Hex("#F9E8CA");
@@ -232,6 +234,7 @@ namespace DragonKebab
             muteLabel = Row(settingsPanel, 270, Art.Hex("#2F9E8F"), Sprites.SpeakerIcon, out soundRow, out _);
             muteIcon = soundRow.GetComponentsInChildren<Image>()[^1];
             langLabel = Row(settingsPanel, 120, Art.Hex("#2F7FD0"), Sprites.GlobeIcon, out langRow, out _);
+            vibrationLabel = Row(settingsPanel, 0f, Art.Hex("#617E4C"), Sprites.HeartIcon, out vibrationRow, out _);
             privacyLabel = Row(settingsPanel, -30, Art.Hex("#6A5ACD"), Sprites.ShieldIcon, out privacyRow, out _);
             resetLabel = Row(settingsPanel, -180, Art.Hex("#A0522D"), Sprites.ResetIcon, out resetRow, out resetButton);
             var close = Row(settingsPanel, -370, UiKit.Green, null, out closeRow, out _);
@@ -362,6 +365,15 @@ namespace DragonKebab
                 return;
             }
             if (Inside(langRow, screen, slop)) { OpenSettings(false); Game.I.SwitchLanguage(); return; }
+            if (Inside(vibrationRow, screen, slop))
+            {
+                var save = Game.I.Save;
+                save.disableHaptics = !save.disableHaptics;
+                if (!save.disableHaptics) Haptics.Light();
+                Game.I.SaveNow();
+                RefreshMenu();
+                return;
+            }
             if (Inside(privacyRow, screen, slop)) { AdService.ShowPrivacyOptions(() => { }); return; }
             if (Inside(resetRow, screen, slop))
             {
@@ -382,12 +394,13 @@ namespace DragonKebab
             bool privacy = AdService.PrivacyOptionsRequired;
             privacyRow.gameObject.SetActive(privacy);
             // Rows close up when the privacy row is not needed.
-            float y = 270f;
-            foreach (var row in new[] { soundRow, langRow, privacyRow, resetRow })
+            vibrationLabel.text = Loc.T(Game.I.Save.disableHaptics ? "menu.haptics.off" : "menu.haptics.on");
+            float y = 309f;
+            foreach (var row in new[] { soundRow, langRow, vibrationRow, privacyRow, resetRow })
             {
                 if (!row.gameObject.activeSelf) continue;
                 row.anchoredPosition = new Vector2(0, y);
-                y -= 150f;
+                y -= 131f;
             }
             resetLabel.text = Loc.T(resetArmed ? "menu.reset.sure" : "menu.reset");
             resetButton.SetColor(Art.Hex(resetArmed ? "#D32F2F" : "#A0522D"));
@@ -422,6 +435,27 @@ namespace DragonKebab
             {
                 hint.text = text;
                 Tween.Pop(hintPill, 0.12f, 0.25f, Vector3.one);
+            }
+        }
+
+        public void CoinTrail(Vector3 from)
+        {
+            if (Time.unscaledTime < coinTrailAt || activeCoinTrails >= Balance.CoinTrailMaxVisible) return;
+            Vector3 screen = Game.I.Cam.WorldToScreenPoint(from);
+            if (screen.z <= 0f || screen.x < 0f || screen.x > Screen.width || screen.y < 0f || screen.y > Screen.height) return;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, screen, null, out var local);
+            coinTrailAt = Time.unscaledTime + Balance.CoinTrailInterval;
+            for (int i = 0; i < Balance.CoinTrailCount; i++)
+            {
+                var trail = Ui.Image(Root, Sprites.Of(Sprites.CoinIcon), Color.white,
+                    local + new Vector2(i * 18f - 27f, (i % 2) * 23f), new Vector2(56f, 56f)).rectTransform;
+                activeCoinTrails++;
+                Tween.FlyTo(trail, moneyPill, new Vector3(-78f, 0f), 0.37f + i * 0.055f, 55f + i * 23f, () =>
+                {
+                    Destroy(trail.gameObject);
+                    activeCoinTrails--;
+                    Tween.Pop(moneyPill, 0.12f, 0.20f, Vector3.one);
+                });
             }
         }
 
@@ -535,8 +569,7 @@ namespace DragonKebab
             }
             wave.color = w.Active ? Art.Hex("#FFC29E") : Cream;
 
-            // 2x income button: offered once the stall has made its first sales.
-            bool offer = Game.I.Counter.Sold >= 3 || Game.I.BoostLeft > 0f || Game.I.Tutorial.IsComplete;
+            bool offer = Game.I.BoostLeft > 0f || (Game.I.Tutorial.IsComplete && Time.time >= Balance.IncomeOfferDelay);
             if (boostButton.gameObject.activeSelf != offer) boostButton.gameObject.SetActive(offer);
             if (offer)
             {

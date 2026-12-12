@@ -215,6 +215,9 @@ namespace DragonKebab
             def.Apply(true);
             Art.Burst(def.PadPos + Vector3.up * 0.5f, Art.Hex("#FFD54F"), 30, 0.35f, 6f, 1.2f, 1.5f);
             Art.Burst(def.PadPos + Vector3.up * 0.5f, Art.Hex("#4FC3F7"), 20, 0.3f, 5f, 1.2f, 1.5f);
+            Art.Burst(def.PadPos + Vector3.up * 0.15f, Art.Hex("#DDBB8B"), 12, 0.42f, 2.7f, 0.42f, -0.5f);
+            Juice.Shake(0.12f, 0.22f);
+            Haptics.Light();
             Sfx.Play(Sfx.Unlock, 0.6f);
             Game.I.Hud.Toast(Loc.F("unlocked", def.Title));
             Unlocked?.Invoke(def);

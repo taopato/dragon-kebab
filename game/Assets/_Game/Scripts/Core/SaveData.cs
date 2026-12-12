@@ -90,7 +90,7 @@ namespace DragonKebab
         public List<string> levelIds = new List<string>();
         public List<int> levelVals = new List<int>();
         public string lang = "";
-        public bool muted;
+        public bool muted, disableHaptics;
         public float boostLeft;
         public long lastSavedUtcTicks;
         public string region = "";   // village being played; empty = forest

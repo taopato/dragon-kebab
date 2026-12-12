@@ -356,6 +356,8 @@ namespace DragonKebab
         public const int KingBreathDamage = 27, KingWhelpCall = 4;
         public const int KingChestCoins = 400, KingChestGems = 3;
         public const float KingRevealZoom = 1.34f;
+        public const float IncomeOfferDelay = 180f, CoinTrailInterval = 0.25f;
+        public const int CoinTrailCount = 4, CoinTrailMaxVisible = 16;
         public const float VipPatience = 0.82f;
         public const int VipTipMultiplier = 3, FirstVipGuests = 3, VipGuestInterval = 9;
         public const float RaidPreviewSeconds = 10f;
