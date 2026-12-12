@@ -12,7 +12,7 @@ namespace DragonKebab
         private static readonly Color Sandstone = Art.Hex("#B69D7E");
         private static readonly Color DarkStone = Art.Hex("#5E5549");
         private static readonly Color Linen = Art.Hex("#E6BC80");
-        private static Mesh bevel;
+        private static Mesh bevel, courtTileMesh;
         private static Material meadow, paving, trail;
 
         public static void Ground(Transform parent)
@@ -53,12 +53,22 @@ namespace DragonKebab
 
         public static void CourtyardTile(Transform tile, Material material)
         {
-            float half = Balance.CourtyardTileSize * 0.5f;
-            Patch(tile, "Sandstone paving", material, 0f, 5f, new[]
+            if (courtTileMesh == null)
             {
-                new Vector2(-half, -half), new Vector2(-half, half),
-                new Vector2(half, half), new Vector2(half, -half)
-            });
+                float half = Balance.CourtyardTileSize * 0.5f;
+                var points = new[] { new Vector3(-half, 0f, -half), new Vector3(-half, 0f, half),
+                    new Vector3(half, 0f, half), new Vector3(half, 0f, -half) };
+                var uv = new Vector2[points.Length];
+                for (int i = 0; i < points.Length; i++) uv[i] = new Vector2(points[i].x, points[i].z) / 5f;
+                courtTileMesh = new Mesh { name = "Shared courtyard tile", vertices = points, uv = uv,
+                    triangles = new[] { 0, 1, 2, 0, 2, 3 } };
+                courtTileMesh.RecalculateNormals();
+            }
+            var surface = Art.Empty("Sandstone paving", tile);
+            surface.AddComponent<MeshFilter>().sharedMesh = courtTileMesh;
+            var renderer = surface.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         public static void CourtyardProps(Transform parent)

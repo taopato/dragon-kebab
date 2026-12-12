@@ -134,7 +134,15 @@ namespace DragonKebab
             bubbleText = OrderRow(Dish == ItemType.Adana ? Sprites.SpecialtyIcon : Sprites.KebabIcon, 0f);
             if (SpecialOrder > 0) specialText = OrderRow(Sprites.SpecialtyIcon, 78f);
             if (AyranOrder > 0) ayranText = OrderRow(Sprites.AyranIcon, top);
+            UpdateOrderLabels();
             bubble.SetActive(false);
+        }
+
+        private void UpdateOrderLabels()
+        {
+            bubbleText.text = Wants > 0 ? Wants.ToString(Loc.Culture) : "0";
+            if (ayranText != null) ayranText.text = WantsAyran.ToString(Loc.Culture);
+            if (specialText != null) specialText.text = WantsSpecial.ToString(Loc.Culture);
         }
 
         private Text OrderRow(Texture2D icon, float y)
@@ -158,6 +166,7 @@ namespace DragonKebab
             if (item.Type == ItemType.Ayran) WantsAyran--;
             else if (item.Type == ItemType.Adana && Dish != ItemType.Adana) WantsSpecial--;
             else Wants--;
+            UpdateOrderLabels();
             hands.Add(item, true, 0.5f);
             Tween.Pop(bubble.transform, 0.3f, 0.2f, Vector3.one * 0.0085f);
             rig.Carrying = true;
@@ -204,9 +213,6 @@ namespace DragonKebab
             {
                 if (slot > 0) bubble.transform.localScale = Vector3.one * (0.0085f * (Caravan ? 0.9f : slot == 1 ? 0.8f : 0.65f));
                 patience.Paint(moodFace, bubble.transform, 2.35f);
-                bubbleText.text = Wants > 0 ? Wants.ToString(Loc.Culture) : "";
-                if (ayranText != null) ayranText.text = WantsAyran.ToString(Loc.Culture);
-                if (specialText != null) specialText.text = WantsSpecial.ToString(Loc.Culture);
                 bubble.transform.rotation = Game.I.Cam.transform.rotation;
             }
         }

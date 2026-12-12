@@ -25,7 +25,7 @@ namespace DragonKebab
         private Image mapDot;
         private Image bannerBg, damage, frost, heat, boostBg;
         private float toastUntil, bannerUntil, damageUntil;
-        private int shownMoney;
+        private int shownMoney, lastMoneyText = -1, lastDiamondText = -1;
         private Text muteLabel, langLabel, vibrationLabel, resetLabel, privacyLabel, versionLabel;
         private float coinTrailAt;
         private int activeCoinTrails;
@@ -219,7 +219,8 @@ namespace DragonKebab
                 _ => Sprites.BowIcon
             };
             raidIcon.sprite = Sprites.Of(icon);
-            raidLabel.text = Loc.F("raid.preview", Loc.T("raid." + waves.NextPattern), waves.PreviewCount,
+            int count = waves.PreviewCount;
+            raidLabel.text = Loc.F(count == 1 ? "raid.preview.one" : "raid.preview", Loc.T("raid." + waves.NextPattern), count,
                 Mathf.Max(1, Mathf.CeilToInt(waves.Countdown)));
         }
 
@@ -586,9 +587,18 @@ namespace DragonKebab
                 int step = Mathf.Max(1, Mathf.Abs(target - shownMoney) / 8);
                 shownMoney = shownMoney < target ? Mathf.Min(target, shownMoney + step) : Mathf.Max(target, shownMoney - step);
             }
-            money.text = Ui.Money(shownMoney);
-            gemPill.gameObject.SetActive(Game.I.GemsVisible);
-            gemText.text = Ui.Money(Game.I.Save.diamonds);
+            if (lastMoneyText != shownMoney)
+            {
+                lastMoneyText = shownMoney;
+                money.text = Ui.Money(shownMoney);
+            }
+            bool gemsVisible = Game.I.GemsVisible;
+            if (gemPill.gameObject.activeSelf != gemsVisible) gemPill.gameObject.SetActive(gemsVisible);
+            if (lastDiamondText != Game.I.Save.diamonds)
+            {
+                lastDiamondText = Game.I.Save.diamonds;
+                gemText.text = Ui.Money(lastDiamondText);
+            }
             bool chest = Regions.AnyChestReady() || Regions.CanTravel(Regions.CurrentIndex);
             if (mapDot.gameObject.activeSelf != chest) mapDot.gameObject.SetActive(chest);
             int streak = Game.I.HappyStreak;

@@ -109,7 +109,7 @@ namespace DragonKebab
         private void Awake()
         {
             I = this;
-            if (testTravelSave == null) Dev = DevArgs.Parse();
+            if (testTravelSave == null) Dev = Debug.isDebugBuild || Application.isEditor ? DevArgs.Parse() : new DevArgs();
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
             Time.timeScale = Dev.TimeScale;
@@ -139,6 +139,8 @@ namespace DragonKebab
             var root = new GameObject("World").transform;
             World.BuildScenery(root);
             RegionLook.Apply(Regions.Playing.Theme, root, Sun);
+            // Batch only the permanent, non-interactive ground flora after the region paints it.
+            StaticBatchingUtility.Combine(root.Find("Batched ground flora").gameObject);
 
             Counter = Counter.Create(root, World.CounterPos);
             for (int i = 0; i < World.GrillPos.Length; i++)

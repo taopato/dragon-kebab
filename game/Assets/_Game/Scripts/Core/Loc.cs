@@ -107,6 +107,7 @@ namespace DragonKebab
             { "raid.Armored", ("Zırhlı birlik", "Armored pack") },
             { "raid.Flying", ("Uçan birlik", "Flying pack") },
             { "raid.preview", ("{0} · {1} ejderha · {2} sn", "{0} · {1} dragons · {2}s") },
+            { "raid.preview.one", ("{0} · {1} ejderha · {2} sn", "{0} · {1} dragon · {2}s") },
             { "raid.boss", ("Ejder Muhafızı", "Dragon Sentinel") },
             { "king.title", ("Ejder Kral", "Dragon King") },
             { "king.call", ("Kral yavrularını çağırıyor!", "The King calls his brood!") },
