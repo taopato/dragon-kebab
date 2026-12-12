@@ -16,6 +16,8 @@ namespace DragonKebab
         public void RevealKing() => kingRevealAt = Time.unscaledTime;
         private static float shakeAmp, shakeUntil, shakeLength = 0.2f;
         public static float MaxZ = 26f;
+        // Dev only: when set, the camera looks at this fixed point instead of the player (store shots, checks).
+        public static Vector3? DevLook;
 
         public static void Shake(float amplitude, float duration)
         {
@@ -39,6 +41,7 @@ namespace DragonKebab
             float maxX = World.EastOpen && outside ? World.SideOuter - 3.5f : World.CourtyardLimit(target.z) - 3.5f;
             target.x = Mathf.Clamp(target.x, minX, maxX);
             target.z = Mathf.Clamp(target.z, -8.5f, MaxZ);
+            if (DevLook.HasValue) target = DevLook.Value;
             focus = snapped ? Vector3.Lerp(focus, target, 1f - Mathf.Exp(-Time.deltaTime * 6f)) : target;
             snapped = true;
             Quaternion rot = Quaternion.Euler(Pitch, Yaw, 0f);
