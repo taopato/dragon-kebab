@@ -156,7 +156,16 @@ namespace DragonKebab
             DefineUnlocks(root, tent);
             Unlocks.RestoreAll();
             var navigation = VillageNavigation.Create(root);
-            Unlocks.Unlocked += _ => navigation.RequestRebuild();
+            var courtyard = root.GetComponentInChildren<CourtyardTiles>();
+            courtyard.MatchRegionalSurface();
+            foreach (var def in Unlocks.Defs)
+                if (Unlocks.IsUnlocked(def.Id)) courtyard.Reveal(def.PadPos, false);
+            Unlocks.Unlocked += def =>
+            {
+                navigation.RequestRebuild();
+                courtyard.Reveal(def.PadPos, true);
+            };
+            CourtyardLocal.Populate(root);
             Upgrades.RestoreAll();
             Tutorial = Tutorial.Create();
             Quests = Quests.Create();
