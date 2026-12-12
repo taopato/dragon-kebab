@@ -139,6 +139,7 @@ namespace DragonKebab
             var game = Game.I;
             game.FinishOrder(patienceRatio);
             int basePrice = Balance.OrderValue(dish, count, ayrans, 0, game.KebabPrice, specialty);
+            game.Save.RecordOfflineSale(basePrice);
             int total = Balance.OrderPayment(basePrice, tip, patienceRatio, game.HappyStreak, game.IncomeMultiplier);
             if (patienceRatio > Balance.FastServiceRatio) game.RecordFastService();
             if (patienceRatio > Balance.FastServiceRatio)

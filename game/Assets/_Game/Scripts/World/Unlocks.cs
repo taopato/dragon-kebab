@@ -30,6 +30,8 @@ namespace DragonKebab
 
         public int Paid => Game.I.Save.GetPaid(Def.Id);
         public int Remaining => Def.Price - Paid;
+        private bool HiresCrew => Def.Id is "cashier" or "chef1" or "chef2" or "chef3" or "cook" or "cook2"
+            or "lumber" or "well" or "barracks" or "supply" or "supply2" or "soldier2" or "soldier3" or "drive";
 
         public static UnlockPad Create(UnlockDef def, Transform parent)
         {
@@ -150,7 +152,7 @@ namespace DragonKebab
             if (!gemButton.Root.gameObject.activeInHierarchy || Def.Pad != this
                 || game.Cam.WorldToScreenPoint(gemButton.Root.position).z <= 0f
                 || !RectTransformUtility.RectangleContainsScreenPoint(gemButton.Root, screen, game.Cam)) return false;
-            int cost = Balance.GemUnlockPrice(Def.Price, Remaining, game.StallIncomePerSecond);
+            int cost = Balance.GemUnlockPrice(Def.Price, Remaining, game.StallIncomePerSecond, HiresCrew);
             if (cost == 0 || game.Unlocks.IsUnlocked(Def.Id) || !(Def.Available?.Invoke() ?? true)) return true;
             if (game.Save.TrySpendGems(cost)) game.Unlocks.Complete(Def);
             else game.Hud.Toast(Loc.T("gems.low"));
@@ -161,7 +163,7 @@ namespace DragonKebab
         {
             var game = Game.I;
             int cost = game.GemsVisible && Def.Id != "king"
-                ? Balance.GemUnlockPrice(Def.Price, Remaining, game.StallIncomePerSecond) : 0;
+                ? Balance.GemUnlockPrice(Def.Price, Remaining, game.StallIncomePerSecond, HiresCrew) : 0;
             if (gemButton.Root.gameObject.activeSelf != (cost > 0)) gemButton.Root.gameObject.SetActive(cost > 0);
             if (cost > 0)
             {

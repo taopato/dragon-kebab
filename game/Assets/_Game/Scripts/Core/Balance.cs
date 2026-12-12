@@ -64,20 +64,23 @@ namespace DragonKebab
         public const float GemIntroSeconds = 60f;
         public const int GemCoinMinutes = 10;
         public const int GemUnlockMin = 3, GemUnlockMax = 30;
+        public const int GemHireMin = 8, GemHireCoinsPerGem = 35;
         public const double GemUnlockIncomeMinutes = 2d;
         public static readonly string[] ChefDyes = { "#FAFAF5", "#E57373", "#4DD0E1", "#9575CD" };
 
-        public static int GemUnlockPrice(int price, int remaining, double incomePerSecond)
+        public static int GemUnlockPrice(int price, int remaining, double incomePerSecond, bool hiresCrew = false)
         {
             if (price <= 0 || remaining <= 0 || (long)remaining * 2 < price) return 0;
+            if (hiresCrew && (long)remaining * 4 > (long)price * 3) return 0;
             double cost = incomePerSecond > 0d
                 ? Math.Ceiling(remaining / (incomePerSecond * 60d * GemUnlockIncomeMinutes))
                 : GemUnlockMax;
-            return (int)Math.Min(GemUnlockMax, Math.Max(GemUnlockMin, cost));
+            if (hiresCrew) cost = Math.Max(cost, Math.Ceiling(remaining / (double)GemHireCoinsPerGem));
+            return (int)Math.Min(GemUnlockMax, Math.Max(hiresCrew ? GemHireMin : GemUnlockMin, cost));
         }
 
-        public static int GemCoinBundle(double incomePerSecond)
-            => (int)Math.Min(int.MaxValue, Math.Max(0d, Math.Floor(incomePerSecond * 60d * GemCoinMinutes)));
+        public static int GemCoinBundle(double incomePerSecond, string regionId)
+            => (int)Math.Min(3 * OfflineCap(regionId), Math.Max(0d, Math.Floor(incomePerSecond * 60d * GemCoinMinutes)));
         public const int GemAdReward = 5;
         public const int GemAdsPerDay = 2;
         public const float GemAdMinTime = 180f;
@@ -184,11 +187,11 @@ namespace DragonKebab
         public const float ChefAssist = 1.5f;
         public const float CashierAssist = 2f;
         public const int ServiceOrderNeed = 6;
-        public const int CashierPrice = 60;
-        public const int ServicePorterPrice = 180;
-        public const int DriveWindowPrice = 600;
+        public const int CashierPrice = 110;
+        public const int ServicePorterPrice = 300;
+        public const int DriveWindowPrice = 850;
         public const int LegacyPorterPrice = 450;
-        public static readonly int[] ChefPrices = { 100, 250, 350 };
+        public static readonly int[] ChefPrices = { 180, 400, 620 };
         public static readonly Vector3 ChefUnlockOffset = new Vector3(-2.35f, 0f, -2.25f);   // just south of the cook square
         public static Vector3 MarketPorterHome => RegionProfile.Current.Counter + new Vector3(-2.7f, 0f, 3.4f);
         public static Vector3 MarketPorterPad => MarketPorterHome;
@@ -208,8 +211,20 @@ namespace DragonKebab
 
         public static int StockNeed(int freeSlots, bool frontNeedsProduct)
             => freeSlots + (frontNeedsProduct ? ServiceOrderNeed : 0);
-        public const int MaxOfflineSeconds = 2 * 60 * 60;
-        public const double OfflineEfficiency = 0.5d;
+        public const int MinOfflineSeconds = 10 * 60, MaxOfflineSeconds = 45 * 60;
+        public const int OfflineBaseCap = 60, OfflineCapPerRegion = 16;
+        public const int OfflineSaleCoinsPerCredit = 5;
+        public const double OfflineEfficiency = 0.10d;
+
+        public static int OfflineCap(string regionId)
+        {
+            int index = Array.FindIndex(Regions.All, region => region.Id == regionId);
+            return OfflineBaseCap + Math.Max(0, index) * OfflineCapPerRegion;
+        }
+
+        public static bool CanRunOffline(SaveData save)
+            => save.IsUnlocked("cashier") && save.IsUnlocked("chef1") && save.IsUnlocked("cook")
+                && save.IsUnlocked("supply") && save.IsUnlocked("barracks");
 
         public const int PlayerHp = 100;
         public const int HpPerLevel = 40;
@@ -247,14 +262,14 @@ namespace DragonKebab
                 new Vector2(4.8f, 3.2f), new Vector2(8.6f, 2.8f), new Vector2(-7.8f, 2.2f), new Vector2(0.2f, 2.2f))
         };
 
-        public static readonly string[] MasterStartUnlocks = { "grill2", "cashier", "chef1" };
+        public static readonly string[] MasterStartUnlocks = { "grill2", "cashier" };
         public const int CourtyardLocals = 3;
         public const float CourtyardTileSize = 2.25f, CourtyardLocalSpeed = 1.55f, CourtyardLocalPause = 5f;
         public const float RegionalWeaponBaseHeight = 0.64f, RegionalWeaponTierHeight = 0.115f;
         public static readonly string[] WeaponModel = { "Axe_Small", "Sword", "Axe_Double", "Sword_Golden" };
         public static readonly int[] WeaponDamage = { 1, 3, 7, 16 };
 
-        public static readonly int[] MapChestRewards = { 500, 2000, 6000, 15000 };
+        public static readonly int[] MapChestRewards = { 90, 150, 240, 360 };
 
         public const int AyranPrice = 3;
         public const float AyranTime = 2.4f;
@@ -316,7 +331,7 @@ namespace DragonKebab
         public const float PineRegrow = 25f, ChopInterval = 0.42f, ChopReach = 1.5f, PineBlock = 0.8f;
         public const int LumberCapacity = 4;
         public const float LumberChopInterval = 0.6f;
-        public const int LumberPrice = 150, HeaterPrice = 260;
+        public const int LumberPrice = 225, HeaterPrice = 260;
 
         // Fire Valley (ANALIZ §4.2): hot grills that flare up, a well with a bucket carrier, lava cracks in the forest.
         public const float LavaGrillRate = 1.4f;
@@ -326,7 +341,7 @@ namespace DragonKebab
         public static Vector3 WellPos => RegionProfile.Current.Feature;
         public static Vector3 WellPad => FeaturePad;
         public static Vector3 BucketHome => RegionProfile.Current.Feature + new Vector3(1.4f, 0f, -1.2f);
-        public const int WellPrice = 180;
+        public const int WellPrice = 290;
         public static readonly Vector3[] LavaCrackPos =
         {
             new Vector3(-5f, 0f, 12.6f), new Vector3(3.6f, 0f, 15.2f), new Vector3(-2.2f, 0f, 19.6f),
@@ -357,9 +372,10 @@ namespace DragonKebab
         public const int DepotCapacityPerLevel = 20;
         public const int SupplyFillPercent = 60;
         public const float UnstaffedGrillPenalty = 0.5f;
-        public const int SupplyPorterPrice = 350;
-        public const int SupplyPorter2Price = 600;
-        public const int BarracksDepotPrice = 300;
+        public const int SupplyPorterPrice = 550;
+        public const int SupplyPorter2Price = 900;
+        public const int BarracksDepotPrice = 500;
+        public const int SecondSoldierPrice = 390, ThirdSoldierPrice = 750;
         public const float ConservationSampleInterval = 1f;
         public static Vector3 DepotPosition => RegionProfile.Current.Depot;
         public static readonly Vector3 DepotInputOffset = new Vector3(0f, 0f, 1.85f);
@@ -399,7 +415,7 @@ namespace DragonKebab
         public const int QuestWood = 5, QuestDouse = 3, QuestCaravan = 1, QuestRegionalGems = 2;
         public const int RegionStarWaves = 20, RegionStarKebabs = 500, RegionStarGems = 5;
         public const int DailyDays = 7, DailyHat = 3, DailyDuplicateHatGems = 20;
-        public static readonly int[] DailyCoins = { 60, 0, 110, 0, 170, 250, 0 };
+        public static readonly int[] DailyCoins = { 35, 0, 55, 0, 70, 100, 0 };
         public static readonly int[] DailyGems = { 0, 5, 0, 10, 0, 0, 0 };
         public const float IncomeOfferDelay = 180f, CoinTrailInterval = 0.25f;
         public const int CoinTrailCount = 4, CoinTrailMaxVisible = 16;
@@ -458,11 +474,15 @@ namespace DragonKebab
 
         public static int OfflineCoins(SaveData save, long nowUtcTicks)
         {
-            if (!save.IsUnlocked("cashier") || !save.IsUnlocked("cook")
-                || save.lastSavedUtcTicks <= 0 || nowUtcTicks <= save.lastSavedUtcTicks) return 0;
+            if (!CanRunOffline(save) || save.lastSavedUtcTicks <= 0 || nowUtcTicks <= save.lastSavedUtcTicks) return 0;
+            double away = (nowUtcTicks - save.lastSavedUtcTicks) / (double)TimeSpan.TicksPerSecond;
+            if (away < MinOfflineSeconds) return 0;
 
-            double seconds = Math.Min(MaxOfflineSeconds, (nowUtcTicks - save.lastSavedUtcTicks) / (double)TimeSpan.TicksPerSecond);
-            return (int)Math.Min(int.MaxValue, Math.Floor(seconds * StallCoinsPerSecond(save) * OfflineEfficiency));
+            int visitCap = OfflineCap(save.region);
+            int budget = Math.Min(visitCap, Math.Max(0, save.offlineSaleCoins) / OfflineSaleCoinsPerCredit);
+            int room = Math.Max(0, visitCap - Math.Max(0, save.offlineUnclaimed));
+            double earned = Math.Min(MaxOfflineSeconds, away) * StallCoinsPerSecond(save) * OfflineEfficiency;
+            return (int)Math.Min(Math.Min(budget, room), Math.Floor(earned));
         }
 
         public static double StallCoinsPerSecond(SaveData save)
