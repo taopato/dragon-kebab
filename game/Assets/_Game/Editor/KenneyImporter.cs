@@ -19,7 +19,9 @@ namespace DragonKebab.EditorTools
             importer.addCollider = false;
             importer.importCameras = false;
             importer.importLights = false;
-            importer.isReadable = false;
+            // Runtime static batching needs CPU access only for the small permanent flora.
+            importer.isReadable = assetPath.StartsWith("Assets/_Game/Resources/Kenney/Nature/")
+                && System.Array.IndexOf(World.GroundFloraModels, System.IO.Path.GetFileNameWithoutExtension(assetPath)) >= 0;
         }
 
         // Kenney's nature/town palette is teal and orange; this game wants warm greens, browns and greys.
