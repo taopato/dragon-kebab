@@ -185,6 +185,18 @@ namespace DragonKebab
 
         public bool IsUnlocked(string id) => Game.I.Save.IsUnlocked(id);
 
+        public void Prioritize(string[] ids)
+        {
+            for (int i = ids.Length - 1; i >= 0; i--)
+            {
+                int from = Defs.FindIndex(d => d.Id == ids[i]);
+                if (from <= 0) continue;
+                var def = Defs[from];
+                Defs.RemoveAt(from);
+                Defs.Insert(0, def);
+            }
+        }
+
         public void RestoreAll()
         {
             foreach (var d in Defs) if (IsUnlocked(d.Id)) d.Apply(false);

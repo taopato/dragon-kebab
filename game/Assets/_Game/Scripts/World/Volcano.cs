@@ -82,6 +82,7 @@ namespace DragonKebab
                 nextFlare[g] = Time.time + Random.Range(Balance.FlareMin, Balance.FlareMin + Balance.FlareSpread);
                 g.Burn(Balance.FlareSeconds);
                 Flared++;
+                if (Debug.isDebugBuild) Debug.Log($"[Dev] regional flare t={Time.time:F1}");
                 Art.Burst(g.Position + Vector3.up * 1.2f, Art.Hex("#FF6D00"), 30, 0.6f, 4f, 0.8f, -0.6f);
                 Game.I.Hud.Float(g.Position + Vector3.up * 2.6f, Loc.T("lava.flare"), Art.Hex("#FF7043"), 1.1f);
                 Juice.Shake(0.12f, 0.12f);

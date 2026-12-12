@@ -113,6 +113,15 @@ namespace DragonKebab
 
         public bool IsUnlocked(string id) => unlocked.Contains(id);
 
+        public bool GrantMasterStart(int regionIndex, bool directTest)
+        {
+            if (regionIndex <= 0 || regionIndex >= Regions.All.Length || unlocked.Count > 0
+                || (!directTest && !regionsDone.Contains(Regions.All[regionIndex - 1].Id))) return false;
+            foreach (string id in Balance.MasterStartUnlocks) Unlock(id);
+            tutorialStep = (int)Tutorial.Stage.Complete;
+            return true;
+        }
+
         public void Unlock(string id)
         {
             if (!unlocked.Contains(id)) unlocked.Add(id);

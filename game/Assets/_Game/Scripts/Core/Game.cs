@@ -109,6 +109,7 @@ namespace DragonKebab
             Save.InitializeGemWallet();
             if (Dev.Money > 0) Save.money = Dev.Money;
             if (!string.IsNullOrEmpty(Dev.Region)) Save.region = Dev.Region;
+            bool masterStart = Save.GrantMasterStart(Regions.PlayingIndex, Debug.isDebugBuild && Dev.Fresh && !string.IsNullOrEmpty(Dev.Region));
             Loc.Init(Dev.Lang ?? Save.lang);
             Economy = new Economy(Save.money);
             BoostLeft = Save.boostLeft;
@@ -154,6 +155,7 @@ namespace DragonKebab
             Upgrades = new Upgrades();
             Upgrades.Define();
             DefineUnlocks(root, tent);
+            Unlocks.Prioritize(RegionProfile.Current.EarlyUnlocks);
             Unlocks.RestoreAll();
             var navigation = VillageNavigation.Create(root);
             var courtyard = root.GetComponentInChildren<CourtyardTiles>();
@@ -169,6 +171,10 @@ namespace DragonKebab
             Upgrades.RestoreAll();
             Tutorial = Tutorial.Create();
             Quests = Quests.Create();
+            if (masterStart && Debug.isDebugBuild)
+                Debug.Log($"[Dev] master-start region={Regions.Playing.Id} ready={string.Join(",", Balance.MasterStartUnlocks)}");
+            if (Debug.isDebugBuild && Regions.PlayingIndex > 0)
+                Debug.Log($"[Dev] region-rule t={Time.time:F2} theme={Regions.Playing.Theme} fireWood={Save.fireWood} flares={Volcano.Active} heat={Desert.Active} peak={Peak.Active}");
             Economy.Changed += m => Save.money = m;
             ResumeEarnings();
             // Closed the game during the King's attack: he comes back.
@@ -206,7 +212,7 @@ namespace DragonKebab
             if (Peak.Active)
             {
                 u.Add("ballista", "u.ballista", Balance.BallistaPrice, Balance.BallistaPad,
-                    a => Ballista.Create(root, Balance.BallistaPos, a), () => u.IsUnlocked("wall"));
+                    a => Ballista.Create(root, Balance.BallistaPos, a));
             }
             if (Desert.Active)
             {

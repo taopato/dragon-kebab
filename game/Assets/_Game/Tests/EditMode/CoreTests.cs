@@ -62,6 +62,18 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void MasterStartFollowsThePreviousConquestAndPreservesExistingVillages()
+        {
+            var save = new SaveData();
+            Assert.IsFalse(save.GrantMasterStart(1, false));
+            save.FinishRegion("forest");
+            Assert.IsTrue(save.GrantMasterStart(1, false));
+            foreach (string id in Balance.MasterStartUnlocks) Assert.IsTrue(save.IsUnlocked(id));
+            Assert.IsFalse(save.GrantMasterStart(1, false));
+            Assert.IsFalse(save.GrantMasterStart(0, true));
+        }
+
+        [Test]
         public void OnlyTheStoneOvenRecipesUseDough()
         {
             Assert.AreEqual((2, 1, 3.2f), Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Forest));
