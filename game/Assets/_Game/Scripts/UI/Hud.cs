@@ -52,6 +52,10 @@ namespace DragonKebab
             return h;
         }
 
+        private GemMarket gemMarket;
+        private RectTransform gemPill;
+        private Text gemText;
+
         private void Build()
         {
             damage = Ui.Image(Root, Sprites.Of(Sprites.Vignette), new Color(0.9f, 0.1f, 0.05f, 0f), Vector2.zero, Vector2.zero);
@@ -74,6 +78,10 @@ namespace DragonKebab
             Ui.Image(streakPill, Sprites.Of(Sprites.Flame), Color.white, new Vector2(-49, 0), new Vector2(31, 35));
             streakText = Ui.Label(streakPill, "", 30, Cream, new Vector2(15, 0), new Vector2(100, 56));
             streakPill.gameObject.SetActive(false);
+
+            gemPill = FramedPanel(Safe, new Vector2(499, -64), new Vector2(134, 76), new Vector2(0, 1));
+            Ui.Image(gemPill, Sprites.Of(Sprites.Gem), Color.white, new Vector2(-41, 0), new Vector2(39, 39));
+            gemText = Ui.Label(gemPill, "", 33, Art.Hex("#9DE8FD"), new Vector2(23, 0), new Vector2(78, 57));
 
             var wavePill = FramedPanel(Safe, new Vector2(-302, -64), new Vector2(304, 83), new Vector2(1, 1));
             Ui.Image(wavePill, Sprites.Of(Sprites.Heart), Art.Hex("#D6AC72"), new Vector2(-118, 0), new Vector2(34, 34));
@@ -122,6 +130,7 @@ namespace DragonKebab
 
             Game.I.Economy.Changed += _ => Tween.Pop(moneyPill, 0.08f, 0.15f, Vector3.one);
             shownMoney = Game.I.Economy.Money;
+            gemMarket = new GemMarket(Safe);
             RefreshMenu();
         }
 
@@ -201,6 +210,9 @@ namespace DragonKebab
             return label;
         }
 
+        public void OpenGemMarket() => gemMarket.Open();
+        internal void DebugBuyEmblem() => gemMarket.DebugBuyEmblem();
+
         public void OpenSettings(bool open)
         {
             if (open == SettingsOpen) return;
@@ -247,11 +259,17 @@ namespace DragonKebab
         private bool OnTap(Vector2 screen)
         {
             if (WorldMap.IsOpen) return true;
+            if (gemMarket.Tap(screen)) return true;
             if (SettingsOpen) { SettingsTap(screen); return true; }
             if (Upgrades.Tap(screen)) return true;
             if (Inside(questPill, screen, 12f))
             {
                 if (Game.I.Quests.Claim()) Tween.Pop(questPill, 0.12f, 0.25f, Vector3.one);
+                return true;
+            }
+            if (Inside(gemPill, screen))
+            {
+                gemMarket.Open();
                 return true;
             }
             if (Inside(mapButton, screen, TouchSlop))
@@ -441,6 +459,7 @@ namespace DragonKebab
                 shownMoney = shownMoney < target ? Mathf.Min(target, shownMoney + step) : Mathf.Max(target, shownMoney - step);
             }
             money.text = Ui.Money(shownMoney);
+            gemText.text = Ui.Money(Game.I.Save.diamonds);
             bool chest = Regions.AnyChestReady() || Regions.CanTravel(Regions.CurrentIndex);
             if (mapDot.gameObject.activeSelf != chest) mapDot.gameObject.SetActive(chest);
             int streak = Game.I.HappyStreak;

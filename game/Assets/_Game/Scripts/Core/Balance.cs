@@ -57,6 +57,15 @@ namespace DragonKebab
         public const float LooseItemLife = 30f;
         public const float LooseItemBlink = 6f;
 
+        public const int WelcomeGems = 20;
+        public static readonly int[] RegionGems = { 20, 25, 30, 35, 50 };
+        public const int ChefEmblemGems = 12;
+        public const int GemCoinCost = 15;
+        public const int GemCoinReward = 150;
+        public const int GemAdReward = 5;
+        public const int GemAdsPerDay = 2;
+        public const float GemAdMinTime = 180f;
+
         public const int FirstGrillPrice = 25;
         public static readonly Vector3 StarterPrey = new Vector3(0.8f, 0f, 11.1f);
 
@@ -68,6 +77,8 @@ namespace DragonKebab
         public const float AdanaCookTime = 3.5f;
         public const float DoughTime = 3.1f;
         public const int DoughCapacity = 4;
+        public const float SpecialtyStockUrgency = 0.35f;
+        public const float SpecialtyOrderChance = 0.30f;
         public const float OrchardCourtEdge = 14.3f;
         public const float OrchardCourtSouth = -8.8f;
         public const float OrchardCourtNorth = 1.2f;

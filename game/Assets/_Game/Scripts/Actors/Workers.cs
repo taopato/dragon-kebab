@@ -577,6 +577,9 @@ namespace DragonKebab
                 int stock = grill.Input.Count + incoming;
                 if (!CanDeliver(grill) || !Balance.NeedsMeat(stock, grill.Input.Capacity)) continue;
                 float fill = (float)stock / grill.Input.Capacity + (grill.Chef != null ? 0f : Balance.UnstaffedGrillPenalty);
+                if (grill.Output.Accepts == ItemType.Adana && grill.Output.IsEmpty && Game.I.Counter.AdanaDisplay.IsEmpty
+                    && stock < Balance.RegionalRecipe(ItemType.Adana, RegionProfile.Theme).Meat)
+                    fill -= Balance.SpecialtyStockUrgency;
                 float distance = (transform.position - grill.InZone.transform.position).sqrSqr();
                 if (fill > lowestFill || (fill == lowestFill && distance >= nearest)) continue;
                 best = grill;

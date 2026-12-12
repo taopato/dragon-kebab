@@ -32,9 +32,7 @@ namespace DragonKebab
         // Called by the region-finish flow once the final wave is beaten.
         public static void Complete(string id)
         {
-            if (IsDone(id)) return;
-            Save.regionsDone.Add(id);
-            Game.I.SaveNow();
+            if (Save.FinishRegion(id)) Game.I.SaveNow();
         }
 
         // Index of the region the player is on: the first one not finished.

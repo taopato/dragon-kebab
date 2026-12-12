@@ -71,6 +71,36 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void DiamondWalletMigratesOnceAndPaysEachRegionOnce()
+        {
+            var save = SaveData.FromJson("{\"regionsDone\":[\"forest\"]}");
+            save.InitializeGemWallet();
+            Assert.AreEqual(Balance.WelcomeGems + Balance.RegionGems[0], save.diamonds);
+            Assert.IsFalse(save.FinishRegion("forest"));
+            Assert.IsTrue(save.FinishRegion("ice"));
+            Assert.IsFalse(save.FinishRegion("ice"));
+            Assert.IsTrue(save.TrySpendGems(12));
+            Assert.IsFalse(save.TrySpendGems(1000));
+            int balance = save.diamonds;
+            save = SaveData.FromJson(save.ToJson());
+            save.InitializeGemWallet();
+            Assert.AreEqual(balance, save.diamonds);
+        }
+
+        [Test]
+        public void DiamondVideoRewardsResetDailyAndRejectClockRollback()
+        {
+            var save = new SaveData();
+            save.InitializeGemWallet();
+            var day = new DateTime(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc);
+            for (int i = 0; i < Balance.GemAdsPerDay; i++) Assert.IsTrue(save.TryEarnGemAd(day));
+            Assert.IsFalse(save.TryEarnGemAd(day));
+            Assert.IsFalse(save.TryEarnGemAd(day.AddDays(-1)));
+            Assert.IsTrue(save.TryEarnGemAd(day.AddDays(1)));
+            Assert.AreEqual(Balance.WelcomeGems + Balance.GemAdReward * (Balance.GemAdsPerDay + 1), save.diamonds);
+        }
+
+        [Test]
         public void EconomyNeverGoesNegative()
         {
             var e = new Economy(10);

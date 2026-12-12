@@ -61,6 +61,29 @@ namespace DragonKebab
             return Of(texture);
         }
 
+        public static Texture2D SpecialtyIcon => RegionProfile.Theme == RegionTheme.Forest || RegionProfile.Theme == RegionTheme.Desert
+            ? Make("flatbreadIcon", 64, 64, (u, v) =>
+            {
+                float x = u - 0.5f;
+                float y = (v - 0.5f) * 1.32f;
+                float edge = new Vector2(x, y).magnitude;
+                Color color = edge > 0.36f ? Art.Hex("#EAC28A") : Art.Hex("#B36136");
+                if (edge < 0.32f && Mathf.Sin(x * 54f) * Mathf.Cos(y * 44f) > 0.76f) color = Art.Hex("#527D49");
+                color.a = Aa(edge - 0.46f, 0.036f);
+                return color;
+            })
+            : AdanaIcon;
+
+        public static Texture2D Gem => Make("diamondGem", 64, 64, (u, v) =>
+        {
+            float x = Mathf.Abs(u - 0.5f);
+            float y = v - 0.5f;
+            float edge = Mathf.Max(x + (y < 0f ? -y * 0.9f : y * 0.45f) - 0.40f, y - 0.28f);
+            Color facet = y < 0f ? Art.Hex("#36BBDC") : x < 0.15f ? Art.Hex("#DDFAFF") : Art.Hex("#78DEFA");
+            facet.a = Aa(edge, 0.025f);
+            return facet;
+        });
+
         public static Texture2D Flame => Make("streakFlame", 64, 64, (u, v) =>
         {
             float body = Vector2.Distance(new Vector2((u - 0.5f) * 1.05f, v - 0.39f), Vector2.zero) - 0.27f;

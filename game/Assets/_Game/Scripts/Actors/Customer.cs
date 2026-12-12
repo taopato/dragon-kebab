@@ -90,7 +90,8 @@ namespace DragonKebab
             c.walker.Rig = c.rig;
             c.walker.Speed = Random.Range(2.6f, 3.2f);
             c.Order = c.Wants = caravan ? Balance.CaravanOrder : firstOrder ? 1 : Balance.CustomerOrder(knight, Random.value);
-            c.Dish = caravan ? ItemType.Kebab : Balance.CustomerDish(knight, c.Order, counter.AvailableAdana());
+            bool ordersSpecialty = knight || (!firstOrder && !caravan && Random.value < Balance.SpecialtyOrderChance);
+            c.Dish = caravan ? ItemType.Kebab : Balance.CustomerDish(ordersSpecialty, c.Order, counter.AvailableAdana());
             c.Tip = caravan ? Balance.CaravanTip : knight ? Balance.KnightTip : Random.Range(0, Balance.VillagerMaxTip + 1);
             if (caravan && counter.SellsAyran) c.AyranOrder = c.WantsAyran = Balance.CaravanAyran;
             else if (!knight && counter.SellsAyran && Random.value < Balance.AyranOrderChance) c.AyranOrder = c.WantsAyran = 1;
@@ -116,7 +117,7 @@ namespace DragonKebab
             bg.type = Image.Type.Sliced;
             moodFace = Ui.Image(bubble.transform, Sprites.CustomerFace(CustomerMood.Happy), Color.white,
                 new Vector2(73, AyranOrder > 0 ? 113 : 44), new Vector2(49, 49));
-            var dishIcon = Dish == ItemType.Adana ? Sprites.AdanaIcon : Sprites.KebabIcon;
+            var dishIcon = Dish == ItemType.Adana ? Sprites.SpecialtyIcon : Sprites.KebabIcon;
             Ui.Image(bubble.transform, Sprites.Of(dishIcon), Color.white, new Vector2(-34, 0), new Vector2(70, 70));
             bubbleText = Ui.Label(bubble.transform, "", 52, Art.Hex("#3E2723"), new Vector2(36, 0), new Vector2(80, 80));
             if (AyranOrder > 0)

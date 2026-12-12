@@ -31,6 +31,8 @@ namespace DragonKebab
         public float RecordEvery = 0.5f;
         public readonly List<Vector3> Walk = new List<Vector3>();
 
+        public float MarketAt = -1f, TravelNextAt = -1f, BuyEmblemAt = -1f;
+
         public static DevArgs Parse()
         {
             var a = new DevArgs();
@@ -58,6 +60,9 @@ namespace DragonKebab
                     case "--wave-at": a.WaveAt = F(next); break;
                     case "--boss": a.Boss = true; break;
                     case "--map": a.Map = true; break;
+                    case "--gems-at": a.MarketAt = F(next); break;
+                    case "--buy-emblem-at": a.BuyEmblemAt = F(next); break;
+                    case "--travel-next-at": a.TravelNextAt = F(next); break;
                     case "--map-focus": a.MapFocus = (int)F(next); break;
                     case "--regions-done": a.RegionsDone = (int)F(next); break;
                     case "--chests-claimed": a.ChestsClaimed = (int)F(next); break;
@@ -190,6 +195,18 @@ namespace DragonKebab
         private void Update()
         {
             var dev = Game.Dev;
+            if (Debug.isDebugBuild && dev.MarketAt >= 0f && Time.time >= dev.MarketAt)
+            {
+                dev.MarketAt = -1f;
+                Game.I.Hud.OpenGemMarket();
+            }
+            if (Debug.isDebugBuild && dev.BuyEmblemAt >= 0f && Time.time >= dev.BuyEmblemAt)
+            {
+                dev.BuyEmblemAt = -1f;
+                Game.I.Hud.DebugBuyEmblem();
+            }
+            if (Debug.isDebugBuild && dev.TravelNextAt >= 0f && Time.time >= dev.TravelNextAt
+                && WorldMap.DebugTravelNext()) return;
             if (dev.SettingsAt >= 0f && Time.time >= dev.SettingsAt) { dev.SettingsAt = -1f; Game.I.Hud.OpenSettings(true); }
             if (!string.IsNullOrEmpty(dev.Icon)) { IconStage.Run(dev.Icon); dev.Icon = null; }
             if (dev.CompleteAt >= 0f && Time.time >= dev.CompleteAt) { dev.CompleteAt = -1f; Game.I.CompleteRegion(); }
@@ -231,7 +248,7 @@ namespace DragonKebab
                 Debug.Log($"[Dev] shot {dev.Shots[shot].path} money={game.Economy.Money} unlocked={string.Join(",", game.Save.unlocked)} wave={game.Save.wave} " +
                     $"sold={counter.Sold} adana={counter.AdanaSold} adanaCooked={game.Grills[2].Received} tutorial={game.Save.tutorialStep} " +
                     $"raw={grill.Input.Count} cooked={grill.Received} stock={counter.Display.Count} cookingArea={grill.CookZone.PlayerPresent} registerArea={counter.RegisterZone.PlayerPresent} gateClosed={game.Gate.Closed} " +
-                    $"task={pilot?.Doing} player={game.Player.transform.position} bag={game.Player.Back.Count} front={front?.AtCounter}/{front?.Wants}/{front?.transform.position} " +
+                    $"region={Regions.Playing.Id} diamonds={game.Save.diamonds} task={pilot?.Doing} player={game.Player.transform.position} bag={game.Player.Back.Count} front={front?.AtCounter}/{front?.Wants}/{front?.transform.position} " +
                     $"grill2={game.Grills[1].Input.Count}/{game.Grills[1].Received}/{game.Grills[1].CookZone.PlayerPresent} " +
                     $"ovenRaw={game.Grills[2].Input.Count} dough={game.Grills[2].Dough?.Count ?? 0} " +
                     $"chefs={game.Grills[0].ChefPresent}/{game.Grills[1].ChefPresent}/{game.Grills[2].ChefPresent} " +
