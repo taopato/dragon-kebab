@@ -214,7 +214,7 @@ Her bölgede 3 yıldız:
 - Haritada yıldızlar görünür; her yıldız elmas verir.
 - Bitmiş bölgeye dönüp yıldız toplamak tekrar oynama sebebi olur.
 
-**P2-4 · Görev çubuğu zinciri**
+**P2-4 · Görev çubuğu zinciri** ✅ (`85d7595`)
 - Görevler bölge temasına göre çeşitlenir: "5 odun taşı", "3 yangın söndür", "kervana servis et".
 - Ödül para + bazen elmas.
 
@@ -283,6 +283,8 @@ Her bölgede 3 yıldız:
 
 **P2-3 · Bölge yıldızları ve ziyaret (`1632353`).** 48/48 EditMode. Kral, 20 dalga ve 500 kebap yıldızları birer kez elmas verir. Haritadan Orman → Buz → Orman geçişi ve geri dönünce açılışlarla 45 elmasın korunması doğrulandı.
 
-**Sıradaki madde P2-4.** Her madde bitince:
+**P2-4 · Bölgeye özel görevler (`85d7595`).** 49/49 EditMode. Odun, yangın ve kervan görevleri kuralları test edildi. Ateş koşusunda yangın görevi normal oynanışla tamamlandı, 40 altın ve 2 elmas alındı, 22 satış ve 0 müşteri kaybı.
+
+**Sıradaki madde P3-1.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
