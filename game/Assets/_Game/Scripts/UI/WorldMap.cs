@@ -43,7 +43,9 @@ namespace DragonKebab
 
         // UI.
         private Canvas canvas;
-        private RectTransform uiRoot, closeButton, card, cardButton;
+        private RectTransform uiRoot, safe, closeButton, card, cardButton;
+        private Rect lastSafeArea;
+        private int safeWidth, safeHeight;
         private Text cardTitle, cardStatus, cardBody, cardButtonText, toast;
         private readonly Image[] regionStars = new Image[3];
         private Image cardButtonBg, progressFill;
@@ -441,11 +443,10 @@ namespace DragonKebab
             for (int i = 0; i < Regions.All.Length; i++) badges.Add(MakeBadge(i, IslandPos[i] + new Vector3(0f, 3.4f, 0.6f), 132f, true));
             for (int i = 0; i < ChestPos.Length; i++) badges.Add(MakeBadge(100 + i, ChestPos[i] + Vector3.up * 2.1f, 92f, false));
 
-            var safe = Ui.Rect("Safe", uiRoot, Vector2.zero, Vector2.zero, Vector2.zero);
-            Rect s = Screen.safeArea;
-            safe.anchorMin = new Vector2(s.xMin / Mathf.Max(1, Screen.width), s.yMin / Mathf.Max(1, Screen.height));
-            safe.anchorMax = new Vector2(s.xMax / Mathf.Max(1, Screen.width), s.yMax / Mathf.Max(1, Screen.height));
+            safe = Ui.Rect("Safe", uiRoot, Vector2.zero, Vector2.zero, Vector2.zero);
+            safe.anchorMax = Vector2.one;
             safe.offsetMin = safe.offsetMax = Vector2.zero;
+            RefreshSafeArea();
 
             var title = Framed(safe, new Vector2(0f, -80f), new Vector2(640f, 108f), new Vector2(0.5f, 1f), Border, Panel);
             var titleText = Ui.Label(title, Loc.T("map.title"), 52, Gold, Vector2.zero, new Vector2(600f, 96f));
@@ -680,9 +681,21 @@ namespace DragonKebab
 
         // ---------------------------------------------------------------- frame
 
+        private void RefreshSafeArea()
+        {
+            Rect area = Screen.safeArea;
+            int width = Screen.width, height = Screen.height;
+            if (area == lastSafeArea && width == safeWidth && height == safeHeight) return;
+            if (!Ui.TryApplySafeArea(safe, area, width, height)) return;
+            lastSafeArea = area;
+            safeWidth = width;
+            safeHeight = height;
+        }
+
         private void Update()
         {
             if (!open) return;
+            RefreshSafeArea();
             float t = Time.unscaledTime, dt = Time.unscaledDeltaTime;
             HandleInput();
 

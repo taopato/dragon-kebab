@@ -31,6 +31,7 @@ namespace DragonKebab
         private int activeCoinTrails;
         private bool resetArmed;
         private Rect lastSafe;
+        private int safeWidth, safeHeight;
         private static readonly Color Cream = Art.Hex("#F9E8CA");
         private static readonly Color Border = Art.Hex("#AD8C5F");
         private static readonly Color Panel = Art.Hex("#28322C");
@@ -308,10 +309,11 @@ namespace DragonKebab
         private void ApplySafeArea()
         {
             Rect s = Screen.safeArea;
+            int width = Screen.width, height = Screen.height;
+            if (!Ui.TryApplySafeArea(Safe, s, width, height)) return;
             lastSafe = s;
-            if (Screen.width <= 0 || Screen.height <= 0) return;
-            Safe.anchorMin = new Vector2(s.xMin / Screen.width, s.yMin / Screen.height);
-            Safe.anchorMax = new Vector2(s.xMax / Screen.width, s.yMax / Screen.height);
+            safeWidth = width;
+            safeHeight = height;
         }
 
         private static bool Inside(RectTransform r, Vector2 screen) => Inside(r, screen, 0f);
@@ -572,7 +574,7 @@ namespace DragonKebab
 
         private void Update()
         {
-            if (Screen.safeArea != lastSafe) ApplySafeArea();
+            if (Screen.safeArea != lastSafe || Screen.width != safeWidth || Screen.height != safeHeight) ApplySafeArea();
             if (!SettingsOpen && !dailyRewards.IsOpen && !gemMarket.IsOpen && !WorldMap.IsOpen && !Upgrades.IsOpen)
                 returnRewards.Refresh();
             bool dailyVisible = Game.I.GemsVisible;

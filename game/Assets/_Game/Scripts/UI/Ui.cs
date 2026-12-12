@@ -72,6 +72,17 @@ namespace DragonKebab
             return c;
         }
 
+        public static bool TryApplySafeArea(RectTransform target, Rect area, int width, int height)
+        {
+            if (width <= 0 || height <= 0 || area.width <= 0f || area.height <= 0f) return false;
+            var min = new Vector2(Mathf.Clamp01(area.xMin / width), Mathf.Clamp01(area.yMin / height));
+            var max = new Vector2(Mathf.Clamp01(area.xMax / width), Mathf.Clamp01(area.yMax / height));
+            if (max.x <= min.x || max.y <= min.y) return false;
+            target.anchorMin = min;
+            target.anchorMax = max;
+            return true;
+        }
+
         public static string Money(int v)
         {
             if (v >= 1000000) return (v / 1000000f).ToString("0.#", Loc.Culture) + "M";
