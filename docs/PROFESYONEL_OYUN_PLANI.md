@@ -307,3 +307,5 @@ Durum: ⏳ sırada · 🔧 yapılıyor · ✅ bitti (commit).
 | G7 | Oyun logosu yapay zekâ gibi duruyor; ejderhalı bir logo olsun | Şimdiki simge oyun modellerinden çekilmiş bir sahne. | Elle çizilmiş vektör logo: tek, net bir ejderha başı silueti ve ağzında kebap şişi; kalın kontur, 3–4 düz renk, gradyan ve parıltı yok. iOS 1024 px + Android uyarlanabilir simge. |
 
 Uygulama sırası: G1 → G4 → G2a → G2b → G6 → G5 → G3 → G7 → TestFlight. Her madde ayrı commit; EditMode yeşil, `--fresh --autoplay` koşusunda kayıp ≤ 2, takılma 0.
+
+**Durum (2026-12-12 akşam, Claude):** ✅ hepsi yapıldı. G1 + G4 + G2a + G2b + G6 `46fca1d`, G5 `5e8d6c2`, G3 `471d566`, G7 `399f7c4`. Yerleşim denetleyici: `python tools/layout_check.py` (0 sorun). G3 için ek CC0 modeller (Stegosaurus, Triceratops, Parasaurolophus, Apatosaurus, Yarasa; ~5,2 MB) Tarık onay verirse eklenir.
