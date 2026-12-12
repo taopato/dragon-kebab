@@ -168,7 +168,7 @@ Kurallar:
   - Bölgeye göre karışım.
 - **Kabul:** 10 dalgalık koşuda en az 3 farklı tür; ara patron can çubuğu ekran görüntüsü.
 
-**P1-4 · Ejder Kral finali**
+**P1-4 · Ejder Kral finali** ✅ (`bf7da4c`)
 - Kral gelirken:
   - kamera kısa bir "giriş" yapar (2 sn zoom out);
   - ekran üstünde isim + can çubuğu çıkar;
@@ -271,6 +271,8 @@ Her bölgede 3 yıldız:
 
 **P1-3 · Dalga çeşitliliği ve ganimet (`3feace9`).** 44/44 EditMode. 10 dalgada hızlı sürü, zırhlı ve uçan birlik çıktı. Önizleme ve Ejder Muhafızı can çubuğu çekildi. 5. ve 10. ganimet 1 ve 2 elmas verdi.
 
-**Sıradaki madde P1-4.** Her madde bitince:
+**P1-4 · Ejder Kral finali (`bf7da4c`).** 44/44 EditMode. Gerçek dövüşte yavru çağrısı, hasar, ayrı koşuda alev alanından kaçış ve Orman fethi doğrulandı. Fetihten sonra 40 elmas. Artifacts/shots/p1-4-breath ve p1-4-duel.
+
+**Sıradaki madde P1-5.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
