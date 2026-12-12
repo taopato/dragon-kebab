@@ -91,6 +91,32 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void DailyCalendarPaysOnceAndRestartsAfterAMissedDay()
+        {
+            var save = new SaveData();
+            var monday = new DateTime(2026, 12, 14, 0, 0, 0, DateTimeKind.Utc);
+            Assert.IsTrue(save.TryClaimDaily(monday, out int coins));
+            Assert.AreEqual(Balance.DailyCoins[0], coins);
+            Assert.IsFalse(save.TryClaimDaily(monday.AddHours(23), out _));
+            Assert.IsFalse(save.TryClaimDaily(monday.AddDays(-1), out _));
+            Assert.IsTrue(save.TryClaimDaily(monday.AddDays(1), out _));
+            Assert.AreEqual(2, save.dailyStreak);
+            Assert.IsTrue(save.TryClaimDaily(monday.AddDays(3), out _));
+            Assert.AreEqual(1, save.dailyStreak);
+        }
+
+        [Test]
+        public void SeventhDailyRewardAddsAnOwnedHatOrItsGemValue()
+        {
+            var save = new SaveData();
+            var day = new DateTime(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc);
+            for (int i = 0; i < Balance.DailyDays; i++) Assert.IsTrue(save.TryClaimDaily(day.AddDays(i), out _));
+            Assert.IsTrue(save.OwnsChefColor(Balance.DailyHat));
+            Assert.AreEqual(1, save.ClaimableDailyDay(day.AddDays(Balance.DailyDays)));
+            Assert.AreEqual(7, SaveData.FromJson(save.ToJson()).dailyStreak);
+        }
+
+        [Test]
         public void OnlyTheStoneOvenRecipesUseDough()
         {
             Assert.AreEqual((2, 1, 3.2f), Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Forest));

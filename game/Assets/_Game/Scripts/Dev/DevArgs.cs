@@ -33,6 +33,7 @@ namespace DragonKebab
 
         public float MarketAt = -1f, TravelNextAt = -1f, BuyEmblemAt = -1f, KingAt = -1f;
         public int OfflineTestCoins;
+        public float DailyAt = -1f;
         public float OfflineDoubleAt = -1f;
 
         public static DevArgs Parse()
@@ -63,6 +64,7 @@ namespace DragonKebab
                     case "--boss": a.Boss = true; break;
                     case "--king-at": a.KingAt = F(next); break;
                     case "--offline-coins": a.OfflineTestCoins = (int)F(next); break;
+                    case "--daily-at": a.DailyAt = F(next); break;
                     case "--offline-double-at": a.OfflineDoubleAt = F(next); break;
                     case "--map": a.Map = true; break;
                     case "--gems-at": a.MarketAt = F(next); break;
@@ -216,6 +218,11 @@ namespace DragonKebab
             {
                 dev.OfflineDoubleAt = -1f;
                 Game.I.Hud.DebugDoubleOffline();
+            }
+            if (Debug.isDebugBuild && dev.DailyAt >= 0f && Time.time >= dev.DailyAt)
+            {
+                dev.DailyAt = -1f;
+                Game.I.Hud.DebugOpenDaily();
             }
             if (dev.SettingsAt >= 0f && Time.time >= dev.SettingsAt) { dev.SettingsAt = -1f; Game.I.Hud.OpenSettings(true); }
             if (!string.IsNullOrEmpty(dev.Icon)) { IconStage.Run(dev.Icon); dev.Icon = null; }

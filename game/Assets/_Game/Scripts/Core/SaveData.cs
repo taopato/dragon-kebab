@@ -13,7 +13,31 @@ namespace DragonKebab
         public int diamonds;
         public bool gemWalletInitialized, gemEmblem, gemMarketIntroduced;
         public int chefColor, ownedChefColors;
-        public long gemAdDay;
+        public long gemAdDay, dailyLastDay;
+        public int dailyStreak;
+
+        public int ClaimableDailyDay(DateTime utcNow)
+        {
+            long today = utcNow.Date.Ticks;
+            if (today <= dailyLastDay) return 0;
+            return today - dailyLastDay == TimeSpan.TicksPerDay && dailyStreak > 0 && dailyStreak < Balance.DailyDays
+                ? dailyStreak + 1 : 1;
+        }
+
+        public bool TryClaimDaily(DateTime utcNow, out int coins)
+        {
+            coins = 0;
+            int day = ClaimableDailyDay(utcNow);
+            if (day == 0) return false;
+            dailyLastDay = utcNow.Date.Ticks;
+            dailyStreak = day;
+            coins = Balance.DailyCoins[day - 1];
+            AddGems(Balance.DailyGems[day - 1]);
+            if (day != Balance.DailyDays) return true;
+            if (OwnsChefColor(Balance.DailyHat)) AddGems(Balance.DailyDuplicateHatGems);
+            else ownedChefColors |= 1 << Balance.DailyHat;
+            return true;
+        }
         public int gemAdsClaimed;
 
         public void InitializeGemWallet()

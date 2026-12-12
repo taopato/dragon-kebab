@@ -56,6 +56,9 @@ namespace DragonKebab
 
         private GemMarket gemMarket;
         private ReturnRewards returnRewards;
+        private DailyRewards dailyRewards;
+        private RectTransform dailyButton;
+        private Image dailyDot;
         private RectTransform raidPanel, raidFill;
         private Image raidIcon;
         private Text raidLabel;
@@ -109,6 +112,10 @@ namespace DragonKebab
             mapButton = FramedPanel(Safe, new Vector2(-82, -202), new Vector2(ButtonSize, ButtonSize - 8f), new Vector2(1, 1));
             Ui.Image(mapButton, Sprites.Of(Sprites.MapIcon), Color.white, Vector2.zero, new Vector2(92, 92));
             mapDot = Ui.Image(mapButton, Sprites.Of(Sprites.Circle), Art.Hex("#E53935"), new Vector2(46, 42), new Vector2(30, 30));
+            dailyButton = FramedPanel(Safe, new Vector2(82, -274), new Vector2(ButtonSize, ButtonSize - 8f), new Vector2(0, 1));
+            Ui.Image(dailyButton, Sprites.Of(Sprites.StarIcon), Color.white, Vector2.zero, new Vector2(68, 68));
+            dailyDot = Ui.Image(dailyButton, Sprites.Of(Sprites.Circle), UiKit.Red, new Vector2(46f, 42f), new Vector2(30f, 30f));
+            dailyButton.gameObject.SetActive(false);
             BuildSettings();
             Joystick.BlocksStart = OnTap;
 
@@ -141,6 +148,7 @@ namespace DragonKebab
             shownMoney = Game.I.Economy.Money;
             gemMarket = new GemMarket(Safe);
             returnRewards = new ReturnRewards(Root);
+            dailyRewards = new DailyRewards(Root);
             RefreshMenu();
         }
 
@@ -265,6 +273,7 @@ namespace DragonKebab
 
         public void OpenGemMarket() => gemMarket.Open();
         internal void DebugBuyEmblem() => gemMarket.DebugBuyEmblem();
+        internal void DebugOpenDaily() { if (!returnRewards.IsOpen) dailyRewards.Open(); }
         internal void DebugDoubleOffline() => returnRewards.DebugDouble();
 
         public void OpenSettings(bool open)
@@ -313,7 +322,7 @@ namespace DragonKebab
         private bool OnTap(Vector2 screen)
         {
             if (WorldMap.IsOpen) return true;
-            if (returnRewards.Tap(screen)) return true;
+            if (returnRewards.Tap(screen) || dailyRewards.Tap(screen)) return true;
             if (gemMarket.Tap(screen)) return true;
             if (SettingsOpen) { SettingsTap(screen); return true; }
             if (Upgrades.Tap(screen)) return true;
@@ -325,6 +334,11 @@ namespace DragonKebab
             if (Game.I.GemsVisible && Inside(gemPill, screen))
             {
                 gemMarket.Open();
+                return true;
+            }
+            if (Inside(dailyButton, screen, TouchSlop))
+            {
+                dailyRewards.Open();
                 return true;
             }
             if (Inside(mapButton, screen, TouchSlop))
@@ -548,7 +562,11 @@ namespace DragonKebab
         private void Update()
         {
             if (Screen.safeArea != lastSafe) ApplySafeArea();
-            if (!SettingsOpen && !gemMarket.IsOpen && !WorldMap.IsOpen && !Upgrades.IsOpen) returnRewards.Refresh();
+            if (!SettingsOpen && !dailyRewards.IsOpen && !gemMarket.IsOpen && !WorldMap.IsOpen && !Upgrades.IsOpen)
+                returnRewards.Refresh();
+            bool dailyVisible = Game.I.GemsVisible;
+            if (dailyButton.gameObject.activeSelf != dailyVisible) dailyButton.gameObject.SetActive(dailyVisible);
+            if (dailyVisible) dailyDot.enabled = Game.I.Save.ClaimableDailyDay(System.DateTime.UtcNow) > 0;
             int target = Game.I.Economy.Money;
             if (shownMoney != target)
             {
