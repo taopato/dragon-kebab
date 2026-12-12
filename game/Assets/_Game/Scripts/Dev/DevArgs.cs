@@ -12,7 +12,7 @@ namespace DragonKebab
     //   each point like a thumb would and logs where the player gets stuck)
     public sealed class DevArgs
     {
-        public bool Fresh, Autoplay, Mute, UnlockAll, SkipTutorial;
+        public bool Fresh, Autoplay, Mute, UnlockAll, SkipTutorial, ExportStoreShots;
         public float TimeScale = 1f, QuitAfter = -1f;
         public int Money;
         public Vector3? PlayerPos;
@@ -46,6 +46,7 @@ namespace DragonKebab
                 switch (args[i])
                 {
                     case "--fresh": a.Fresh = true; break;
+                    case "--store-shots": a.ExportStoreShots = true; break;
                     case "--autoplay": a.Autoplay = true; break;
                     case "--mute": a.Mute = true; break;
                     case "--unlock-all": a.UnlockAll = true; break;
@@ -198,6 +199,74 @@ namespace DragonKebab
             if (dev.MapFocus >= 0) WorldMap.Focus(dev.MapFocus);
         }
 
+        private System.Collections.IEnumerator StoreShots(string path)
+        {
+            yield return new WaitForEndOfFrame();
+            Camera camera = null;
+            foreach (var candidate in Camera.allCameras)
+                if (candidate.enabled && (camera == null || candidate.depth > camera.depth)) camera = candidate;
+            if (camera == null) yield break;
+            string stem = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path),
+                System.IO.Path.GetFileNameWithoutExtension(path));
+            foreach (var size in new[] { (540, 1170), (1290, 2796), (1320, 2868), (1284, 2778), (1080, 1920) })
+                StoreShot(camera, stem + "-" + size.Item1 + "x" + size.Item2 + ".png", size.Item1, size.Item2);
+        }
+
+        private static void StoreShot(Camera camera, string path, int width, int height)
+        {
+            var canvases = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+            var swapped = new System.Collections.Generic.List<(Canvas canvas, UnityEngine.UI.CanvasScaler scaler, float scale, bool scalerEnabled)>();
+            RenderTexture target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
+            RenderTexture previousTarget = camera.targetTexture;
+            RenderTexture previousActive = RenderTexture.active;
+            float previousAspect = camera.aspect, previousFov = camera.fieldOfView;
+            Texture2D frame = null;
+            try
+            {
+                camera.targetTexture = target;
+                camera.aspect = width / (float)height;
+                if (!camera.orthographic)
+                    camera.fieldOfView = Camera.HorizontalToVerticalFieldOfView(
+                        Camera.VerticalToHorizontalFieldOfView(previousFov, previousAspect), camera.aspect);
+                foreach (var canvas in canvases)
+                {
+                    if (canvas.renderMode != RenderMode.ScreenSpaceOverlay || !canvas.isRootCanvas) continue;
+                    var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
+                    swapped.Add((canvas, scaler, canvas.scaleFactor, scaler != null && scaler.enabled));
+                    if (scaler != null) scaler.enabled = false;
+                    canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                    canvas.worldCamera = camera;
+                    canvas.planeDistance = camera.nearClipPlane + 0.1f;
+                    if (scaler != null) canvas.scaleFactor = width / scaler.referenceResolution.x;
+                }
+                Canvas.ForceUpdateCanvases();
+                var request = new UnityEngine.Rendering.RenderPipeline.StandardRequest { destination = target };
+                if (!UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(camera, request)) return;
+                UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera, request);
+                RenderTexture.active = target;
+                frame = new Texture2D(width, height, TextureFormat.RGB24, false);
+                frame.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                System.IO.File.WriteAllBytes(path, frame.EncodeToPNG());
+            }
+            finally
+            {
+                if (frame != null) UnityEngine.Object.Destroy(frame);
+                RenderTexture.active = previousActive;
+                camera.targetTexture = previousTarget;
+                camera.aspect = previousAspect;
+                camera.fieldOfView = previousFov;
+                foreach (var entry in swapped)
+                {
+                    entry.canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                    entry.canvas.worldCamera = null;
+                    entry.canvas.scaleFactor = entry.scale;
+                    if (entry.scaler != null) entry.scaler.enabled = entry.scalerEnabled;
+                }
+                RenderTexture.ReleaseTemporary(target);
+                Canvas.ForceUpdateCanvases();
+            }
+        }
+
         private bool waveStarted;
 
         private void Update()
@@ -264,7 +333,8 @@ namespace DragonKebab
             }
             if (shot < dev.Shots.Count && Time.time >= dev.Shots[shot].time)
             {
-                ScreenCapture.CaptureScreenshot(dev.Shots[shot].path);
+                if (Debug.isDebugBuild && dev.ExportStoreShots) StartCoroutine(StoreShots(dev.Shots[shot].path));
+                else ScreenCapture.CaptureScreenshot(dev.Shots[shot].path);
                 var game = Game.I;
                 var grill = game.Grills[0];
                 var counter = game.Counter;
