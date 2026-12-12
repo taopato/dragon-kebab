@@ -9,6 +9,10 @@ Codex devir planındaki §1 (manuel mangal ve kasa), §3 (dalga girişleri), §4
 
 ---
 
+## 12 Aralık güncellemesi
+
+Bölgesel yerleşim, menü, elmas cüzdanı ve yayın koşullarının güncel kararları [Bölgeler ve elmas](BOLGELER_VE_ELMAS.md) belgesindedir. Bu konularda 12 Aralık kararı geçerlidir. Temel üretim, savunma ve kayıt kuralları aşağıda korunur.
+
 ## 0. Tasarım ilkeleri
 
 1. **Kolay ama boş değil.** Oyuncu kaybetmez. Ejderha saldırısı sadece geçici aksama yaratır: yapı birkaç saniye durur, kendini onarır.

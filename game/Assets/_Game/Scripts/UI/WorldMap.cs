@@ -609,6 +609,16 @@ namespace DragonKebab
             cardBody.rectTransform.anchoredPosition = new Vector2(0f, showBar ? -22f : 10f);
         }
 
+        internal static bool DebugTravelNext()
+        {
+            if (!Debug.isDebugBuild || !IsOpen || !Regions.CanTravel(Regions.CurrentIndex)) return false;
+            Game.Dev.TravelNextAt = -1f;
+            Debug.Log($"[Dev] Map GO {Regions.Playing.Id} → {Regions.All[Regions.CurrentIndex].Id}");
+            I.Select(Regions.CurrentIndex, false);
+            I.Act();
+            return true;
+        }
+
         private void Act()
         {
             if (selected < 100)

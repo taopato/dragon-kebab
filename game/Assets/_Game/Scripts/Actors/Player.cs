@@ -21,6 +21,7 @@ namespace DragonKebab
         public bool Moving => velocity.sqrMagnitude > 0.3f;
 
         private NavMeshAgent agent;
+        private GameObject gemEmblem;
         private Transform backPivot, weapon, hpBar, hpFill;
         private Material hpMat;
         private Vector3 velocity;
@@ -53,6 +54,7 @@ namespace DragonKebab
             p.Interactor.IsPlayer = true;
             p.Hp = p.MaxHp;
             p.SetWeapon(0, false);
+            if (Game.I.Save.gemEmblem) p.ShowGemEmblem();
             p.BuildHpBar();
             return p;
         }
@@ -61,6 +63,17 @@ namespace DragonKebab
         {
             if (agent == null) agent = VillageNavigation.Attach(gameObject);
             VillageNavigation.Place(agent, position);
+        }
+
+        public void ShowGemEmblem()
+        {
+            if (gemEmblem != null) return;
+            Transform cap = Rig.Head;
+            gemEmblem = Art.Prim(PrimitiveType.Cube, cap, Vector3.zero, Vector3.one, Art.Hex("#4EC8E8"),
+                new Vector3(0f, 0f, 45f), false);
+            gemEmblem.transform.position = Rig.transform.position + Vector3.up * 1.8f - Rig.transform.forward * 0.23f;
+            Vector3 size = cap.lossyScale;
+            gemEmblem.transform.localScale = new Vector3(0.13f / size.x, 0.13f / size.y, 0.05f / size.z);
         }
 
         public void SetWeapon(int tier, bool animate)

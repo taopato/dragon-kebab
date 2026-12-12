@@ -50,3 +50,7 @@ Dinazorlar zaten raptor ve büyük av olarak bulunuyor. Sonraki kaynak için der
 ## Uygulama kaydı
 
 Bu bölümde her commit, Unity testi, oynanış çıktısı ve kaldığı yer güncellenir.
+
+- `4de6f4a` · Beş bölgede değişen yerleşim, av, müşteri, araç yolları ve görsel ekipman. 36/36 EditMode. Taze Orman kaydında ikinci ızgara 42. saniye çekiminde açıktı.
+
+- `9ccf478` · Doğu avlusu, taş fırın, otomatik hamur hazırlığı ve bölgesel tarif süreleri. 37/37 EditMode; Orman ve Çöl'de üretim, Orman'da elle yürüyüş rotası. 10 dk açılışta 120 satış ve 5 ayrılan müşteri.

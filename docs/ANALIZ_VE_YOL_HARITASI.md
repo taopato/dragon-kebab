@@ -234,3 +234,5 @@ Bölge kimlikleri, yeni tarifler, ilk 10 dakika, elmas ekonomisi ve yayın kabul
 
 - `4de6f4a` · Bölgelere göre av sayısı, kuyruk, tezgâh ve mangal yerleşimi, araç girişi, aşçı görünümü ve silah ailesi. Ejder Dağı dalgalarında iki yan giriş. Yeni kaydın dili İngilizce. 36 EditMode testi ve beş Windows koşusu geçti.
 - Claude yapısı `1797032053` Apple'da VALID oldu ve Ejderha Ic Test grubuna eklendi. Uygulama ikonu `e17e4ac` ile yenilenmişti.
+
+- `9ccf478` · Orman ve Çöl'de doğu avlusu, taş fırın ve hamur tezgâhı. Yürüyüş testi x=12,7 noktasına ulaştı. 37 EditMode testi, Orman ve Çöl koşularında hamurlu tarif üretimi ve 10 dakika açılış koşusu tamamlandı. 120 satış, 5 ayrılan müşteri, 7 açılış. Ürün sayımında fark yok.

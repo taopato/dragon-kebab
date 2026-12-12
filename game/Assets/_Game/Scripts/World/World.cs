@@ -140,7 +140,7 @@ namespace DragonKebab
             Art.Model("Kenney/Town/cart", root, cartPosition, 1.4f, -30f);
             Art.Model("Kenney/Nature/log_stack", root, new Vector3(9.5f, 0, 1.5f), 0.9f, 90f);
             Art.Model("Kenney/Town/fountainRound", root, new Vector3(9.4f, 0, -8.3f), 1.2f, 0f, true).transform.localScale = Vector3.one * 1.4f;
-            Art.Model("Kenney/Nature/plant_bushLarge", root, new Vector3(10.6f, 0, -6f), 1.0f);
+            Art.Model("Kenney/Nature/plant_bushLarge", root, new Vector3(bakeryRegion ? 15.1f : 10.6f, 0, -6f), 1.0f);
             Art.Model("Kenney/Nature/plant_bushLarge", root, new Vector3(-10.6f, 0, -10f), 1.0f);
             Art.Model("Kenney/Nature/flower_redA", root, new Vector3(-9.8f, 0, -5f), 0.35f);
             Art.Model("Kenney/Nature/flower_yellowA", root, new Vector3(10.2f, 0, -2.5f), 0.35f);
@@ -273,7 +273,12 @@ namespace DragonKebab
                 spawning--;
                 var king = Dragon.Spawn(DragonKind.Elder, new Vector3(0, 0, World.ForestMaxZ + 1f), true);
                 Alive++;
-                king.Died += _ => { OnDragonDied(); Game.I.CompleteRegion(); };
+                king.Died += _ =>
+                {
+                    if (Debug.isDebugBuild) Debug.Log("[Dev] King's combat death");
+                    OnDragonDied();
+                    Game.I.CompleteRegion();
+                };
                 Juice.Shake(0.5f, 0.7f);
             });
             for (int i = 0; i < 4 + Regions.PlayingIndex * 2; i++)

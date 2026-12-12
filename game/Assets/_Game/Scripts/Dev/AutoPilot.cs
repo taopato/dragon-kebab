@@ -47,6 +47,13 @@ namespace DragonKebab
 
         private Vector3 Decide(Game g, Player p)
         {
+            if (g.Unlocks.IsUnlocked("king") && !Regions.IsDone(Regions.Playing.Id))
+            {
+                Doing = "defend against the king";
+                foreach (var dragon in Dragon.All)
+                    if (dragon.Wave && dragon.Kind == DragonKind.Elder && !dragon.Dead) return dragon.transform.position;
+                return World.GatePos + Balance.DefenseRallyOffset;
+            }
             if (g.Quests != null && g.Quests.Done) g.Quests.Claim();
             var back = p.Back;
             int meat = back.CountOf(ItemType.Meat);

@@ -10,6 +10,58 @@ namespace DragonKebab
     {
         public int version = 1;
         public int money;
+        public int diamonds;
+        public bool gemWalletInitialized, gemEmblem;
+        public long gemAdDay;
+        public int gemAdsClaimed;
+
+        public void InitializeGemWallet()
+        {
+            if (gemWalletInitialized) return;
+            gemWalletInitialized = true;
+            diamonds = Balance.WelcomeGems;
+            for (int i = 0; i < Regions.All.Length; i++)
+                if (regionsDone.Contains(Regions.All[i].Id)) AddGems(Balance.RegionGems[i]);
+        }
+
+        public bool FinishRegion(string id)
+        {
+            if (regionsDone.Contains(id)) return false;
+            int index = Array.FindIndex(Regions.All, region => region.Id == id);
+            if (index < 0) return false;
+            InitializeGemWallet();
+            regionsDone.Add(id);
+            AddGems(Balance.RegionGems[index]);
+            return true;
+        }
+
+        public void AddGems(int amount)
+        {
+            if (amount > 0) diamonds = (int)Math.Min((long)diamonds + amount, int.MaxValue);
+        }
+
+        public bool TrySpendGems(int amount)
+        {
+            if (amount <= 0 || diamonds < amount) return false;
+            diamonds -= amount;
+            return true;
+        }
+
+        public bool CanEarnGemAd(DateTime utcNow)
+        {
+            long day = utcNow.Date.Ticks;
+            return day > gemAdDay || (day == gemAdDay && gemAdsClaimed < Balance.GemAdsPerDay);
+        }
+
+        public bool TryEarnGemAd(DateTime utcNow)
+        {
+            if (!CanEarnGemAd(utcNow)) return false;
+            long day = utcNow.Date.Ticks;
+            if (day > gemAdDay) { gemAdDay = day; gemAdsClaimed = 0; }
+            gemAdsClaimed++;
+            AddGems(Balance.GemAdReward);
+            return true;
+        }
         public int wave;
         public int tutorialStep;
         public int questIndex, questProgress;

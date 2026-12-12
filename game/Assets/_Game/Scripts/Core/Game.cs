@@ -12,6 +12,7 @@ namespace DragonKebab
     {
         public static Game I;
         public static DevArgs Dev;
+        private static SaveData testTravelSave;
 
         public Economy Economy;
         public SaveData Save;
@@ -80,11 +81,21 @@ namespace DragonKebab
         private void Awake()
         {
             I = this;
-            Dev = DevArgs.Parse();
+            if (testTravelSave == null) Dev = DevArgs.Parse();
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
             Time.timeScale = Dev.TimeScale;
-            Save = Dev.Fresh ? new SaveData() : SaveData.Load();
+            Save = testTravelSave ?? (Dev.Fresh ? new SaveData() : SaveData.Load());
+            if (testTravelSave != null)
+            {
+                testTravelSave = null;
+                Dev.UnlockAll = false;
+                Dev.Money = 0;
+                Dev.Weapon = -1;
+                Dev.PlayerPos = null;
+                Dev.Shots.RemoveAll(shot => shot.time <= Time.time);
+            }
+            Save.InitializeGemWallet();
             if (Dev.Money > 0) Save.money = Dev.Money;
             if (!string.IsNullOrEmpty(Dev.Region)) Save.region = Dev.Region;
             Loc.Init(Dev.Lang ?? Save.lang);
@@ -275,6 +286,8 @@ namespace DragonKebab
             var region = Regions.Playing;
             if (Regions.IsDone(region.Id)) return;
             Regions.Complete(region.Id);
+            if (Debug.isDebugBuild)
+                Debug.Log($"[Dev] region completed region={region.Id} diamonds={Save.diamonds}");
             Hud.Banner(Loc.T("region.won"), Art.Hex("#F9A825"));
             if (region.Id == "peak")
             {
@@ -303,6 +316,7 @@ namespace DragonKebab
             Save.questUnlock = "";
             Save.tutorialStep = (int)Tutorial.Stage.Complete;
             Save.fireWood = -1;
+            if (Debug.isDebugBuild && Dev.Fresh) testTravelSave = Save;
             SaveNow();
             Reload();
         }
