@@ -195,7 +195,7 @@ Kurallar:
 
 ### P2 — Geri dönme sebepleri (retention)
 
-**P2-1 · Çevrimdışı kazanç penceresi**
+**P2-1 · Çevrimdışı kazanç penceresi** ✅ (`81459eb`)
 - Toast yerine kart: "Sen yokken X kazandın". Düğmeler: [Al] ve [2× al (reklam)].
 - Mevcut `Game.cs` `pendingOfflineCoins` akışı kullanılır.
 
@@ -277,6 +277,8 @@ Her bölgede 3 yıldız:
 
 **P1-6 · Oyun hissi ve reklam eşiği (`13c6fa0`).** 45/45 EditMode. Altın uçuşları ve açılış efekti Windows klibinde. 2× teklif 175. saniyede gizli, 182'de görünür. Titreşim ayarı çalışıyor, fiziksel titreşim cihaz testinde açık. iOS hafif dokunuşu ayrı kaynak eklentisi olarak geldi.
 
-**Sıradaki madde P2-1.** Her madde bitince:
+**P2-1 · Çevrimdışı kazanç kartı (`81459eb`).** 45/45 EditMode. Kazanç kalıcı bekleyen bakiyede. Windows simüle ödüllü video yolunda 1.250 altın 2.500 olarak bir kez toplandı. TR ve EN kart çekimleri alındı.
+
+**Sıradaki madde P2-2.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
