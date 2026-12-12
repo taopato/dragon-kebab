@@ -31,7 +31,7 @@ namespace DragonKebab
         public float RecordEvery = 0.5f;
         public readonly List<Vector3> Walk = new List<Vector3>();
 
-        public float MarketAt = -1f, TravelNextAt = -1f, BuyEmblemAt = -1f;
+        public float MarketAt = -1f, TravelNextAt = -1f, BuyEmblemAt = -1f, KingAt = -1f;
 
         public static DevArgs Parse()
         {
@@ -59,6 +59,7 @@ namespace DragonKebab
                     case "--hurt": a.Hurt = (int)F(next); break;
                     case "--wave-at": a.WaveAt = F(next); break;
                     case "--boss": a.Boss = true; break;
+                    case "--king-at": a.KingAt = F(next); break;
                     case "--map": a.Map = true; break;
                     case "--gems-at": a.MarketAt = F(next); break;
                     case "--buy-emblem-at": a.BuyEmblemAt = F(next); break;
@@ -229,6 +230,12 @@ namespace DragonKebab
                         Debug.Log($"[Dev] collision t={Time.time:F1} at {position} with {hits[0].name}");
                     }
                 }
+            }
+            if (Debug.isDebugBuild && dev.KingAt >= 0f && Time.time >= dev.KingAt)
+            {
+                dev.KingAt = -1f;
+                Game.I.Save.Unlock("king");
+                Game.I.Waves.SummonKing();
             }
             if (!waveStarted && dev.WaveAt >= 0f && Time.time >= dev.WaveAt)
             {

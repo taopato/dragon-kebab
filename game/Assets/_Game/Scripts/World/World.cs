@@ -211,6 +211,9 @@ namespace DragonKebab
         private int plannedWave = -1;
         private DragonKind[] plan;
         private GameObject lootChest;
+        private bool kingBattle, kingQueued, calledWhelps;
+        private float nextBreath;
+        public bool KingBattle => kingBattle;
         public Dragon Boss { get; private set; }
         public bool Previewing => Enabled && !Active && Countdown <= Balance.RaidPreviewSeconds;
         public RaidPattern NextPattern => Balance.RaidType(Game.I.Save.wave, Regions.PlayingIndex);
@@ -244,6 +247,7 @@ namespace DragonKebab
                 if (!Game.I.Player.Fainted && (Game.I.Player.transform.position - LootPosition).sqrMagnitude
                     <= Balance.RaidLootReach * Balance.RaidLootReach) ClaimLoot();
             }
+            if (kingBattle) UpdateKing();
             if (!Enabled || Active) return;
             Countdown -= Time.deltaTime;
             if (Countdown > 0f) return;
@@ -318,44 +322,103 @@ namespace DragonKebab
             if (Debug.isDebugBuild) Debug.Log($"[Dev] raid loot coins={coins} gems={gems}");
         }
 
-        // The region finale, bought at the gate: the Dragon King with an escort. Beating him ends the region.
+        // Buying the finale during a raid queues it at the gate until the current defense ends.
         public void SummonKing()
         {
+            if (kingBattle || kingQueued || Regions.IsDone(Regions.Playing.Id)) return;
+            if (Active) { kingQueued = true; return; }
+            kingBattle = true;
+            kingQueued = false;
             Game.I.Gate.SetClosed(true);
-            Game.I.Hud.Banner(Loc.T("wave.boss"), Art.Hex("#F9A825"));
-            Sfx.Play(Sfx.Roar, 0.8f, 0.7f);
+            Game.I.Hud.Banner(Loc.T("king.title"), Art.Hex("#F9A825"));
+            Game.I.Cam.GetComponent<CameraFollow>().RevealKing();
+            Sfx.Play(Sfx.Roar, 0.95f, 0.65f);
+            QueueDragon(DragonKind.Elder, new Vector3(0f, 0f, World.ForestMaxZ - 5f), Balance.KingRevealSeconds, true);
+            for (int i = 0; i < 2 + Regions.PlayingIndex; i++)
+                QueueDragon(DragonKind.Whelp, World.WaveEntry(i), Balance.KingRevealSeconds + 0.5f + i * 0.8f);
+        }
+
+        private void QueueDragon(DragonKind kind, Vector3 entry, float delay, bool king = false)
+        {
             spawning++;
-            Tween.Delay(1.5f, () =>
+            Tween.Delay(delay, () =>
             {
                 spawning--;
-                var king = Dragon.Spawn(DragonKind.Elder, new Vector3(0, 0, World.ForestMaxZ + 1f), true);
+                var dragon = Dragon.Spawn(kind, entry, true);
                 Alive++;
-                king.Died += _ =>
+                if (king)
                 {
-                    if (Debug.isDebugBuild) Debug.Log("[Dev] King's combat death");
+                    Boss = dragon;
+                    nextBreath = Time.time + Balance.KingFirstBreath;
+                }
+                dragon.Died += _ =>
+                {
+                    if (king)
+                    {
+                        if (Debug.isDebugBuild) Debug.Log("[Dev] King's combat death");
+                        AddLoot(Mathf.RoundToInt(Balance.KingChestCoins * Balance.RegionPrice(Regions.PlayingIndex)),
+                            Balance.KingChestGems);
+                        Juice.HitStop(0.3f, 0.12f);
+                        Game.I.CompleteRegion();
+                    }
                     OnDragonDied();
-                    Game.I.CompleteRegion();
                 };
-                Juice.Shake(0.5f, 0.7f);
             });
-            for (int i = 0; i < 4 + Regions.PlayingIndex * 2; i++)
+        }
+
+        private void UpdateKing()
+        {
+            var king = Boss;
+            if (king == null || king.Dead) return;
+            if (!calledWhelps && king.Hp * 2 <= king.MaxHp)
             {
-                spawning++;
-                Vector3 entry = World.WaveEntry(i);
-                Tween.Delay(2f + i * 0.8f, () =>
+                calledWhelps = true;
+                for (int i = 0; i < Balance.KingWhelpCall; i++)
                 {
-                    spawning--;
-                    var d = Dragon.Spawn(DragonKind.Whelp, entry, true);
-                    Alive++;
-                    d.Died += _ => OnDragonDied();
-                });
+                    float angle = i * Mathf.PI * 2f / Balance.KingWhelpCall;
+                    Vector3 entry = king.transform.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 2.25f;
+                    QueueDragon(DragonKind.Whelp, entry, i * 0.26f);
+                }
+                Game.I.Hud.Banner(Loc.T("king.call"), Art.Hex("#F9A825"));
+                if (Debug.isDebugBuild) Debug.Log("[Dev] king summoned 4 whelps");
             }
+
+            var player = Game.I.Player;
+            if (Time.time < nextBreath || player.Fainted) return;
+            nextBreath = Time.time + Balance.KingBreathEvery;
+            Vector3 center = player.transform.position;
+            center.y = 0f;
+            var warning = Art.Decal(transform, center, Balance.KingBreathRadius * 2f, Sprites.Ring,
+                new Color(1f, 0.16f, 0.06f, 0.92f));
+            var glow = Art.Decal(transform, center + Vector3.up * 0.005f,
+                Balance.KingBreathRadius * 2f, Sprites.SoftShadow, new Color(1f, 0.18f, 0.07f, 0.47f));
+            Sfx.Play(Sfx.Whoosh, 0.6f, 0.7f);
+            Tween.Delay(Balance.KingBreathWarning, () =>
+            {
+                Destroy(warning);
+                Destroy(glow);
+                if (king == null || king.Dead) return;
+                Art.Burst(center + Vector3.up * 0.2f, Art.Hex("#FF6932"), 35, 0.5f, 5f, 0.75f, -0.25f);
+                Vector3 delta = player.transform.position - center;
+                delta.y = 0f;
+                bool hit = !player.Fainted && delta.sqrMagnitude <= Balance.KingBreathRadius * Balance.KingBreathRadius;
+                if (hit) player.Hurt(Balance.KingBreathDamage, center);
+                if (Debug.isDebugBuild) Debug.Log($"[Dev] king breath hit={hit} t={Time.time:F1}");
+            });
         }
 
         private void OnDragonDied()
         {
             Alive--;
             if (Active) return;
+            if (kingBattle)
+            {
+                kingBattle = false;
+                Game.I.Gate.Repair();
+                Countdown = Balance.WaveInterval * Peak.WaveTime;
+                Game.I.SaveNow();
+                return;
+            }
             Game.I.Save.wave++;
             int wave = Game.I.Save.wave;
             int prize = Mathf.RoundToInt((Balance.RaidChestBaseCoins + Balance.RaidChestCoinsPerWave * wave)
@@ -366,6 +429,11 @@ namespace DragonKebab
             Game.I.Gate?.Repair();
             Game.I.Hud.Banner(Loc.T("wave.won"), Art.Hex("#66BB6A"));
             Game.I.SaveNow();
+            if (kingQueued)
+            {
+                kingQueued = false;
+                SummonKing();
+            }
         }
     }
 }

@@ -191,7 +191,7 @@ namespace DragonKebab
             if (bossActive)
             {
                 raidIcon.sprite = Sprites.Of(Sprites.FlameIcon);
-                raidLabel.text = Loc.T("raid.boss");
+                raidLabel.text = Loc.T(waves.KingBattle ? "king.title" : "raid.boss");
                 raidFill.sizeDelta = new Vector2(552f * boss.Hp / boss.MaxHp, 11f);
                 return;
             }

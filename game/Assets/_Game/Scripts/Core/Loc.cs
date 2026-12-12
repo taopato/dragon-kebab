@@ -106,6 +106,8 @@ namespace DragonKebab
             { "raid.Flying", ("Uçan birlik", "Flying pack") },
             { "raid.preview", ("{0} · {1} ejderha · {2} sn", "{0} · {1} dragons · {2}s") },
             { "raid.boss", ("Ejder Muhafızı", "Dragon Sentinel") },
+            { "king.title", ("Ejder Kral", "Dragon King") },
+            { "king.call", ("Kral yavrularını çağırıyor!", "The King calls his brood!") },
             { "raid.chest", ("Dalga ganimeti", "Raid loot") },
             { "raid.loot", ("Ganimet +{0} altın", "Loot +{0} coins") },
             { "raid.loot.gems", ("Ganimet +{0} altın ve +{1} elmas", "Loot +{0} coins and +{1} diamonds") },

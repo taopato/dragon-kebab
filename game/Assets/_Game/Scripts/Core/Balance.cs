@@ -351,6 +351,11 @@ namespace DragonKebab
         public const int ForestLizards = 6;
         public const int ForestWhelps = 2;
 
+        public const float KingRevealSeconds = 2f, KingBreathWarning = 1.5f, KingBreathEvery = 6.5f;
+        public const float KingBreathRadius = 2.35f, KingFirstBreath = 2.8f;
+        public const int KingBreathDamage = 27, KingWhelpCall = 4;
+        public const int KingChestCoins = 400, KingChestGems = 3;
+        public const float KingRevealZoom = 1.34f;
         public const float RaidPreviewSeconds = 10f;
         public const float RaidBruteSpeed = 0.8f, RaidSwarmSpeed = 1.30f;
         public const int RaidChestBaseCoins = 35, RaidChestCoinsPerWave = 12;
