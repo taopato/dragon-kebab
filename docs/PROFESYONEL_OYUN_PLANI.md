@@ -179,7 +179,7 @@ Kurallar:
 - Kral ölünce: yavaş çekim (0,3 sn), konfeti, büyük ödül sandığı.
 - **Kabul:** Gerçek dövüş koşusu; oyuncunun alev alanından hasar aldığı ve kaçınca almadığı loglanır.
 
-**P1-5 · Sipariş çeşitliliği**
+**P1-5 · Sipariş çeşitliliği** ✅ (`bc118a8`)
 - Müşteri sipariş balonunda 1–3 kalem olur: kebap + ayran + bölge yemeği (pide/lahmacun).
 - Bölge yemeği açılınca siparişlerin %30'unda çıkar.
 - **VIP müşteri** (taçlı): nadiren gelir; sabırsız ama 3× bahşiş verir.
@@ -273,6 +273,8 @@ Her bölgede 3 yıldız:
 
 **P1-4 · Ejder Kral finali (`bf7da4c`).** 44/44 EditMode. Gerçek dövüşte yavru çağrısı, hasar, ayrı koşuda alev alanından kaçış ve Orman fethi doğrulandı. Fetihten sonra 40 elmas. Artifacts/shots/p1-4-breath ve p1-4-duel.
 
-**Sıradaki madde P1-5.** Her madde bitince:
+**P1-5 · Çok kalemli siparişler ve VIP müşteri (`bc118a8`).** 45/45 EditMode. 300 sn tam tezgâh koşusunda 114 ürün, 21 çok kalemli sipariş, 1 VIP, 1 kayıp, takılma ve ihlal 0. Sıfırdan koşu 46 satış ve 1 kayıp. Müşteri hedefi iki koşuda sağlandı.
+
+**Sıradaki madde P1-6.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
