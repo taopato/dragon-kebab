@@ -147,7 +147,7 @@ Kurallar:
 - Gezen köylüler: 3–5 NPC, kuyrukta olmayanlar avluda dolaşır, el sallar.
 - **Kabul:** 150. saniye ekran görüntüsünde boş taş alan ekranın %30'unu geçmez.
 
-**P1-2 · Bölge başına farklı açılış ritmi**
+**P1-2 · Bölge başına farklı açılış ritmi** ✅ (`5307a8e`)
 - Her bölgenin özel kuralı **ilk 60 saniyede** devreye girer:
   - Buz: ateş ilk açılış.
   - Ateş: kuyu ikinci açılış.
@@ -267,6 +267,8 @@ Her bölgede 3 yıldız:
 
 **P1-1 · Büyüyen, yaşayan köy (`cb8afbf`).** 42/42 EditMode. 150. saniye çekiminde karo genişlemesi ve yürüyen köylüler görüldü. İki 300 sn koşuda 48/43 satış, 1/3 kayıp, takılma ve engel ihlali 0. İkinci koşu müşteri kaybı hedefini bir aştı, P1-5 gelince yeniden ölçülecek.
 
-**Sıradaki madde P1-2.** Her madde bitince:
+**P1-2 · Usta başlangıcı ve bölge ritmi (`5307a8e`).** 43/43 EditMode. Buz, Ateş, Çöl, Dağ 120 sn koşuda 8/20/20/18 satış, kayıp, engel ihlali ve takılma 0. Buz ateşi, Ateş 27,8 sn alevlenme, Çöl baştan sıcaklık ve 61 sn kervan, Dağ erken balista pad'i. Hazır gelen çekirdek ızgara 2, kasiyer ve ilk aşçı.
+
+**Sıradaki madde P1-3.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
