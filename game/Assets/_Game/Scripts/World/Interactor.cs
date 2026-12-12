@@ -92,6 +92,7 @@ namespace DragonKebab
             if (target == null || !target.CanAccept(type) || Back.CountOf(type) == 0) return;
             Item item = Back.TakeTop(type);
             target.Add(item, true, 0.7f);
+            if (IsPlayer && type == ItemType.Wood) Game.I.Quests?.Count(QuestKind.Wood, 1);
             OnTransfer?.Invoke();
             if (IsPlayer) Sfx.Play(Sfx.Drop, 0.35f, 1f + target.Count * 0.01f);
         }

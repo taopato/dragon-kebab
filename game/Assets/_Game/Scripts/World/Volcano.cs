@@ -54,6 +54,7 @@ namespace DragonKebab
             if (target == null || !target.Burning) return;
             target.Douse();
             Doused++;
+            if (Active) Game.I.Quests?.Count(QuestKind.Douse, 1);
             Art.Burst(target.Position + Vector3.up * 1.1f, new Color(0.92f, 0.95f, 1f, 0.9f), 26, 0.45f, 2.4f, 0.9f, -0.5f);
             Sfx.PlayAt(target.Position, Sfx.Sizzle, 0.8f, 0.6f);
             Sfx.PlayAt(target.Position, Sfx.Whoosh, 0.35f, 1.6f);

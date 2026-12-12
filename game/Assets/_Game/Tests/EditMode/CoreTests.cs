@@ -140,6 +140,17 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void RegionalQuestsMatchTheirMechanicsAndRetainTheSavedKind()
+        {
+            var frost = QuestRules.Make(1, null, 0, false, false, false, RegionTheme.Ice);
+            Assert.AreEqual(QuestKind.Wood, frost.Kind);
+            Assert.AreEqual(5, frost.Target);
+            Assert.AreEqual(QuestKind.Douse, QuestRules.Make(1, null, 0, false, false, false, RegionTheme.Fire).Kind);
+            Assert.AreEqual(QuestKind.Caravan, QuestRules.Make(1, null, 0, false, false, false, RegionTheme.Desert).Kind);
+            Assert.AreEqual(frost.Kind, QuestRules.Make(8, "tower1", 65, true, true, true, RegionTheme.Ice, frost.Kind).Kind);
+        }
+
+        [Test]
         public void OnlyTheStoneOvenRecipesUseDough()
         {
             Assert.AreEqual((2, 1, 3.2f), Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Forest));

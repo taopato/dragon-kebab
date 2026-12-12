@@ -110,6 +110,7 @@ namespace DragonKebab
             public string id;
             public bool saved;
             public int wave, kebabs, questIndex, questProgress, fireWood, stars;
+            public int questKind = -1;
             public string questUnlock;
             public List<string> unlocked, partialIds;
             public List<int> partialPaid;
@@ -134,6 +135,7 @@ namespace DragonKebab
             old.wave = wave;
             old.kebabs = regionKebabs;
             old.questIndex = questIndex;
+            old.questKind = questKind;
             old.questProgress = questProgress;
             old.questUnlock = questUnlock;
             old.fireWood = fireWood;
@@ -150,6 +152,7 @@ namespace DragonKebab
             wave = restore ? next.wave : 0;
             regionKebabs = restore ? next.kebabs : 0;
             questIndex = restore ? next.questIndex : 0;
+            questKind = restore ? next.questKind : -1;
             questProgress = restore ? next.questProgress : 0;
             questUnlock = restore ? next.questUnlock : "";
             fireWood = restore ? next.fireWood : -1;
@@ -186,6 +189,7 @@ namespace DragonKebab
         public int wave, pendingRaidCoins, pendingRaidGems;
         public int tutorialStep;
         public int questIndex, questProgress;
+        public int questKind = -1;
         public string questUnlock = "";
         public List<string> unlocked = new List<string>();
         public List<string> partialIds = new List<string>();

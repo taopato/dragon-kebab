@@ -3,13 +3,13 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum QuestKind { Unlock, Sell, Hunt, Fast, Upgrade, Wave, Adana }
+    public enum QuestKind { Unlock, Sell, Hunt, Fast, Upgrade, Wave, Adana, Wood, Douse, Caravan }
 
     public struct QuestDef
     {
         public QuestKind Kind;
         public int Target;
-        public int Reward;
+        public int Reward, GemReward;
         public string UnlockId;   // Unlock quests only
     }
 
@@ -17,23 +17,35 @@ namespace DragonKebab
     // Even steps point at the next building, odd steps ask for an activity that grows a little each round.
     public static class QuestRules
     {
-        public static QuestDef Make(int index, string nextUnlockId, int nextUnlockPrice, bool smith, bool waves, bool adana)
+        public static QuestDef Make(int index, string nextUnlockId, int nextUnlockPrice, bool smith, bool waves, bool adana,
+            RegionTheme theme = RegionTheme.Forest, QuestKind? retained = null)
         {
             int round = index / 2;
-            if (index % 2 == 0 && !string.IsNullOrEmpty(nextUnlockId))
+            if ((!retained.HasValue || retained == QuestKind.Unlock) && index % 2 == 0 && !string.IsNullOrEmpty(nextUnlockId))
                 return new QuestDef { Kind = QuestKind.Unlock, Target = 1, UnlockId = nextUnlockId, Reward = UnlockReward(nextUnlockPrice) };
 
-            var pool = new List<QuestKind> { QuestKind.Sell, QuestKind.Hunt, QuestKind.Fast };
+            var pool = new List<QuestKind>();
+            if (theme == RegionTheme.Ice) pool.Add(QuestKind.Wood);
+            if (theme == RegionTheme.Fire) pool.Add(QuestKind.Douse);
+            if (theme == RegionTheme.Desert) pool.Add(QuestKind.Caravan);
+            if (theme == RegionTheme.Peak && waves) pool.Add(QuestKind.Wave);
+            pool.Add(QuestKind.Sell);
+            pool.Add(QuestKind.Hunt);
+            pool.Add(QuestKind.Fast);
             if (smith) pool.Add(QuestKind.Upgrade);
             if (waves) pool.Add(QuestKind.Wave);
             if (adana) pool.Add(QuestKind.Adana);
-            var kind = pool[round % pool.Count];
+            var kind = retained.HasValue && retained.Value != QuestKind.Unlock
+                ? retained.Value : pool[round % pool.Count];
             int target = kind switch
             {
                 QuestKind.Sell => 8 + 4 * Mathf.Min(round, 10),
                 QuestKind.Hunt => 5 + 2 * Mathf.Min(round, 10),
                 QuestKind.Fast => 3 + Mathf.Min(round, 8),
                 QuestKind.Adana => 4 + 2 * Mathf.Min(round, 8),
+                QuestKind.Wood => Balance.QuestWood,
+                QuestKind.Douse => Balance.QuestDouse,
+                QuestKind.Caravan => Balance.QuestCaravan,
                 _ => 1
             };
             int reward = kind switch
@@ -45,7 +57,8 @@ namespace DragonKebab
                 QuestKind.Upgrade => 25 + 5 * round,
                 _ => 40 + 10 * round
             };
-            return new QuestDef { Kind = kind, Target = target, Reward = reward };
+            int gems = kind == QuestKind.Wood || kind == QuestKind.Douse || kind == QuestKind.Caravan ? Balance.QuestRegionalGems : 0;
+            return new QuestDef { Kind = kind, Target = target, Reward = reward, GemReward = gems };
         }
 
         // A quarter of the building's price comes back, so following the goals speeds the game up.
@@ -93,11 +106,13 @@ namespace DragonKebab
             var save = g.Save;
             UnlockDef next = null;
             if (!fresh && !string.IsNullOrEmpty(save.questUnlock))
-                foreach (var d in g.Unlocks.Defs) if (d.Id == save.questUnlock && !g.Unlocks.IsUnlocked(d.Id)) next = d;
+                foreach (var d in g.Unlocks.Defs) if (d.Id == save.questUnlock) next = d;
             if (next == null)
                 foreach (var d in g.Unlocks.VisiblePads()) { next = d; break; }
             Current = QuestRules.Make(save.questIndex, next?.Id, next?.Price ?? 0,
-                g.Unlocks.IsUnlocked("smith"), g.Waves.Enabled, g.Unlocks.IsUnlocked("grill3"));
+                g.Unlocks.IsUnlocked("smith"), g.Waves.Enabled, g.Unlocks.IsUnlocked("grill3"), Regions.Playing.Theme,
+                !fresh && save.questKind >= 0 && save.questKind <= (int)QuestKind.Caravan ? (QuestKind?)save.questKind : null);
+            save.questKind = (int)Current.Kind;
             save.questUnlock = Current.Kind == QuestKind.Unlock ? Current.UnlockId : "";
             if (fresh) save.questProgress = 0;
             ready = Done;
@@ -166,9 +181,15 @@ namespace DragonKebab
             if (!Active || !Done) return false;
             int reward = Current.Reward * Game.I.IncomeMultiplier;
             Game.I.Economy.Add(reward);
+            if (Current.GemReward > 0)
+            {
+                Game.I.Save.AddGems(Current.GemReward);
+                Game.I.Hud.Toast(Loc.F("quest.gems", Current.GemReward));
+            }
             Game.I.Hud.Float(Game.I.Player.transform.position + Vector3.up * 2.4f, "+" + Ui.Money(reward), Art.Hex("#C5E1A5"), 1.2f);
             Art.Burst(Game.I.Player.transform.position + Vector3.up * 1.6f, Art.Hex("#FFD54F"), 26, 0.25f, 5f, 0.8f, 1f);
             Sfx.Play(Sfx.Coin, 0.6f, 1.2f);
+            if (Debug.isDebugBuild) Debug.Log($"[Dev] quest {Current.Kind} coins={reward} gems={Current.GemReward}");
             Advance();
             return true;
         }

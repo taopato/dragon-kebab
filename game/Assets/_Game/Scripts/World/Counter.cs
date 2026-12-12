@@ -188,6 +188,7 @@ namespace DragonKebab
             AdanaSold += (front.Dish == ItemType.Adana ? front.Order : 0) + front.SpecialOrder;
             if (front.Multi) MultiOrders++;
             if (front.Vip) VipServed++;
+            if (front.Caravan) Game.I.Quests?.Count(QuestKind.Caravan, 1);
             Remove(front, false);
         }
 
