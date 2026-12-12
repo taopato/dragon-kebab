@@ -32,6 +32,8 @@ namespace DragonKebab
         public readonly List<Vector3> Walk = new List<Vector3>();
 
         public float MarketAt = -1f, TravelNextAt = -1f, BuyEmblemAt = -1f, KingAt = -1f;
+        public int OfflineTestCoins;
+        public float OfflineDoubleAt = -1f;
 
         public static DevArgs Parse()
         {
@@ -60,6 +62,8 @@ namespace DragonKebab
                     case "--wave-at": a.WaveAt = F(next); break;
                     case "--boss": a.Boss = true; break;
                     case "--king-at": a.KingAt = F(next); break;
+                    case "--offline-coins": a.OfflineTestCoins = (int)F(next); break;
+                    case "--offline-double-at": a.OfflineDoubleAt = F(next); break;
                     case "--map": a.Map = true; break;
                     case "--gems-at": a.MarketAt = F(next); break;
                     case "--buy-emblem-at": a.BuyEmblemAt = F(next); break;
@@ -208,6 +212,11 @@ namespace DragonKebab
             }
             if (Debug.isDebugBuild && dev.TravelNextAt >= 0f && Time.time >= dev.TravelNextAt
                 && WorldMap.DebugTravelNext()) return;
+            if (Debug.isDebugBuild && dev.OfflineDoubleAt >= 0f && Time.time >= dev.OfflineDoubleAt)
+            {
+                dev.OfflineDoubleAt = -1f;
+                Game.I.Hud.DebugDoubleOffline();
+            }
             if (dev.SettingsAt >= 0f && Time.time >= dev.SettingsAt) { dev.SettingsAt = -1f; Game.I.Hud.OpenSettings(true); }
             if (!string.IsNullOrEmpty(dev.Icon)) { IconStage.Run(dev.Icon); dev.Icon = null; }
             if (dev.CompleteAt >= 0f && Time.time >= dev.CompleteAt) { dev.CompleteAt = -1f; Game.I.CompleteRegion(); }

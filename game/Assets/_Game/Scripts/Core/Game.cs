@@ -443,34 +443,54 @@ namespace DragonKebab
             WriteSave(DateTime.UtcNow.Ticks);
         }
 
+        public int PendingOfflineCoins => pendingOfflineCoins;
+
         private void ResumeEarnings()
         {
-            if (Dev.Fresh) return;
+            if (Dev.Fresh)
+            {
+                if (Debug.isDebugBuild) pendingOfflineCoins = Math.Max(0, Dev.OfflineTestCoins);
+                return;
+            }
             long now = DateTime.UtcNow.Ticks;
-            pendingOfflineCoins = Balance.OfflineCoins(Save, now);
-            WriteSave(now);
+            int before = Save.offlineUnclaimed;
+            int earned = Balance.OfflineCoins(Save, now);
+            pendingOfflineCoins = (int)Math.Min((long)before + earned, int.MaxValue);
+            if (!WriteSave(now)) pendingOfflineCoins = Save.offlineUnclaimed = before;
         }
 
-        private void WriteSave(long nowUtcTicks)
+        public bool ClaimOffline(bool doubled)
         {
-            int award = Math.Min(pendingOfflineCoins, int.MaxValue - Economy.Money);
-            Save.money = Economy.Money + award;
+            if (pendingOfflineCoins <= 0) return false;
+            int before = pendingOfflineCoins;
+            int award = (int)Math.Min((long)before * (doubled ? 2L : 1L), int.MaxValue - Economy.Money);
+            pendingOfflineCoins = 0;
+            if (!Dev.Fresh && !WriteSave(DateTime.UtcNow.Ticks, award))
+            {
+                pendingOfflineCoins = Save.offlineUnclaimed = before;
+                return false;
+            }
+            Economy.Add(award);
+            Hud.Toast(Loc.F("offline.earned", Ui.Money(award)), 3f);
+            return true;
+        }
+
+        private bool WriteSave(long nowUtcTicks, int earned = 0)
+        {
+            Save.money = Economy.Money + earned;
             Save.boostLeft = BoostLeft;
-            try { Save.Write(nowUtcTicks); }
+            Save.offlineUnclaimed = pendingOfflineCoins;
+            try
+            {
+                Save.Write(nowUtcTicks);
+                return true;
+            }
             catch (Exception e)
             {
                 Save.money = Economy.Money;
                 Debug.LogWarning("[Save] " + e.Message);
-                return;
+                return false;
             }
-
-            pendingOfflineCoins = 0;
-            if (award <= 0) return;
-            Economy.Add(award);
-            Tween.Delay(0f, () =>
-            {
-                if (Hud != null) Hud.Toast(Loc.F("offline.earned", Ui.Money(award)), 4f);
-            });
         }
 
         public void ResetProgress()
