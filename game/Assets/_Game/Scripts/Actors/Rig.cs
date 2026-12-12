@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum Hat { None, Chef, Fez, Cap }
+    public enum Hat { None, Chef, Fez, Cap, Crown }
 
     // Animated character body: Kenney Mini Characters for villagers, the Quaternius knight for soldiers.
     // Walkers set Speed01; Swing() plays the attack clip.
@@ -88,6 +88,17 @@ namespace DragonKebab
                 case Hat.Fez:
                     Art.Prim(PrimitiveType.Cylinder, h, new Vector3(0, 0.1f, 0), new Vector3(0.38f, 0.12f, 0.38f), Art.Hex("#C62828"));
                     Art.Prim(PrimitiveType.Cylinder, h, new Vector3(0.12f, 0.17f, 0), new Vector3(0.03f, 0.08f, 0.03f), Art.Hex("#212121"), new Vector3(0, 0, 40));
+                    break;
+                case Hat.Crown:
+                    Color gold = Art.Hex("#F5B335");
+                    Art.Prim(PrimitiveType.Cylinder, h, new Vector3(0f, 0.08f, 0f), new Vector3(0.56f, 0.08f, 0.56f), gold);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float a = i * Mathf.PI * 0.4f;
+                        Art.Prim(PrimitiveType.Cube, h, new Vector3(Mathf.Cos(a) * 0.23f, 0.20f, Mathf.Sin(a) * 0.23f),
+                            new Vector3(0.14f, 0.25f, 0.13f), gold, new Vector3(0f, i * 72f, 16f));
+                    }
+                    Art.Prim(PrimitiveType.Sphere, h, new Vector3(0f, 0.12f, 0.28f), new Vector3(0.14f, 0.16f, 0.08f), Art.Hex("#B7489E"));
                     break;
                 case Hat.Cap:
                     Art.Prim(PrimitiveType.Sphere, h, new Vector3(0, 0.02f, 0), new Vector3(0.58f, 0.3f, 0.58f), Art.Hex("#E53935"));

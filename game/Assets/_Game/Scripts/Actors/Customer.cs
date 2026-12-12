@@ -44,7 +44,15 @@ namespace DragonKebab
     // Walk-in villager or knight: queues for a dish and optional ayran, then pays and leaves.
     public sealed class Customer : MonoBehaviour
     {
-        public int Order, Wants, Tip, AyranOrder, WantsAyran;
+        public int Order, Wants, Tip, AyranOrder, WantsAyran, SpecialOrder, WantsSpecial;
+        public bool Vip { get; private set; }
+        public bool Multi => SpecialOrder > 0 || AyranOrder > 0;
+        public bool Completed => Wants == 0 && WantsSpecial == 0 && WantsAyran == 0;
+        public bool ServedAny => Wants != Order || WantsSpecial != SpecialOrder || WantsAyran != AyranOrder;
+
+        public int WantsProduct(ItemType product)
+            => product == ItemType.Ayran ? WantsAyran : product == ItemType.Adana
+                ? WantsSpecial + (Dish == ItemType.Adana ? Wants : 0) : Dish == product ? Wants : 0;
         public ItemType Dish { get; private set; }
         public bool AtCounter;
         public bool Caravan { get; private set; }
@@ -56,8 +64,8 @@ namespace DragonKebab
         private ItemStack hands;
         private int slot;
         private bool leaving;
-        private GameObject bubble, ayranRow;
-        private Text bubbleText, ayranText;
+        private GameObject bubble;
+        private Text bubbleText, ayranText, specialText;
         private Image moodFace;
         private OrderPatience patience;
         private Rig rig;
@@ -71,6 +79,8 @@ namespace DragonKebab
             c.counter = counter;
             c.Caravan = caravan;
             bool knight = !firstOrder && !caravan && Random.value < Balance.KnightChance;
+            c.Vip = !firstOrder && !caravan && !knight && counter.InviteVip();
+            if (c.Vip) g.name = "VIP customer";
             if (caravan)
             {
                 // Desert caravan merchant: fez, a travel pack and a big group order.
@@ -84,18 +94,26 @@ namespace DragonKebab
                 int look = Random.Range(0, Rig.Villagers.Length);
                 if (look == lastLook) look = (look + 1) % Rig.Villagers.Length;
                 lastLook = look;
-                c.rig = Rig.Character(g.transform, Regions.PlayingIndex == 0 ? Rig.Villagers[look] : RegionProfile.Current.Local(look), Random.Range(1.45f, 1.6f));
+                c.rig = Rig.Character(g.transform, Regions.PlayingIndex == 0 ? Rig.Villagers[look] : RegionProfile.Current.Local(look), Random.Range(1.45f, 1.6f), c.Vip ? Hat.Crown : Hat.None);
             }
             c.walker = g.AddComponent<Walker>();
             c.walker.Rig = c.rig;
             c.walker.Speed = Random.Range(2.6f, 3.2f);
             c.Order = c.Wants = caravan ? Balance.CaravanOrder : firstOrder ? 1 : Balance.CustomerOrder(knight, Random.value);
-            bool ordersSpecialty = knight || (!firstOrder && !caravan && Random.value < Balance.SpecialtyOrderChance);
-            c.Dish = caravan ? ItemType.Kebab : Balance.CustomerDish(ordersSpecialty, c.Order, counter.AvailableAdana());
+            int specialtyStock = counter.AvailableAdana();
+            bool mixed = !firstOrder && !caravan && specialtyStock > 0 && (c.Vip || Random.value < Balance.SpecialtyOrderChance);
+            c.Dish = mixed || caravan ? ItemType.Kebab : Balance.CustomerDish(knight, c.Order, specialtyStock);
+            if (mixed)
+            {
+                c.SpecialOrder = c.WantsSpecial = 1;
+                c.Order = c.Wants = Mathf.Max(1, c.Order - 1);
+            }
             c.Tip = caravan ? Balance.CaravanTip : knight ? Balance.KnightTip : Random.Range(0, Balance.VillagerMaxTip + 1);
             if (caravan && counter.SellsAyran) c.AyranOrder = c.WantsAyran = Balance.CaravanAyran;
             else if (!knight && counter.SellsAyran && Random.value < Balance.AyranOrderChance) c.AyranOrder = c.WantsAyran = 1;
-            c.patience = new OrderPatience(Balance.CustomerPatience(knight || caravan, c.Order + c.AyranOrder) * (caravan ? Balance.CaravanPatience : 1f));
+            if (c.Vip) c.Tip = Mathf.Max(1, c.Tip) * Balance.VipTipMultiplier;
+            c.patience = new OrderPatience(Balance.CustomerPatience(knight || caravan, c.Order + c.AyranOrder + c.SpecialOrder)
+                * (caravan ? Balance.CaravanPatience : c.Vip ? Balance.VipPatience : 1f));
             c.hands = Art.Empty("Hands", g.transform, new Vector3(0, 0.95f, 0.42f)).AddComponent<ItemStack>();
             c.hands.Capacity = 20;
             c.BuildBubble();
@@ -105,29 +123,25 @@ namespace DragonKebab
 
         private void BuildBubble()
         {
-            bubble = new GameObject("Bubble", typeof(RectTransform));
-            bubble.transform.SetParent(transform, false);
-            bubble.transform.localPosition = new Vector3(0, 2.35f, 0);
-            var canvas = bubble.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            var rt = (RectTransform)bubble.transform;
-            rt.sizeDelta = new Vector2(150, 110);
-            rt.localScale = Vector3.one * 0.0085f;
-            var bg = Ui.Image(bubble.transform, Sprites.RoundRect, Caravan ? Art.Hex("#FFD966") : Color.white, new Vector2(0, AyranOrder > 0 ? 45 : 0), new Vector2(150, AyranOrder > 0 ? 190 : 100));
-            bg.type = Image.Type.Sliced;
+            int rows = 1 + (SpecialOrder > 0 ? 1 : 0) + (AyranOrder > 0 ? 1 : 0);
+            float top = (rows - 1) * 78f;
+            var canvas = Ui.WorldCanvas(transform, Vector3.up * 2.35f, new Vector2(156f, top + 102f), 0.0085f);
+            bubble = canvas.gameObject;
+            Color back = Vip ? Art.Hex("#FFF0B2") : Caravan ? Art.Hex("#FFD966") : Color.white;
+            Ui.Image(bubble.transform, Sprites.RoundRect, back, new Vector2(0f, top * 0.5f), new Vector2(156f, top + 101f));
             moodFace = Ui.Image(bubble.transform, Sprites.CustomerFace(CustomerMood.Happy), Color.white,
-                new Vector2(73, AyranOrder > 0 ? 113 : 44), new Vector2(49, 49));
-            var dishIcon = Dish == ItemType.Adana ? Sprites.SpecialtyIcon : Sprites.KebabIcon;
-            Ui.Image(bubble.transform, Sprites.Of(dishIcon), Color.white, new Vector2(-34, 0), new Vector2(70, 70));
-            bubbleText = Ui.Label(bubble.transform, "", 52, Art.Hex("#3E2723"), new Vector2(36, 0), new Vector2(80, 80));
-            if (AyranOrder > 0)
-            {
-                ayranRow = Art.Empty("Ayran", bubble.transform);
-                ayranRow.AddComponent<RectTransform>();
-                Ui.Image(ayranRow.transform, Sprites.Of(Sprites.AyranIcon), Color.white, new Vector2(-34, 88), new Vector2(70, 70));
-                ayranText = Ui.Label(ayranRow.transform, "", 52, Art.Hex("#1565C0"), new Vector2(36, 88), new Vector2(80, 80));
-            }
+                new Vector2(76f, top + 45f), new Vector2(49f, 49f));
+            bubbleText = OrderRow(Dish == ItemType.Adana ? Sprites.SpecialtyIcon : Sprites.KebabIcon, 0f);
+            if (SpecialOrder > 0) specialText = OrderRow(Sprites.SpecialtyIcon, 78f);
+            if (AyranOrder > 0) ayranText = OrderRow(Sprites.AyranIcon, top);
             bubble.SetActive(false);
+        }
+
+        private Text OrderRow(Texture2D icon, float y)
+        {
+            var row = Ui.Rect("Order line", bubble.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(156f, 77f));
+            Ui.Image(row, Sprites.Of(icon), Color.white, new Vector2(-35f, 0f), new Vector2(65f, 65f));
+            return Ui.Label(row, "", 49, Art.Hex("#3E2723"), new Vector2(38f, 0f), new Vector2(71f, 72f));
         }
 
         public void MoveToSlot(int i)
@@ -141,7 +155,9 @@ namespace DragonKebab
         public void Receive(Item item)
         {
             patience.StartService();
-            if (item.Type == ItemType.Ayran) WantsAyran--; else Wants--;
+            if (item.Type == ItemType.Ayran) WantsAyran--;
+            else if (item.Type == ItemType.Adana && Dish != ItemType.Adana) WantsSpecial--;
+            else Wants--;
             hands.Add(item, true, 0.5f);
             Tween.Pop(bubble.transform, 0.3f, 0.2f, Vector3.one * 0.0085f);
             rig.Carrying = true;
@@ -182,14 +198,15 @@ namespace DragonKebab
             }
             // Only the first three in line show their order; the ones behind are smaller so bubbles do not pile up.
             // A caravan always shows its golden order bubble, wherever it stands.
-            bool show = (slot <= 2 || Caravan) && (Wants > 0 || WantsAyran > 0);
+            bool show = (slot <= 2 || Caravan || Vip) && !Completed;
             if (bubble.activeSelf != show) bubble.SetActive(show);
             if (show)
             {
                 if (slot > 0) bubble.transform.localScale = Vector3.one * (0.0085f * (Caravan ? 0.9f : slot == 1 ? 0.8f : 0.65f));
                 patience.Paint(moodFace, bubble.transform, 2.35f);
                 bubbleText.text = Wants > 0 ? Wants.ToString(Loc.Culture) : "";
-                if (ayranText != null) ayranText.text = WantsAyran > 0 ? WantsAyran.ToString(Loc.Culture) : "";
+                if (ayranText != null) ayranText.text = WantsAyran.ToString(Loc.Culture);
+                if (specialText != null) specialText.text = WantsSpecial.ToString(Loc.Culture);
                 bubble.transform.rotation = Game.I.Cam.transform.rotation;
             }
         }

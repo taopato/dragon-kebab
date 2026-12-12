@@ -129,7 +129,7 @@ namespace DragonKebab
         public const float KnightPatience = 40f;
         public const float PatiencePerProduct = 4f;
         public const float CarPatience = 50f;
-        public const float TutorialPatienceTime = 180f;
+        public const float TutorialPatienceTime = 210f;
         public const float HappyPatienceRatio = 0.6f;
         public const float AngryPatienceRatio = 0.3f;
         public const float FastServiceRatio = 0.8f;
@@ -356,6 +356,8 @@ namespace DragonKebab
         public const int KingBreathDamage = 27, KingWhelpCall = 4;
         public const int KingChestCoins = 400, KingChestGems = 3;
         public const float KingRevealZoom = 1.34f;
+        public const float VipPatience = 0.82f;
+        public const int VipTipMultiplier = 3, FirstVipGuests = 3, VipGuestInterval = 9;
         public const float RaidPreviewSeconds = 10f;
         public const float RaidBruteSpeed = 0.8f, RaidSwarmSpeed = 1.30f;
         public const int RaidChestBaseCoins = 35, RaidChestCoinsPerWave = 12;
@@ -403,8 +405,9 @@ namespace DragonKebab
         public static ItemType CustomerDish(bool knight, int order, int availableAdana)
             => knight && availableAdana >= order ? ItemType.Adana : ItemType.Kebab;
 
-        public static int OrderValue(ItemType dish, int quantity, int ayrans, int tip, int kebabPrice)
-            => quantity * (dish == ItemType.Adana ? AdanaPrice : kebabPrice) + ayrans * AyranPrice + tip;
+        public static int OrderValue(ItemType dish, int quantity, int ayrans, int tip, int kebabPrice, int specialty = 0)
+            => quantity * (dish == ItemType.Adana ? AdanaPrice : kebabPrice) + specialty * AdanaPrice
+                + ayrans * AyranPrice + tip;
 
         public static int OfflineCoins(SaveData save, long nowUtcTicks)
         {

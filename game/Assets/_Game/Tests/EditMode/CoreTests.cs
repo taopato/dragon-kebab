@@ -84,6 +84,13 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void MixedOrderCreditsEachMenuLineOnce()
+        {
+            int total = Balance.OrderValue(ItemType.Kebab, 2, 1, 3, 7, 1);
+            Assert.AreEqual(14 + Balance.AyranPrice + Balance.AdanaPrice + 3, total);
+        }
+
+        [Test]
         public void OnlyTheStoneOvenRecipesUseDough()
         {
             Assert.AreEqual((2, 1, 3.2f), Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Forest));
