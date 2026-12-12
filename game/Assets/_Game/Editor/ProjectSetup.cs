@@ -14,7 +14,8 @@ namespace DragonKebab.EditorTools
     {
         public const string BundleId = "com.taopato.dragonkebab";
         public const string ProductName = "Dragon Kebab";
-        public const string Version = "0.1.0";
+        public const string Version = "1.0.0";
+        public const int AndroidVersionCode = 2;
         public const string ScenePath = "Assets/_Game/Scenes/Main.unity";
         private const string RenderFolder = "Assets/_Game/Rendering";
         private const string MaterialFolder = "Assets/_Game/Resources/Materials";
@@ -184,6 +185,7 @@ namespace DragonKebab.EditorTools
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.bundleVersionCode = AndroidVersionCode;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 540;
