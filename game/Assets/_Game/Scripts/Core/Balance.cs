@@ -291,7 +291,7 @@ namespace DragonKebab
         public const int FireWoodCap = 24, FireWoodStart = 12, FireWoodFull = 16;
         public const float FireBurnSeconds = 4f;
         public const float WarmMinRadius = 4f, WarmMaxRadius = 9f, HeaterRadius = 2.3f;
-        public const float ColdPlayerSpeed = 0.8f, ColdWorkerSpeed = 0.6f, ColdGrillRate = 0.5f;
+        public const float ColdPlayerSpeed = 0.8f, ColdWorkerSpeed = 0.6f, ColdGrillRate = 0.7f;
         public const float ChillRise = 4f, ChillFall = 0.8f;   // seconds to full chill / to thaw again
         public const int PineHits = 3, PineWood = 3;
         // Pines out in the hunt (Tarık: "most trees on screen can be chopped"); side ones are mirrored west.
