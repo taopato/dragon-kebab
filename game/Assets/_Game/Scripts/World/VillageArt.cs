@@ -66,8 +66,8 @@ namespace DragonKebab
             Cottage(parent, new Vector3(-11.9f, 0, -5.2f), -18f, Art.Hex("#A24D37"));
             bool bakeryRegion = RegionProfile.Theme == RegionTheme.Forest || RegionProfile.Theme == RegionTheme.Desert;
             Cottage(parent, new Vector3(bakeryRegion ? 15.8f : 12.2f, 0, 0.8f), 24f, Art.Hex("#53756C"));
-            Cottage(parent, new Vector3(-8.9f, 0, -15.5f), -25f, Art.Hex("#805140"));
-            Cottage(parent, new Vector3(10f, 0, -15.9f), 22f, Art.Hex("#A45A42"));
+            Cottage(parent, new Vector3(-17.5f, 0, -16.2f), -25f, Art.Hex("#805140"));
+            Cottage(parent, new Vector3(17.5f, 0, -16.4f), 22f, Art.Hex("#A45A42"));
 
             string flag = RegionProfile.Theme == RegionTheme.Forest || RegionProfile.Theme == RegionTheme.Ice
                 ? "bannerGreen" : "bannerRed";

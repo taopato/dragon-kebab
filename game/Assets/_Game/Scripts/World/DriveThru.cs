@@ -134,8 +134,6 @@ namespace DragonKebab
         private Image moodFace;
         private ItemStack seat;
 
-        private static readonly string[] Models = { "sedan", "taxi", "suv", "van", "hatchbackSports", "delivery" };
-
         public static Car Spawn(DriveThru lane, int slot)
         {
             var g = new GameObject("Car");
@@ -143,8 +141,7 @@ namespace DragonKebab
             g.transform.rotation = Quaternion.LookRotation(Vector3.left * DriveThru.Side);
             var c = g.AddComponent<Car>();
             c.lane = lane;
-            string model = Models[Random.Range(0, Models.Length)];
-            c.body = Art.Model("Cars/" + model, g.transform, Vector3.zero, 2.6f, 180f, true).transform;
+            c.body = Vehicles.Build(g.transform);
             Art.Decal(g.transform, Vector3.zero, 3.2f, Sprites.SoftShadow, Color.white);
             c.Order = c.Wants = Random.Range(3, 7);
             if (lane != null && Game.I.Counter.SellsAyran) c.AyranOrder = c.WantsAyran = Random.Range(1, 4);

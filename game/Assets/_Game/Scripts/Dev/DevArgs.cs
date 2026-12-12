@@ -76,6 +76,10 @@ namespace DragonKebab
                     case "--regions-done": a.RegionsDone = (int)F(next); break;
                     case "--chests-claimed": a.ChestsClaimed = (int)F(next); break;
                     case "--zoom": a.Zoom = F(next); break;
+                    case "--look":
+                        var lk = next.Split(',');
+                        if (lk.Length == 2) CameraFollow.DevLook = new Vector3(F(lk[0]), 0, F(lk[1]));
+                        break;
                     case "--spawn":
                         var sp = next.Split(',');
                         if (sp.Length == 3 && Enum.TryParse(sp[0], out DragonKind kind)) a.Spawns.Add((kind, new Vector3(F(sp[1]), 0, F(sp[2]))));
