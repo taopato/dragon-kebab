@@ -38,6 +38,28 @@ namespace DragonKebab.EditorTools
             });
         }
 
+        [MenuItem("Ejderha/Build/Android App Bundle")]
+        public static void BuildAndroidBundle()
+        {
+            ProjectSetup.EnsureScene();
+            bool previous = EditorUserBuildSettings.buildAppBundle;
+            try
+            {
+                EditorUserBuildSettings.buildAppBundle = true;
+                Run(new BuildPlayerOptions
+                {
+                    scenes = new[] { ProjectSetup.ScenePath },
+                    locationPathName = Path.Combine(Root, "Android", "DragonKebab-" + ProjectSetup.Version + ".aab"),
+                    target = BuildTarget.Android,
+                    options = BuildOptions.None
+                });
+            }
+            finally
+            {
+                EditorUserBuildSettings.buildAppBundle = previous;
+            }
+        }
+
         // Exports the Xcode project; GitHub's macOS runner signs it and uploads to TestFlight.
         // Arguments: -iosBuildNumber N -appleTeamId T [-iosProfileId UUID]
         public static void ExportIos()
