@@ -142,16 +142,17 @@ namespace DragonKebab.Tests
         [Test]
         public void EachVillageKeepsItsOwnPurse()
         {
-            var save = new SaveData { money = 900, pendingRaidCoins = 100, pendingRaidGems = 2 };
+            var save = new SaveData { money = 900, pendingRaidCoins = 100, pendingRaidGems = 2, offlineUnclaimed = 50 };
             int gems = save.diamonds;
             save.SwitchVillage("forest", "ice");
             Assert.AreEqual(0, save.money, "a new region starts from zero coins");
             Assert.AreEqual(0, save.pendingRaidCoins);
+            Assert.AreEqual(0, save.offlineUnclaimed, "offline coins stay with the village that earned them");
             Assert.AreEqual(gems + 2, save.diamonds, "diamonds stay shared");
             save.money = 35;
             save = SaveData.FromJson(save.ToJson());
             save.SwitchVillage("ice", "forest");
-            Assert.AreEqual(1000, save.money, "the forest purse and its unclaimed loot come back");
+            Assert.AreEqual(1050, save.money, "the forest purse, its raid loot and offline coins come back");
             save.SwitchVillage("forest", "ice");
             Assert.AreEqual(35, save.money);
         }

@@ -16,6 +16,13 @@ namespace DragonKebab
             Changed?.Invoke(Money);
         }
 
+        // Switching village swaps the whole purse (each village keeps its own coins).
+        public void Reset(int value)
+        {
+            Money = Math.Max(0, value);
+            Changed?.Invoke(Money);
+        }
+
         public bool TrySpend(int value)
         {
             if (value < 0 || value > Money) return false;

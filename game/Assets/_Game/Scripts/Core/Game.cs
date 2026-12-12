@@ -362,7 +362,14 @@ namespace DragonKebab
         // diamonds and every upgrade level travel along.
         public void Travel(string regionId)
         {
+            // Hand the live purse and any unclaimed offline coins to the save first, so they are banked into the
+            // village being left; then the purse becomes the destination's (0 for a new one) before the save is
+            // written. Without this, SaveNow wrote the old Economy.Money over the new village's zero.
+            Save.money = Economy.Money;
+            Save.offlineUnclaimed = pendingOfflineCoins;
             Save.SwitchVillage(Regions.Playing.Id, regionId);
+            pendingOfflineCoins = 0;
+            Economy.Reset(Save.money);
             if (Debug.isDebugBuild && Dev.Fresh) testTravelSave = Save;
             SaveNow();
             Reload();
