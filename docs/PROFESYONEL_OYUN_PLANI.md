@@ -138,7 +138,7 @@ Kurallar:
 
 ### P1 — Sıkıcılığı kır (oyunun kalbi)
 
-**P1-1 · Köyü canlandır** Görsel/doğrulama takibi açık (`cb8afbf`)
+**P1-1 · Köyü canlandır** ✅ (`cb8afbf`, H1/H2 sonrası 300 sn Orman koşusu)
 - Avlu boyutu açılışa göre "büyüsün":
   - Başta küçük bir taş alan.
   - Her açılışla taş zemin yeni alana yayılır (karo karo açılma animasyonu).
@@ -285,7 +285,7 @@ Her bölgede 3 yıldız:
 
 **P2-4 · Bölgeye özel görevler (`85d7595`).** 49/49 EditMode. Odun, yangın ve kervan görevleri kuralları test edildi. Ateş koşusunda yangın görevi normal oynanışla tamamlandı, 40 altın ve 2 elmas alındı, 22 satış ve 0 müşteri kaybı.
 
-**Sıradaki madde P3-1.** Her madde bitince:
+**P3 ve telefon geri bildirimi durumu §7 ve §8 altında.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
 
@@ -316,11 +316,34 @@ Uygulama sırası: G1 → G4 → G2a → G2b → G6 → G5 → G3 → G7 → Tes
 
 | Adım | Geri bildirim | Kabul ölçütü | Durum |
 |---|---|---|---|
-| H1 | Aç kapa ile fazla altın, ucuz çalışan ve elmasla hızlı geçiş | Kısa aradan ödül yok. İki saatlik kazanç sınırlı, tekrar giriş ödülü çoğaltmaz. Personel yatırımı ve pazar ödülleri bölge fiyatlarında ölçülür. Eski kayıtların ödenmiş bakiyesi ve açılışları korunur. | Sırada |
-| H2 | Av alanları hemen boşalıyor | İlk av erişilebilir. Kuzey ve açık yan sahalarda ayrı stok ve adil yenilenme. 5 dakika boyunca takılma ve spawn hatası kontrolü. | Sırada |
-| H3 | İçecek çok hızlı üretiliyor ve yığılıyor | Daha yavaş üretim, raf sınırları ve toplam stok/talep freni. Tezgâh, kervan ve araç siparişleri servis edilebilir. | Sırada |
-| H4 | Aralıklı ekran bozulması | Claude’un zemin saydamlık sırası düzeltmesi incelenir. Açılış, yürüyüş, menü ve kamera geçişlerinde Windows çekimleri ile telefon doğrulaması ayrı kaydedilir. | Sırada |
-| H5 | Haritanın sonunda gelecek bölgeler görünmüyor | Son adaya erişince ve fethettikten sonra TR/EN kalıcı “Yeni bölgeler yakında” kartı öğesi görünür. | Sırada |
+| H1 | Aç kapa ile fazla altın, ucuz çalışan ve elmasla hızlı geçiş | Kısa aradan ödül yok. İki saatlik kazanç sınırlı, tekrar giriş ödülü çoğaltmaz. Personel yatırımı ve pazar ödülleri bölge fiyatlarında ölçülür. Eski kayıtların ödenmiş bakiyesi ve açılışları korunur. | Doğrulandı · `c189f82` |
+| H2 | Av alanları hemen boşalıyor | İlk av erişilebilir. Kuzey ve açık yan sahalarda ayrı stok ve adil yenilenme. 5 dakika boyunca takılma ve spawn hatası kontrolü. | Uygulandı · `ecb7415`. Açılış doğrulandı, 9× Dağ stres koşusunda iki kısa takılma |
+| H3 | İçecek çok hızlı üretiliyor ve yığılıyor | Daha yavaş üretim, raf sınırları ve toplam stok/talep freni. Tezgâh, kervan ve araç siparişleri servis edilebilir. | Doğrulandı · `ccd3f84` |
+| H4 | Aralıklı ekran bozulması | Claude’un zemin saydamlık sırası düzeltmesi incelenir. Açılış, yürüyüş, menü ve kamera geçişlerinde Windows çekimleri ile telefon doğrulaması ayrı kaydedilir. | Uygulandı · `affe921` ve `2172b78`. iPhone görsel tekrarı açık |
+| H5 | Haritanın sonunda gelecek bölgeler görünmüyor | Son adaya erişince ve fethettikten sonra TR/EN kalıcı “Yeni bölgeler yakında” kartı öğesi görünür. | Doğrulandı · `7f44d4e` |
 | H6 | İş listesi ve yayımlama | Claude ve Codex commit’leri, tamamlananlar, bağımlılıklar ve yeni TestFlight yapı numarası bu plana ve günlüğe yazılır. | Sırada |
 
 **Başlangıç durumu.** Claude'un G1–G7 işleri ana dalda. `80e660d` köy kasası geçişini düzeltti. `77fb53d` lisanslı yeni modeller ve gerçek AdMob yapılandırmasını ekledi. `2172b78` zemin işaretlerinin saydamlık sırasını sabitledi. Bu commit’i içeren TestFlight `1797096363`, Apple tarafından doğrulandı. [GitHub Actions](https://github.com/taopato/dragon-kebab/actions/runs/49003956207)
+
+### H1–H5 doğrulama kaydı
+
+- **H1.** Çevrimdışı kazanç için kasiyer, ilk aşçı, servis komisi, kışla ve erzak komisi gerekir. Tam ekipten sonra yapılan her 5 temel satış altını 1 çevrimdışı altın hakkı oluşturur. 10 dk altı sıfır. Tahmini hız %10, süre hesabı en fazla 45 dk. Çevrimdışı kasa tavanı Orman 60, Buz 76, Ateş 92, Çöl 108, Dağ 124. Tavan üstü eski bekleyen tutar yeni sınıra çekilir. Kasaya zaten geçmiş altın, açılışlar ve kısmi ödemeler korunur. Video tek seferde iki katına çıkarabilir. 50/50 EditMode, 300 sn 39 satış, kayıp 1, takılma 0.
+- **H1 personel ve gelir.** Orman kasiyeri 110, ilk aşçı 180, ilk servis komisi 300, kışla 500, ilk erzak komisi 550. Diğer bölgeler aynı fiyat katsayılarını kullanır. Usta bonusuyla ikinci ızgara ve kasiyer hazır gelir. Aşçı satın alınır. Personel elmas kısayolu için önce fiyatın %25'i altınla ödenir ve bedel 8–30 elmastır. Altın kesesi 10 dakikalık tahmini geliri verir ancak bölgenin çevrimdışı tavanının üç katında durur. Günlük ve rota sandığı altını düşürüldü.
+- **H2.** Kuzey Orman 6 → 9 av ile başlar. Orta ve son bölgelerin av kotaları yükseldi. Doğu/batı birbirini beklemeden sıra ile yenilenir. Oyuncunun 4,75 m içine ek av doğmaz. Ağır yaratıkların canı ilerleyen bölgelere doğru artar. 300 sn yeni kayıtta 37 satış, kayıp/takılma/engel ihlali 0. Dağ stres koşusu sonu doğu 7, batı 7, derin 4. 9× koşuda batı köyünde iki kısa hareket kesintisi sayıldı.
+- **H3.** İçecek hazırlanma süresi 6,5 sn, fıçıda 3, kasada 4 ve araç rafında 3 fiziksel yer var. Üretici oyuncu ve komilerin taşıdığını da sayar. İki hazır bardakla bekler ve sipariş geldikçe toplam 7'ye çıkar. Çöl 300 sn koşusu 51 üretilen, 44 satılan içecek, en yüksek stok 7, dört kervan, kayıp 2, takılma 0. 51/51 EditMode.
+- **H4.** Claude'un `2172b78` sabit zemin katman sırası ile `affe921` geçici sıfır boyutlu güvenli alan koruması birlikte. Bir iPhone olayı tekrar üretilene kadar genel ekran bozulması kapatılmayacak. 52/52 EditMode. Windows Buz ve ayarlar çekimleri `Artifacts/shots/h4-display/` altında.
+- **H5.** Ejder Dağı'na erişilince harita başlığı altında kalıcı TR/EN duyuru. Zirve kartında da keşif metni. Açık ve fethedilmiş ekranlar iki hedef portre boyutunda doğrulandı. 52/52 EditMode. Çekimler `Artifacts/shots/h5-before`, `h5-after`.
+
+## 8. 1.0.0 yayın denetimi
+
+| İş | Durum |
+|---|---|
+| P0-1–P0-6 ve P1-1–P2-4 | Uygulandı. Ekran çözünürlüğü matrisi ve fiziksel titreşim doğrulamasını aşağıdan takip et. |
+| P3-1 · Sürüm | `a2f02f0`: 1.0.0, Android sürüm kodu 2. |
+| P3-2 · Gerçek para paketleri | 1.1'e planlı. 1.0.0'da pazarda mağaza paketi görünmüyor. |
+| P3-3 · Mağaza görselleri | `de44a94` gerçek piksel boyutunda çekim aracı. Son oyun görselleri hazırlanıyor. |
+| P3-4 · Mağaza metinleri | `c9f67fb` TR ve EN [mağaza metinleri](MAGAZA.md). |
+| P3-5 · Gizlilik | `247881b` ve `46fca1d` ile politika ve Ayarlar bağlantısı. [Canlı politika](https://taopato.github.io/dragon-kebab/privacy.html) HTTP 200. App Store ve Play mağaza formu iç test dışında. |
+| P3-6 · Performans | Windows ölçümü hazırlanıyor. Fiziksel orta sınıf cihazda 60 FPS doğrulaması açık. |
+| P3-7 · Android | Yeni 1.0.0 test AAB hazırlanıyor. Fiziksel ARM64 ve Play yükleme anahtarı açık. |
+| Claude G1–G7 | `46fca1d`, `5e8d6c2`, `471d566`, `399f7c4`, `5592f2f`. Sonraki kasa `80e660d`; son tür ve AdMob `77fb53d`; zemin `2172b78`. TestFlight'ta test reklamı yapılandırması kullanılır. |

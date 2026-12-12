@@ -1,5 +1,7 @@
 # Ejderha Kebapçısı — Oyun Algoritması ve Matematiği
 
+> TestFlight 1.0.0 güncel altın, personel, av ve içecek kuralları [Profesyonel Oyun Planı §7](PROFESYONEL_OYUN_PLANI.md#7-son-testflight-geri-bildirimi--uygulama-sırası) ve `Core/Balance.cs` içindedir. Bu belgedeki eski denge tabloları başlangıç tasarımını kaydeder.
+
 **Sürüm** 1.0 · 11 Aralık 2026, Türkiye saati · Yazan: Claude · Uygulayan: Codex
 **Bağlı belgeler** Ortak defter `C:\EvArkadasimProje\GitHubRepos\EJDERHA_KEBAPCISI_PROJE.md` · Codex devir planı `C:\Users\tarik\Documents\Codex\2026-12-11\defter-haz-r-codex-in-benimle\outputs\Ejderha-Kebapcisi-Oynanis-Plani-ve-Devir.md`
 

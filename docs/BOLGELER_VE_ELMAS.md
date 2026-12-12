@@ -1,5 +1,7 @@
 # Dragon Kebab · Bölge çeşitliliği ve sonraki sürüm
 
+> TestFlight 1.0.0 güncel altın, personel, av ve içecek kuralları [Profesyonel Oyun Planı §7](PROFESYONEL_OYUN_PLANI.md#7-son-testflight-geri-bildirimi--uygulama-sırası) ve `Core/Balance.cs` içindedir. Bu belgedeki eski denge tabloları başlangıç tasarımını kaydeder.
+
 12 Aralık 2026. Uygulama durumu için proje defteri §11–13 ve bu belgenin son bölümü. Genel tarif ve savaş kuralları için [Oyun tasarımı](OYUN_TASARIMI.md), önceki gözlemler için [Analiz](ANALIZ_VE_YOL_HARITASI.md).
 
 ## Bölge kartları
