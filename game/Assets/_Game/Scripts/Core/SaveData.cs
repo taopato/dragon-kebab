@@ -11,7 +11,8 @@ namespace DragonKebab
         public int version = 1;
         public int money;
         public int diamonds;
-        public bool gemWalletInitialized, gemEmblem;
+        public bool gemWalletInitialized, gemEmblem, gemMarketIntroduced;
+        public int chefColor, ownedChefColors;
         public long gemAdDay;
         public int gemAdsClaimed;
 
@@ -37,13 +38,30 @@ namespace DragonKebab
 
         public void AddGems(int amount)
         {
-            if (amount > 0) diamonds = (int)Math.Min((long)diamonds + amount, int.MaxValue);
+            if (amount <= 0) return;
+            diamonds = (int)Math.Min((long)diamonds + amount, int.MaxValue);
+            gemMarketIntroduced = true;
         }
 
         public bool TrySpendGems(int amount)
         {
             if (amount <= 0 || diamonds < amount) return false;
             diamonds -= amount;
+            return true;
+        }
+
+        public bool OwnsChefColor(int id)
+            => id == 0 || (id == 2 && gemEmblem) || (ownedChefColors & (1 << id)) != 0;
+
+        public bool TryEquipChefColor(int id)
+        {
+            if (id < 0 || id >= Balance.ChefDyes.Length) return false;
+            if (!OwnsChefColor(id))
+            {
+                if (!TrySpendGems(Balance.ChefEmblemGems)) return false;
+                ownedChefColors |= 1 << id;
+            }
+            chefColor = id;
             return true;
         }
 
@@ -127,6 +145,14 @@ namespace DragonKebab
             try
             {
                 var data = JsonUtility.FromJson<SaveData>(json) ?? new SaveData();
+                if (data.gemEmblem && (data.ownedChefColors & (1 << 2)) == 0)
+                {
+                    data.ownedChefColors |= 1 << 2;
+                    data.chefColor = 2;
+                    data.gemMarketIntroduced = true;
+                }
+                if (data.chefColor < 0 || data.chefColor >= Balance.ChefDyes.Length || !data.OwnsChefColor(data.chefColor))
+                    data.chefColor = 0;
                 if (data.partialIds.Count != data.partialPaid.Count) { data.partialIds.Clear(); data.partialPaid.Clear(); }
                 if (data.levelIds.Count != data.levelVals.Count) { data.levelIds.Clear(); data.levelVals.Clear(); }
                 return data;

@@ -61,7 +61,23 @@ namespace DragonKebab
         public static readonly int[] RegionGems = { 20, 25, 30, 35, 50 };
         public const int ChefEmblemGems = 12;
         public const int GemCoinCost = 15;
-        public const int GemCoinReward = 150;
+        public const float GemIntroSeconds = 60f;
+        public const int GemCoinMinutes = 10;
+        public const int GemUnlockMin = 3, GemUnlockMax = 30;
+        public const double GemUnlockIncomeMinutes = 2d;
+        public static readonly string[] ChefDyes = { "#FAFAF5", "#E57373", "#4DD0E1", "#9575CD" };
+
+        public static int GemUnlockPrice(int price, int remaining, double incomePerSecond)
+        {
+            if (price <= 0 || remaining <= 0 || (long)remaining * 2 < price) return 0;
+            double cost = incomePerSecond > 0d
+                ? Math.Ceiling(remaining / (incomePerSecond * 60d * GemUnlockIncomeMinutes))
+                : GemUnlockMax;
+            return (int)Math.Min(GemUnlockMax, Math.Max(GemUnlockMin, cost));
+        }
+
+        public static int GemCoinBundle(double incomePerSecond)
+            => (int)Math.Min(int.MaxValue, Math.Max(0d, Math.Floor(incomePerSecond * 60d * GemCoinMinutes)));
         public const int GemAdReward = 5;
         public const int GemAdsPerDay = 2;
         public const float GemAdMinTime = 180f;
@@ -343,6 +359,11 @@ namespace DragonKebab
                 || save.lastSavedUtcTicks <= 0 || nowUtcTicks <= save.lastSavedUtcTicks) return 0;
 
             double seconds = Math.Min(MaxOfflineSeconds, (nowUtcTicks - save.lastSavedUtcTicks) / (double)TimeSpan.TicksPerSecond);
+            return (int)Math.Min(int.MaxValue, Math.Floor(seconds * StallCoinsPerSecond(save) * OfflineEfficiency));
+        }
+
+        public static double StallCoinsPerSecond(SaveData save)
+        {
             double speed = GrillSpeed(Math.Max(0, save.GetLevel("grill")));
             double interval = CustomerInterval / PopularityFactor(save.GetLevel("popularity"));
             double knightRate = KnightChance / interval;
@@ -357,7 +378,7 @@ namespace DragonKebab
             double drinksPerSecond = save.IsUnlocked("ayran") ? (1d - KnightChance) * AyranOrderChance / interval * serviceShare : 0d;
             double coinsPerSecond = kebabRate * UpgradedKebabPrice(Math.Max(0, save.GetLevel("taste")))
                 + adanaRate * AdanaPrice + drinksPerSecond * AyranPrice + tipsPerSecond;
-            return (int)Math.Min(int.MaxValue, Math.Floor(seconds * coinsPerSecond * OfflineEfficiency));
+            return coinsPerSecond;
         }
 
         // Splits a payment into bills of BillValue; the last bill carries the remainder.

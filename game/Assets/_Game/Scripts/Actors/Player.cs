@@ -21,7 +21,7 @@ namespace DragonKebab
         public bool Moving => velocity.sqrMagnitude > 0.3f;
 
         private NavMeshAgent agent;
-        private GameObject gemEmblem;
+        private MaterialPropertyBlock hatColor;
         private Transform backPivot, weapon, hpBar, hpFill;
         private Material hpMat;
         private Vector3 velocity;
@@ -54,7 +54,7 @@ namespace DragonKebab
             p.Interactor.IsPlayer = true;
             p.Hp = p.MaxHp;
             p.SetWeapon(0, false);
-            if (Game.I.Save.gemEmblem) p.ShowGemEmblem();
+            p.ApplyChefColor();
             p.BuildHpBar();
             return p;
         }
@@ -65,15 +65,15 @@ namespace DragonKebab
             VillageNavigation.Place(agent, position);
         }
 
-        public void ShowGemEmblem()
+        public void ApplyChefColor()
         {
-            if (gemEmblem != null) return;
-            Transform cap = Rig.Head;
-            gemEmblem = Art.Prim(PrimitiveType.Cube, cap, Vector3.zero, Vector3.one, Art.Hex("#4EC8E8"),
-                new Vector3(0f, 0f, 45f), false);
-            gemEmblem.transform.position = Rig.transform.position + Vector3.up * 1.8f - Rig.transform.forward * 0.23f;
-            Vector3 size = cap.lossyScale;
-            gemEmblem.transform.localScale = new Vector3(0.13f / size.x, 0.13f / size.y, 0.05f / size.z);
+            int id = Game.I.Save.chefColor;
+            Color color = Art.Hex(Balance.ChefDyes[id]);
+            hatColor ??= new MaterialPropertyBlock();
+            hatColor.SetColor("_BaseColor", color);
+            hatColor.SetColor("_Color", color);
+            foreach (var renderer in Rig.HatRoot.GetComponentsInChildren<Renderer>())
+                renderer.SetPropertyBlock(hatColor);
         }
 
         public void SetWeapon(int tier, bool animate)

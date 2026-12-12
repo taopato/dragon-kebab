@@ -12,7 +12,7 @@ namespace DragonKebab
         public void Add(int value)
         {
             if (value <= 0) return;
-            Money += value;
+            Money = (int)Math.Min((long)Money + value, int.MaxValue);
             Changed?.Invoke(Money);
         }
 
