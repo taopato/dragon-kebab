@@ -93,7 +93,7 @@ Kurallar:
   - Yer tutucu metin yok.
   - Taşan yazı yok.
 
-**P0-2 · Elmasa anlam ver (K3, K4)**
+**P0-2 · Elmasa anlam ver (K3, K4)** ✅ (`ecbff15`)
 - Elmas harcama yerleri (hepsi bölge fiyatına göre ölçeklenir):
   1. **Anında aç:** Açılış karesinde kalan bedel ≥ %50 ise küçük bir "💎 N" düğmesi çıkar. N = kalan bedel / (dakikalık gelir × 2), en az 3, en çok 30.
   2. **Para paketi:** Sabit 150 yerine "şu anki gelirle 10 dakikalık kazanç" verir (`Economy` saniyelik geliri üzerinden).
@@ -255,6 +255,8 @@ Her bölgede 3 yıldız:
 
 **P0-1 tamamlandı (`8788b67`).** EditMode 39/39. Windows çekimlerinde Türkçe ve İngilizce kartlar, satın alma sonrası 20→8 elmas, yetersiz bakiye ve günlük video sınırı doğrulandı. Sınır dolduğunda gri düğme her iki dilde de panelin altında mesaj gösterdi. Çekimler `Artifacts/shots/p0-1-market-en/`, `p0-1-market-tr/` ve `p0-1-final-limit-{tr,en}/` altında.
 
-**Sıradaki madde P0-2 · Elmasa anlam ver.** Her madde bitince:
+**P0-2 tamamlandı (`ecbff15`).** 42/42 EditMode. İki 300 sn koşuda 50/49 satış, 2/0 kayıp, takılma ve engel ihlali 0. Elmas 55. saniyede gizli ve 65. saniyede görünür. Dört şapka rengi arasında eski rozet sahiplerine Buz Mavisi taşınır. Elmas kısayolu ilerleme pad'leri içindir. Kral meydan okuması altınla başlatılır. Çekimler `Artifacts/shots/p0-2-intro/` ve `p0-2-final-tr/` altında.
+
+**Sıradaki madde P0-3 · HUD yazıları ve dil.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
