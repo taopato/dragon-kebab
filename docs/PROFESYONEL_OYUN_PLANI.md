@@ -288,3 +288,22 @@ Her bölgede 3 yıldız:
 **Sıradaki madde P3-1.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
+
+---
+
+## 6. Tarık'ın geri bildirimi 3 (2026-12-12 14:40) — analiz ve plan (Claude uyguluyor)
+
+Durum: ⏳ sırada · 🔧 yapılıyor · ✅ bitti (commit).
+
+| # | Tarık'ın notu | Neden oluyor (koddaki karşılığı) | Çözüm |
+|---|---|---|---|
+| G1 | Para haritadan haritaya taşınıyor; her yeni yer 0'dan başlamalı | `SaveData.money` tek ve ortak; `VillageVisit` açılışları, dalgayı ve görevi saklıyor ama parayı saklamıyor (`SwitchVillage`). | `VillageVisit.money` eklenir. Çıkarken para o köye yazılır; yeni köy 0 ile başlar, eski köye dönünce kendi parası geri gelir. Elmas ve yükseltme seviyeleri ortak kalır. |
+| G2a | Mağaza, et deposu, mangallar her haritada aynı yerde | `RegionProfile` yalnız tezgâh, ayran ve ızgarayı birkaç metre kaydırıyor. Depo, kışla, demirci, çadır, çöp ve komi yerleri `Balance`/`World` içinde sabit. | Bölge yerleşimi: köy bölgeye göre **aynalanır** (Buz ve Çöl'de pazar doğuda, mutfak batıda). Depo, kışla, demirci ve çöp de bölgeye göre farklı köşelere taşınır. Bütün konumlar `World.L()` ve `RegionProfile` üzerinden okunur. |
+| G2b | Ejderhalar tek alandan geliyor; alan çizimdeki gibi kenarlara doğru büyümeli | Av alanı yalnız kuzeyde (x ±10,5, z 10–28); "Derin Orman" onu kuzeye uzatıyor. Doğu ve batıda alan yok. | Çizime göre iki yeni açılış: **Doğu Avlağı** (yer 1) ve **Batı Avlağı** (yer 2). Kenardaki ağaç sırası kalkar; x ±12…±26 arası yeni av alanı açılır, kendi ejderhaları gelir. Açılınca dalgalar o yönden de gelir. Kamera ve yürüme ağı genişler. |
+| G3 | Ejderhalar hep aynı cins | Üç model var (Velociraptor, Dragon, Trex); bölgeler yalnızca boyayı değiştiriyor. | Her bölgeye kendi türleri: gövde biçimi, boynuz, kristal sırt, yelken, kanat ve renk. Örnek: Buz'da kristal sırtlı, Ateş'te lav çatlaklı boynuzlu, Çöl'de yelken sırtlı, Dağ'da taçlı mor. Daha çok model için aynı CC0 kaynaktan Stegosaurus, Triceratops, Parasaurolophus, Apatosaurus ve Yarasa modelleri indirilebilir; **Tarık'ın onayını bekliyor**. |
+| G4 | Mangalda pişirme ve et alma alanları birbirinin içine giriyor | Pişirme karesi (x −2,52…−0,52) et bırakma ve pişmiş et alma halkalarının 1,2 m yarıçapına giriyor (merkeze 1,06 / 1,15 m). `Interactor` içinde durulan **bütün** alanları aynı anda işliyor. | Pişirme karesi uzaklaştırılır, halkalar küçültülür. `Interactor` artık yalnız **en yakın** alanı işler. Geliştirici koşusunda alan çakışması ölçülür (`zoneOverlaps=0` şartı). |
+| G5 | Arabalı müşteriler her haritada aynı arabalarla geliyor | `Car.Models` hep Kenney şehir arabaları. | Bölge araçları: Buz'da kar motoru ve kızak, Ateş'te demir buhar arabası, Çöl'de kum arabası, Dağ'da dağ arabası. Orman'da şimdiki arabalar kalır. |
+| G6 | Karlı bölgede ağaçların çoğu kesilemiyor; ateşten uzakta can azalmalı, yakınında dolmalı; çölde gölge olmalı | Yalnız 6 çam kesilebiliyor. Soğuk yalnız hız düşürüyor, cana dokunmuyor. Çölde oyuncuya etki eden bir sıcak kuralı yok. | **İklim kuralı:** Buz'da ateş (ve ızgara mangalları) dışında can yavaş yavaş azalır, ateşin yanında dolar. Av alanının ve köy kenarlarının her yerinde kesilebilir çamlar olur; oyuncu baltayla keser, odun parçalarını toplar. **Çöl:** gölgelikler (tente, şemsiye, palmiye) ve vaha dışında güneşte can yavaş azalır, gölgede dolar. HUD'da üşüme ve sıcak göstergesi. |
+| G7 | Oyun logosu yapay zekâ gibi duruyor; ejderhalı bir logo olsun | Şimdiki simge oyun modellerinden çekilmiş bir sahne. | Elle çizilmiş vektör logo: tek, net bir ejderha başı silueti ve ağzında kebap şişi; kalın kontur, 3–4 düz renk, gradyan ve parıltı yok. iOS 1024 px + Android uyarlanabilir simge. |
+
+Uygulama sırası: G1 → G4 → G2a → G2b → G6 → G5 → G3 → G7 → TestFlight. Her madde ayrı commit; EditMode yeşil, `--fresh --autoplay` koşusunda kayıp ≤ 2, takılma 0.
