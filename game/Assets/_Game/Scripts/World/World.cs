@@ -13,6 +13,12 @@ namespace DragonKebab
         public const float DeepMinZ = 31f, DeepMaxZ = 42f;
         public static readonly List<GameObject> DeepBlockers = new List<GameObject>();
 
+        public static float CourtyardLimit(float z)
+            => (RegionProfile.Theme == RegionTheme.Forest || RegionProfile.Theme == RegionTheme.Desert)
+                && Game.I != null && Game.I.Save != null && Game.I.Save.IsUnlocked("grill3")
+                && z >= Balance.OrchardCourtSouth && z <= Balance.OrchardCourtNorth
+                ? Balance.OrchardCourtEdge : MaxX;
+
         public static readonly Vector3 PlayerStart = new Vector3(0, 0, -1f);
         public static Vector3 CounterPos => RegionProfile.Current.Counter;
         public static Vector3[] GrillPos => RegionProfile.Current.Grills;
@@ -65,7 +71,13 @@ namespace DragonKebab
                 bool left = i % 2 == 0;
                 float x = (left ? -1f : 1f) * (11.5f + (float)rng.NextDouble() * 6f);
                 float z = -14f + (float)rng.NextDouble() * 46f;
-                Art.Model("Kenney/Nature/" + trees[rng.Next(trees.Length)], root, new Vector3(x, 0, z), 3.2f + (float)rng.NextDouble() * 2f, (float)rng.NextDouble() * 360f);
+                string tree = trees[rng.Next(trees.Length)];
+                float size = 3.2f + (float)rng.NextDouble() * 2f;
+                float yaw = (float)rng.NextDouble() * 360f;
+                bool expansionSite = (theme == RegionTheme.Forest || theme == RegionTheme.Desert)
+                    && x > MaxX && x < Balance.OrchardCourtEdge + 1f
+                    && z > Balance.OrchardCourtSouth - 0.5f && z < Balance.OrchardCourtNorth + 0.5f;
+                if (!expansionSite) Art.Model("Kenney/Nature/" + tree, root, new Vector3(x, 0, z), size, yaw);
             }
             DeepBlockers.Clear();
             MaxZ = 28.5f;
@@ -123,7 +135,9 @@ namespace DragonKebab
             Art.Model("Kenney/Town/lantern", root, new Vector3(-7.3f, 0, -9.5f), 2.0f);
             Art.Model("Kenney/Town/lantern", root, new Vector3(2.2f, 0, 4.5f), 2.0f);
             Art.Model("Kenney/Town/lantern", root, new Vector3(-2.2f, 0, 4.5f), 2.0f);
-            Art.Model("Kenney/Town/cart", root, new Vector3(11.4f, 0, -5.4f), 1.4f, -30f);
+            bool bakeryRegion = theme == RegionTheme.Forest || theme == RegionTheme.Desert;
+            var cartPosition = bakeryRegion ? new Vector3(13.9f, 0, -11f) : new Vector3(11.4f, 0, -5.4f);
+            Art.Model("Kenney/Town/cart", root, cartPosition, 1.4f, -30f);
             Art.Model("Kenney/Nature/log_stack", root, new Vector3(9.5f, 0, 1.5f), 0.9f, 90f);
             Art.Model("Kenney/Town/fountainRound", root, new Vector3(9.4f, 0, -8.3f), 1.2f, 0f, true).transform.localScale = Vector3.one * 1.4f;
             Art.Model("Kenney/Nature/plant_bushLarge", root, new Vector3(10.6f, 0, -6f), 1.0f);

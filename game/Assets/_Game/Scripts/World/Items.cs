@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DragonKebab
 {
-    public enum ItemType { Meat, Kebab, Money, Ayran, Adana, Wood }
+    public enum ItemType { Meat, Kebab, Money, Ayran, Adana, Wood, Dough }
 
     public sealed class Item : MonoBehaviour
     {
@@ -73,7 +73,14 @@ namespace DragonKebab
                     RegionalArt.Specialty(root.transform, new Vector3(0, 0.1f, 0), RegionProfile.Theme, 1f).localRotation = Quaternion.Euler(0, 35f, 0);
                     break;
                 case ItemType.Ayran:
-                    var cup = Art.Model("Kenney/Food/cup", root.transform, Vector3.zero, 0.34f);
+                    string cupModel = RegionProfile.Theme switch
+                    {
+                        RegionTheme.Fire => "sodaGlass",
+                        RegionTheme.Desert => "glass",
+                        RegionTheme.Peak => "glass",
+                        _ => "cup"
+                    };
+                    var cup = Art.Model("Kenney/Food/" + cupModel, root.transform, Vector3.zero, 0.34f);
                     foreach (var r in cup.GetComponentsInChildren<MeshRenderer>())
                     {
                         var mats = r.sharedMaterials;
@@ -81,6 +88,10 @@ namespace DragonKebab
                         r.sharedMaterials = mats;
                     }
                     Art.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.335f, 0), new Vector3(0.24f, 0.01f, 0.24f), Art.Hex("#FFFFFF"));
+                    break;
+                case ItemType.Dough:
+                    Art.Prim(PrimitiveType.Sphere, root.transform, Vector3.up * 0.06f,
+                        new Vector3(0.25f, 0.12f, 0.25f), Art.Hex("#F6DBA5"));
                     break;
                 case ItemType.Wood:
                     // A split log lying across the back: bark body, pale cut ends with a ring.

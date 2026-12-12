@@ -227,3 +227,10 @@ Kaynaklar:
 - [Icy Village: Survival Idle (App Store)](https://apps.apple.com/us/app/icy-village-survival-idle/id6470175895)
 - [Frozen City (App Store)](https://apps.apple.com/za/app/frozen-city/id1637040599)
 - [WinterCraft: Forest Survival (App Store)](https://apps.apple.com/us/app/id1671418039)
+
+## 6. 12 Aralık uygulama devri
+
+Bölge kimlikleri, yeni tarifler, ilk 10 dakika, elmas ekonomisi ve yayın kabul ölçütleri [Bölgeler ve elmas](BOLGELER_VE_ELMAS.md) belgesine taşındı.
+
+- `4de6f4a` · Bölgelere göre av sayısı, kuyruk, tezgâh ve mangal yerleşimi, araç girişi, aşçı görünümü ve silah ailesi. Ejder Dağı dalgalarında iki yan giriş. Yeni kaydın dili İngilizce. 36 EditMode testi ve beş Windows koşusu geçti.
+- Claude yapısı `1797032053` Apple'da VALID oldu ve Ejderha Ic Test grubuna eklendi. Uygulama ikonu `e17e4ac` ile yenilenmişti.

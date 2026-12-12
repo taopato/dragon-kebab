@@ -172,7 +172,8 @@ namespace DragonKebab
             if (agent == null) agent = VillageNavigation.Attach(gameObject);
             Vector3 start = transform.position;
             Vector3 p = start + (velocity + bump) * dt;
-            p.x = Mathf.Clamp(p.x, World.MinX, World.MaxX);
+            if (start.x > World.MaxX) p.z = Mathf.Clamp(p.z, Balance.OrchardCourtSouth, Balance.OrchardCourtNorth);
+            p.x = Mathf.Clamp(p.x, World.MinX, World.CourtyardLimit(p.z));
             p.z = Mathf.Clamp(p.z, World.MinZ, World.MaxZ);
             if (agent.isOnNavMesh || VillageNavigation.Place(agent, start))
                 agent.Move(VillageNavigation.ConstrainStep(start, p - start));

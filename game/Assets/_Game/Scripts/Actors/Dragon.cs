@@ -85,6 +85,12 @@ namespace DragonKebab
                         s.Paint[key] = Color.Lerp(s.Paint[key], regional, kind == DragonKind.Elder ? 0.25f : 0.62f);
                 s.Body = Color.Lerp(s.Body, regional, 0.62f);
                 s.Height *= profile.BeastScale;
+                if (kind == DragonKind.Lizard && RegionProfile.Theme == RegionTheme.Desert)
+                {
+                    s.Model = "Trex";
+                    s.Paint["Green"] = Art.Hex("#D0A365");
+                    s.Paint["LightGreen"] = Art.Hex("#E8CA8B");
+                }
             }
             d.MaxHp = d.Hp = s.Hp;
             d.Tier = s.Tier;

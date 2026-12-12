@@ -56,7 +56,7 @@ namespace DragonKebab
             foreach (var d in g.Unlocks.VisiblePads())
                 if (g.Economy.Money >= d.Pad.Remaining) { Doing = "unlock " + d.Id; return d.PadPos; }
             // Improve combat and carrying capacity once the cashier frees the player from the counter.
-            if (g.Unlocks.IsUnlocked("smith") && g.Unlocks.IsUnlocked("cashier"))
+            if (g.Unlocks.IsUnlocked("smith") && g.Unlocks.IsUnlocked("chef1"))
             {
                 UpgradeDef cheap = null;
                 foreach (var u in g.Upgrades.Defs)

@@ -48,7 +48,7 @@ namespace DragonKebab
         {
             // Unlocks and areas
             { "u.grill2", ("2. Izgara", "Grill #2") },
-            { "u.grill3", ("Ejder Adana", "Dragon Adana") },
+            { "u.grill3", ("Taş Fırın Lahmacunu", "Stone Oven Flatbread") },
             { "u.tower1", ("Okçu Kulesi", "Archer Tower") },
             { "u.tower2", ("2. Okçu Kulesi", "Archer Tower #2") },
             { "u.cashier", ("Kasiyer", "Cashier") },
@@ -68,6 +68,7 @@ namespace DragonKebab
             { "u.ayran.fire", ("Kor Şerbeti", "Ember Sherbet") },
             { "u.ayran.desert", ("Naneli Ayran", "Mint Ayran") },
             { "u.ayran.peak", ("Dağ Balı Çayı", "Mountain Honey Tea") },
+            { "dough.sign", ("Hamur Tezgâhı", "Dough Bench") },
             { "u.grill3.ice", ("Buzlu Şiş", "Frost Skewers") },
             { "u.grill3.fire", ("Ateşli Dürüm", "Ember Wrap") },
             { "u.grill3.desert", ("Çöl Lahmacunu", "Caravan Flatbread") },
