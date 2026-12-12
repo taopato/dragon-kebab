@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Dragon Kebab app icon: a hand-drawn flat dragon head roasting a skewer with its breath.
+       Drawn by hand for the project (no generated imagery); four flat colours plus outline. -->
+  <defs>
+    <style>
+      .ink { stroke: #1d1410; stroke-width: 20; stroke-linejoin: round; stroke-linecap: round; }
+      .thin { stroke: #1d1410; stroke-width: 12; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+  </defs>
+
+  <!-- background: deep night red with a warm sun disc -->
+  <rect width="1024" height="1024" fill="#7a1f1a"/>
+  <circle cx="540" cy="470" r="400" fill="#c4372a"/>
+  <circle cx="540" cy="470" r="300" fill="#e8662f"/>
+
+  <!-- back-of-neck spines -->
+  <path class="ink" fill="#f2b33d" d="M300 455 L215 420 L285 520 Z"/>
+  <path class="ink" fill="#f2b33d" d="M285 560 L190 548 L282 635 Z"/>
+  <path class="ink" fill="#f2b33d" d="M292 670 L205 690 L305 745 Z"/>
+
+  <!-- horns -->
+  <path class="ink" fill="#f6e3b0" d="M420 300 C380 220 330 170 250 150 C320 200 345 250 360 320 Z"/>
+  <path class="ink" fill="#f6e3b0" d="M500 280 C480 190 440 130 370 95 C430 160 440 220 440 300 Z"/>
+
+  <!-- lower jaw (open), drawn behind the head -->
+  <path class="ink" fill="#2f8f4e" d="M520 560 C600 575 700 585 770 575 C800 572 815 590 800 612 C780 640 700 660 600 655 C540 652 500 630 480 600 Z"/>
+  <!-- teeth on the lower jaw -->
+  <path class="thin" fill="#fff8e6" d="M640 582 L655 555 L672 584 Z"/>
+  <path class="thin" fill="#fff8e6" d="M720 580 L734 556 L748 578 Z"/>
+
+  <!-- head and neck -->
+  <path class="ink" fill="#3fb565" d="
+    M250 1040
+    C250 880 255 700 300 560
+    C335 440 400 330 500 290
+    C570 262 640 268 700 300
+    L835 372
+    C880 396 895 440 870 478
+    C855 500 830 510 800 512
+    L640 520
+    C600 522 570 540 548 570
+    C520 610 500 700 500 1040 Z"/>
+  <!-- belly plates down the neck -->
+  <path class="ink" fill="#f6e3b0" d="M500 1040 C495 860 505 700 545 600 C560 640 585 700 600 760 C620 850 625 950 620 1040 Z"/>
+  <path class="thin" fill="none" d="M520 700 L585 712 M510 790 L605 800 M505 880 L615 888 M503 970 L620 975"/>
+
+  <!-- upper teeth -->
+  <path class="thin" fill="#fff8e6" d="M700 516 L714 548 L730 514 Z"/>
+  <path class="thin" fill="#fff8e6" d="M770 513 L782 540 L796 512 Z"/>
+
+  <!-- cheek shade and nostril -->
+  <path fill="#2f8f4e" d="M560 470 C610 440 680 450 720 480 C680 500 610 505 560 470 Z"/>
+  <path class="thin" fill="#1d1410" d="M820 410 C832 400 848 404 852 418 C842 420 830 420 820 410 Z"/>
+
+  <!-- eye with brow -->
+  <path class="ink" fill="#ffe14d" d="M575 380 C600 345 660 340 690 370 C660 400 605 405 575 380 Z"/>
+  <path fill="#1d1410" d="M628 352 C640 360 642 390 632 400 C622 390 620 362 628 352 Z"/>
+  <path class="ink" fill="#2f8f4e" d="M555 360 C600 315 670 312 715 345 C700 330 640 300 560 330 Z"/>
+
+  <!-- skewer through the flame -->
+  <path class="ink" fill="#c99a5b" d="M90 905 L955 700 L962 730 L97 935 Z"/>
+  <!-- fire breath licking the end of the skewer -->
+  <path class="ink" fill="#ffb627" d="
+    M745 575
+    C805 548 885 560 935 598
+    C968 624 985 662 978 700
+    L1012 716 L962 732 L998 778 L935 768 L948 820 L888 784
+    C840 756 795 700 770 640
+    C760 615 750 595 745 575 Z"/>
+  <path fill="#fff1a8" d="M790 600 C840 590 895 610 925 650 C940 672 945 700 935 722 L905 712 L915 748 L870 728 C845 700 820 660 800 630 Z"/>
+  <!-- meat, pepper and onion chunks -->
+  <g class="ink">
+    <rect x="175" y="815" width="110" height="105" rx="22" fill="#8a3f22" transform="rotate(-13 230 867)"/>
+    <rect x="305" y="800" width="70" height="80" rx="16" fill="#3e9a3a" transform="rotate(-13 340 840)"/>
+    <rect x="395" y="750" width="115" height="110" rx="24" fill="#9b4a27" transform="rotate(-13 452 805)"/>
+    <rect x="530" y="745" width="70" height="80" rx="16" fill="#d8402f" transform="rotate(-13 565 785)"/>
+    <rect x="620" y="690" width="118" height="112" rx="24" fill="#8a3f22" transform="rotate(-13 679 746)"/>
+  </g>
+  <!-- grill marks / highlights -->
+  <path class="thin" fill="none" stroke="#f0b47a" d="M205 858 L262 845 M420 795 L480 781 M645 738 L708 723"/>
+</svg>
