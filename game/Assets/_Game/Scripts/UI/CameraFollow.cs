@@ -11,6 +11,9 @@ namespace DragonKebab
         private Camera cam;
         private Vector3 focus;
         private bool snapped;
+        private float kingRevealAt = -10f;
+
+        public void RevealKing() => kingRevealAt = Time.unscaledTime;
         private static float shakeAmp, shakeUntil, shakeLength = 0.2f;
         public static float MaxZ = 26f;
 
@@ -42,7 +45,9 @@ namespace DragonKebab
                 float t = Time.unscaledTime * 55f;
                 shake = new Vector3(Mathf.PerlinNoise(t, 0f) - 0.5f, Mathf.PerlinNoise(0f, t) - 0.5f, 0f) * 2f * shakeAmp * k;
             }
-            transform.SetPositionAndRotation(focus - rot * Vector3.forward * Distance + rot * shake, rot);
+            float reveal = (Time.unscaledTime - kingRevealAt) / Balance.KingRevealSeconds;
+            float zoom = reveal < 1f ? Mathf.Lerp(1f, Balance.KingRevealZoom, Mathf.Sin(reveal * Mathf.PI)) : 1f;
+            transform.SetPositionAndRotation(focus - rot * Vector3.forward * (Distance * zoom) + rot * shake, rot);
         }
     }
 }
