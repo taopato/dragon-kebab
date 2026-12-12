@@ -54,3 +54,27 @@ Bu bölümde her commit, Unity testi, oynanış çıktısı ve kaldığı yer g�
 - `4de6f4a` · Beş bölgede değişen yerleşim, av, müşteri, araç yolları ve görsel ekipman. 36/36 EditMode. Taze Orman kaydında ikinci ızgara 42. saniye çekiminde açıktı.
 
 - `9ccf478` · Doğu avlusu, taş fırın, otomatik hamur hazırlığı ve bölgesel tarif süreleri. 37/37 EditMode; Orman ve Çöl'de üretim, Orman'da elle yürüyüş rotası. 10 dk açılışta 120 satış ve 5 ayrılan müşteri.
+
+- `9dc39ba` · Elmas pazarı ve tek seferlik bölge ödülleri. 39/39 EditMode. Kral normal savaşta yenildi, haritadaki GO eylemi Buz Geçidi'ne taşıdı ve 40 elmas korundu. Çöl'de 10 lahmacun üretildi, 7'si satıldı. Ejder Dağı sonrası keşif metni haritada doğrulandı.
+- **iOS TestFlight `1797034344`** · `9dc39ba` kaynaklı yapı 12 Aralık 03:44 Türkiye saatiyle Apple'da VALID olup Ejderha Ic Test grubuna açıldı. [GitHub Actions](https://github.com/taopato/dragon-kebab/actions/runs/48904693216).
+
+- **Android test APK'sı** · ARM64, hedef SDK 36, alt SDK 26. Altı boyutta uyarlanabilir simge katmanı mevcut Dragon Kebab görselini kullanıyor. APK imzası ve 16 KB ZIP hizalaması doğrulandı. SHA-256 `8dc4f03c01dff67dc32cdd89320ccc12b4a7bef5f433fc71c54a5b159c6cc619`. Android 35 x86_64 emülatöründe ARM64 APK kuruldu; OpenGL ES 3.0 grafik başlangıcı engellendi. Vulkan ve kare zamanlama tanı denemeleri oynanışa ulaşmadı. Fiziksel ARM64 cihaz ve Play yayın AAB doğrulaması açık.
+
+## Sonraki içerik adımları
+
+### Birden fazla yemek içeren sipariş
+
+- Müşteri sıraya girmeden önce tezgâhın satabildiği ve ayrılmamış ürünlerden bir ana yemek seçer. İkinci yemek ancak çalışır iki üretim hattı ve ayrılabilir stok varsa siparişe girer. Kervan büyük siparişi ve ilk müşterinin tek porsiyonu sabit kalır.
+- Sipariş satırı ürün kimliği, istenen miktar ve teslim sayısından oluşur. Pişmiş ya da rafta ayrılmış ürün tek kayıtla tutulur. Aynı raftaki ürünü iki sipariş ayıramaz. Sipariş iptal olursa rezervasyon serbest kalır.
+- Garson ve kominin önceliği, kasadaki sıranın önünde eksik olan satır, boş raf ve yakın kaynaktır. Kasiyer ürünleri sırayla teslim eder, her siparişin cüzdan ödemesi bir kez doğar.
+- Yeni hattın ilk iki siparişi küçük tutulur. Oyuncu yeni tarifi beş ayrı yığına bakmadan, mevcut kasa karesinden öğrenir. Yardımcı işçi gelince yan ürün ihtimali artar.
+
+### Av ve işleme
+
+- Tek av bölgesine bir otçul sürü ve saldırgan raptor türü eklenir. Otçullar kaçıp grupta kalır. Raptor kısa bir hamle yapar ve saldırı öncesi yönünü gösterir. Büyük dinazorların boyu, dönüş süresi ve yaklaşma davranışı bölgeye göre ayarlanır.
+- Deri ayrı sayaç ve tezgâhtadır. İlk üretim, yumuşak deri → önlük görünümü. Sonraki üretim, kalın deri → av çantası kapasite geliştirmesi. Deri ile alınan ürünlerin listesi kısa kalır.
+- Yeni hasat türü tamamlanma koşulu oldukça önce elde edilebilir bir animasyon ve kısa görevle öğretilir. Hayvan modeli ve ikonu varlık kaynak listesine eklenir.
+
+### Ejder Dağı ötesi
+
+Kaşifler yeni rotaları haritalıyor. İlk aday **Fırtına Adaları**, rüzgârın teslimat yollarını değiştirdiği bir liman. İkinci aday **Sis Bataklığı**, dinozor derisinin açıldığı bir av alanı. Haritada bu rotalar keşif duyurusu olarak görünür. Ada, ilk üretim döngüsü ve bitiş koşulu cihazda test edilince oynanabilir hale gelir. Her yeni rota kendi ilk müşteri türünü, tek yeni tarifi ve tek çevre kuralını getirir.
