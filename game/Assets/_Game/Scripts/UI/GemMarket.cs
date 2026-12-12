@@ -5,9 +5,26 @@ namespace DragonKebab
 {
     public sealed class GemMarket
     {
-        private readonly RectTransform overlay, sheet;
-        private readonly RectTransform close, outfit, coins, ad;
-        private readonly Text balance, outfitText, coinsText, adText;
+        private sealed class Offer
+        {
+            public RectTransform Card;
+            public UiKit.Button Button;
+            public Image PriceIcon;
+            public Text Description, Price;
+
+            public void SetPrice(string label, Color color, bool showIcon)
+            {
+                Button.SetColor(color);
+                PriceIcon.enabled = showIcon;
+                Price.rectTransform.anchoredPosition = new Vector2(showIcon ? 23f : 0f, 0f);
+                Price.rectTransform.sizeDelta = new Vector2(showIcon ? 116f : 152f, 67f);
+                Price.text = label;
+            }
+        }
+
+        private readonly RectTransform overlay, sheet, close;
+        private readonly Offer outfit, coins, ad;
+        private readonly Text balance;
         private float previousTimeScale;
         private bool rewardPending;
 
@@ -15,35 +32,58 @@ namespace DragonKebab
 
         public GemMarket(RectTransform parent)
         {
-            overlay = Ui.Image(parent, Sprites.RoundRect, new Color(0.06f, 0.08f, 0.11f, 0.8f),
+            overlay = Ui.Image(parent, Sprites.Of(Texture2D.whiteTexture), new Color(0.05f, 0.06f, 0.05f, 0.62f),
                 Vector2.zero, Vector2.zero).rectTransform;
             overlay.anchorMin = Vector2.zero;
             overlay.anchorMax = Vector2.one;
             overlay.offsetMin = overlay.offsetMax = Vector2.zero;
-            sheet = Ui.Image(overlay, Sprites.RoundRect, Art.Hex("#222E36"),
-                Vector2.zero, new Vector2(864f, 840f)).rectTransform;
-            Ui.Label(sheet, Loc.T("gems.market"), 60, Art.Hex("#DFF5FF"), new Vector2(0f, 326f), new Vector2(760f, 90f));
-            Ui.Image(sheet, Sprites.Of(Sprites.Gem), Color.white, new Vector2(-84f, 236f), new Vector2(59f, 59f));
-            balance = Ui.Label(sheet, "", 43, Art.Hex("#80DFFC"), new Vector2(30f, 236f), new Vector2(164f, 72f));
 
-            (outfit, outfitText) = Row(133f, Art.Hex("#426A8D"), "");
-            (coins, coinsText) = Row(23f, Art.Hex("#426A8D"), "");
-            (ad, adText) = Row(-87f, Art.Hex("#3F7163"), "");
-            var payments = Ui.Label(sheet, Loc.T("gems.pending"), 29, Art.Hex("#AAC1C8"),
-                new Vector2(0f, -205f), new Vector2(720f, 95f));
-            payments.horizontalOverflow = HorizontalWrapMode.Wrap;
-            (close, _) = Row(-326f, Art.Hex("#465761"), Loc.T("gems.close"));
+            sheet = UiKit.Card(overlay, new Vector2(0f, 40f), new Vector2(900f, 700f), UiKit.Paper,
+                UiKit.PaperRim, border: 10f, shadow: 16f);
+            close = UiKit.SheetHeader(sheet, Loc.T("gems.market"), 880f);
+            Vector2 top = new Vector2(0.5f, 1f);
+            var wallet = UiKit.Card(sheet, new Vector2(0f, -194f), new Vector2(190f, 68f),
+                UiKit.ParchmentLight, UiKit.RimLight, top, 4f, 0f);
+            Ui.Image(wallet, Sprites.Of(Sprites.Gem), Color.white, new Vector2(-54f, 0f), new Vector2(46f, 46f));
+            balance = Label(wallet, "", 42, UiKit.Ink, new Vector2(27f, 0f), new Vector2(112f, 62f));
+
+            outfit = Row(-306f, Sprites.ChefHatIcon, "gems.outfit", Loc.T("gems.outfit.desc"), Sprites.Gem);
+            coins = Row(-453f, Sprites.CoinIcon, "gems.coins", "", Sprites.Gem);
+            ad = Row(-600f, Sprites.Gem, "gems.video", Loc.F("gems.video.desc", Balance.GemAdReward), Sprites.Play);
             overlay.gameObject.SetActive(false);
         }
 
-        private (RectTransform rect, Text text) Row(float y, Color color, string label)
+        private Offer Row(float y, Texture2D icon, string title, string description, Texture2D priceIcon)
         {
-            var face = Ui.Image(sheet, Sprites.RoundRect, color, new Vector2(0f, y), new Vector2(710f, 87f)).rectTransform;
-            var text = Ui.Label(face, label, 36, Art.Hex("#F1FCFF"), Vector2.zero, new Vector2(675f, 74f));
-            text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = 26;
-            text.resizeTextMaxSize = 36;
-            return (face, text);
+            var row = new Offer
+            {
+                Card = UiKit.Card(sheet, new Vector2(0f, y), new Vector2(802f, 130f),
+                    UiKit.ParchmentLight, UiKit.RimLight, new Vector2(0.5f, 1f), 5f, 6f)
+            };
+            Ui.Image(row.Card, Sprites.Of(Sprites.Circle), UiKit.Parchment, new Vector2(-337f, 0f), new Vector2(90f, 90f));
+            Ui.Image(row.Card, Sprites.Of(icon), Color.white, new Vector2(-337f, 0f), new Vector2(75f, 75f));
+            var textBox = new Vector2(462f, 50f);
+            Label(row.Card, Loc.T(title), 38, UiKit.Ink, new Vector2(-51f, 23f), textBox, TextAnchor.MiddleLeft);
+            row.Description = Label(row.Card, description, 29, UiKit.InkSoft, new Vector2(-51f, -23f), textBox, TextAnchor.MiddleLeft);
+
+            row.Button = UiKit.Button3D(row.Card, new Vector2(294f, 0f), new Vector2(172f, 82f), UiKit.Green);
+            var face = row.Button.Face.rectTransform;
+            row.PriceIcon = Ui.Image(face, Sprites.Of(priceIcon), Color.white, new Vector2(-46f, 0f), new Vector2(44f, 44f));
+            row.Price = Label(face, "", 37, Color.white, Vector2.zero, new Vector2(116f, 67f));
+            Ui.Outline(row.Price, new Color(0f, 0f, 0f, 0.42f), 2f);
+            return row;
+        }
+
+        private static Text Label(Transform parent, string text, int size, Color color, Vector2 pos, Vector2 box,
+            TextAnchor align = TextAnchor.MiddleCenter)
+        {
+            var label = Ui.Label(parent, text, size, color, pos, box, align: align);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = Mathf.RoundToInt(label.fontSize * 0.8f);
+            label.resizeTextMaxSize = label.fontSize;
+            return label;
         }
 
         public void Open()
@@ -66,11 +106,28 @@ namespace DragonKebab
         {
             var game = Game.I;
             balance.text = Ui.Money(game.Save.diamonds);
-            outfitText.text = game.Save.gemEmblem ? Loc.T("gems.owned") : Loc.F("gems.outfit", Balance.ChefEmblemGems);
-            coinsText.text = Loc.F("gems.coins", Balance.GemCoinReward, Balance.GemCoinCost);
-            ad.gameObject.SetActive(game.Tutorial != null && game.Tutorial.IsComplete && Time.time >= Balance.GemAdMinTime);
-            adText.text = game.Save.CanEarnGemAd(System.DateTime.UtcNow)
-                ? Loc.F("gems.video", Balance.GemAdReward) : Loc.T("gems.limit");
+            outfit.Description.text = Loc.T(game.Save.gemEmblem ? "gems.outfit.equipped" : "gems.outfit.desc");
+            if (game.Save.gemEmblem)
+                outfit.SetPrice(Loc.T("gems.owned"), UiKit.Grey, false);
+            else
+                SetPurchasePrice(outfit, Balance.ChefEmblemGems);
+
+            coins.Description.text = Loc.F("gems.coins.desc", Ui.Money(Balance.GemCoinReward));
+            SetPurchasePrice(coins, Balance.GemCoinCost);
+
+            bool showAd = game.Tutorial != null && game.Tutorial.IsComplete && Time.time >= Balance.GemAdMinTime;
+            ad.Card.gameObject.SetActive(showAd);
+            sheet.sizeDelta = new Vector2(sheet.sizeDelta.x, showAd ? 700f : 553f);
+            if (!showAd) return;
+            bool canEarn = game.Save.CanEarnGemAd(System.DateTime.UtcNow);
+            ad.Description.text = canEarn ? Loc.F("gems.video.desc", Balance.GemAdReward) : Loc.T("gems.limit");
+            ad.SetPrice(Loc.T(rewardPending ? "gems.loading" : canEarn ? "gems.watch" : "gems.limit.short"),
+                !rewardPending && canEarn ? UiKit.Blue : UiKit.Grey, !rewardPending && canEarn);
+        }
+
+        private static void SetPurchasePrice(Offer offer, int cost)
+        {
+            offer.SetPrice(Ui.Money(cost), Game.I.Save.diamonds >= cost ? UiKit.Green : UiKit.Grey, true);
         }
 
         public bool Tap(Vector2 screen)
@@ -78,7 +135,7 @@ namespace DragonKebab
             if (!IsOpen) return false;
             var game = Game.I;
             if (Hits(close, screen) || !Hits(sheet, screen)) Close();
-            else if (Hits(outfit, screen) && !game.Save.gemEmblem)
+            else if (Hits(outfit.Button.Root, screen) && !game.Save.gemEmblem)
             {
                 if (game.Save.TrySpendGems(Balance.ChefEmblemGems))
                 {
@@ -86,36 +143,50 @@ namespace DragonKebab
                     game.Player.ShowGemEmblem();
                     game.SaveNow();
                 }
-                else game.Hud.Toast(Loc.T("gems.low"));
+                else ShowFeedback("gems.low");
             }
-            else if (Hits(coins, screen))
+            else if (Hits(coins.Button.Root, screen))
             {
                 if (game.Save.TrySpendGems(Balance.GemCoinCost))
                 {
                     game.Economy.Add(Balance.GemCoinReward);
                     game.SaveNow();
                 }
-                else game.Hud.Toast(Loc.T("gems.low"));
+                else ShowFeedback("gems.low");
             }
-            else if (Hits(ad, screen) && !rewardPending && game.Save.CanEarnGemAd(System.DateTime.UtcNow))
+            else if (Hits(ad.Button.Root, screen) && !rewardPending)
             {
-                rewardPending = true;
-                AdService.ShowRewarded(success =>
+                if (game.Save.CanEarnGemAd(System.DateTime.UtcNow))
                 {
-                    rewardPending = false;
-                    if (Game.I != game) return;
-                    if (success && game.Save.TryEarnGemAd(System.DateTime.UtcNow)) game.SaveNow();
-                    else if (!success) game.Hud.Toast(Loc.T("ad.notready"));
-                    if (IsOpen) Refresh();
-                });
+                    rewardPending = true;
+                    AdService.ShowRewarded(success =>
+                    {
+                        rewardPending = false;
+                        if (Game.I != game) return;
+                        if (success && game.Save.TryEarnGemAd(System.DateTime.UtcNow)) game.SaveNow();
+                        else if (!success) ShowFeedback("ad.notready");
+                        if (IsOpen) Refresh();
+                    });
+                }
+                else ShowFeedback("gems.limit.toast");
             }
             if (IsOpen) Refresh();
             return true;
         }
 
+        private void ShowFeedback(string key)
+        {
+            string text = Loc.T(key);
+            if (IsOpen)
+                Game.I.Hud.Toast(text, y: sheet.anchoredPosition.y - sheet.rect.height * 0.5f - 72f);
+            else
+                Game.I.Hud.Toast(text);
+        }
+
         public void DebugBuyEmblem()
         {
-            if (Debug.isDebugBuild && IsOpen) Tap(RectTransformUtility.WorldToScreenPoint(null, outfit.position));
+            if (Debug.isDebugBuild && IsOpen)
+                Tap(RectTransformUtility.WorldToScreenPoint(null, outfit.Button.Root.position));
         }
 
         private static bool Hits(RectTransform area, Vector2 screen)
