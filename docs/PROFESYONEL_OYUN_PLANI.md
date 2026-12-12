@@ -138,7 +138,7 @@ Kurallar:
 
 ### P1 — Sıkıcılığı kır (oyunun kalbi)
 
-**P1-1 · Köyü canlandır**
+**P1-1 · Köyü canlandır** Görsel/doğrulama takibi açık (`cb8afbf`)
 - Avlu boyutu açılışa göre "büyüsün":
   - Başta küçük bir taş alan.
   - Her açılışla taş zemin yeni alana yayılır (karo karo açılma animasyonu).
@@ -265,6 +265,8 @@ Her bölgede 3 yıldız:
 
 **P0-6 · Bölge denge verisi ve belgeler (`5a74fc8`).** 42/42 EditMode. Bölge ölçüleri, av sayısı, kuyruk ve yol değerleri Balance.RegionTuning içinde. Referans Orman koşusu 20 satış, kayıp, takılma ve engel ihlali 0.
 
-**Sıradaki madde P1-1.** Her madde bitince:
+**P1-1 · Büyüyen, yaşayan köy (`cb8afbf`).** 42/42 EditMode. 150. saniye çekiminde karo genişlemesi ve yürüyen köylüler görüldü. İki 300 sn koşuda 48/43 satış, 1/3 kayıp, takılma ve engel ihlali 0. İkinci koşu müşteri kaybı hedefini bir aştı, P1-5 gelince yeniden ölçülecek.
+
+**Sıradaki madde P1-2.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
