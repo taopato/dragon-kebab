@@ -214,6 +214,7 @@ namespace DragonKebab
         public const float CritChance = 0.15f;
 
         // Weapon tiers: a dragon of tier N needs weapon tier >= N.
+        public const float RegionalWeaponBaseHeight = 0.64f, RegionalWeaponTierHeight = 0.115f;
         public static readonly string[] WeaponModel = { "Axe_Small", "Sword", "Axe_Double", "Sword_Golden" };
         public static readonly int[] WeaponDamage = { 1, 3, 7, 16 };
 
