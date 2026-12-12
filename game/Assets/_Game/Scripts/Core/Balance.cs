@@ -351,6 +351,37 @@ namespace DragonKebab
         public const int ForestLizards = 6;
         public const int ForestWhelps = 2;
 
+        public const float RaidPreviewSeconds = 10f;
+        public const float RaidBruteSpeed = 0.8f, RaidSwarmSpeed = 1.30f;
+        public const int RaidChestBaseCoins = 35, RaidChestCoinsPerWave = 12;
+        public const float RaidLootReach = 1.25f;
+        public const int RaidLootCoinCap = 1000000, RaidLootGemCap = 100;
+        public static readonly Vector3 RaidChestOffset = new Vector3(1.8f, 0f, -2.3f);
+
+        public static RaidPattern RaidType(int wave, int region) => (RaidPattern)((wave + region) % 3);
+
+        public static DragonKind[] RaidPlan(int wave, int region)
+        {
+            int points = Mathf.RoundToInt(WavePoints(wave) * (region >= 4 ? PeakWavePower : 1f));
+            var plan = new System.Collections.Generic.List<DragonKind>();
+            if (BossWave(wave)) plan.Add(DragonKind.Elder);
+            RaidPattern pattern = RaidType(wave, region);
+            while (points > 0)
+            {
+                if (points >= 3 && pattern != RaidPattern.Swarm)
+                {
+                    plan.Add(pattern == RaidPattern.Armored ? DragonKind.Brute : DragonKind.FireDrake);
+                    points -= 3;
+                }
+                else
+                {
+                    plan.Add(DragonKind.Whelp);
+                    points--;
+                }
+            }
+            return plan.ToArray();
+        }
+
         public static bool BossWave(int wave) => wave > 0 && (wave + 1) % 5 == 0;
         public static int WavePoints(int wave) => 3 + Mathf.RoundToInt(wave * 1.5f);
         public static int UpgradeCost(int baseCost, int level) => Mathf.RoundToInt(baseCost * Mathf.Pow(1.25f, level));

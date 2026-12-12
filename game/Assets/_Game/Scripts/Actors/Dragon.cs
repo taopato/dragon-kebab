@@ -15,6 +15,7 @@ namespace DragonKebab
         public bool Wave;
         public int Hp, MaxHp, Tier;
         public bool Dead => Hp <= 0;
+        public bool Flying => flying;
         public System.Action<Dragon> Died;
         public float Size;
 
@@ -106,6 +107,8 @@ namespace DragonKebab
             Tween.ScaleIn(d.hover, Vector3.one, 0.4f);
             return d;
         }
+
+        public void SetRaidSpeed(float multiplier) => speed *= multiplier;
 
         private Walker groundWalker;
         private Vector3 movementTarget;

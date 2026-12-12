@@ -54,6 +54,7 @@ namespace DragonKebab
                     if (dragon.Wave && dragon.Kind == DragonKind.Elder && !dragon.Dead) return dragon.transform.position;
                 return World.GatePos + Balance.DefenseRallyOffset;
             }
+            if (g.Waves.LootReady) { Doing = "raid loot"; return g.Waves.LootPosition; }
             if (g.Quests != null && g.Quests.Done) g.Quests.Claim();
             var back = p.Back;
             int meat = back.CountOf(ItemType.Meat);

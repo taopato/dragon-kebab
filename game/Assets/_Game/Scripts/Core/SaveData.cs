@@ -80,7 +80,7 @@ namespace DragonKebab
             AddGems(Balance.GemAdReward);
             return true;
         }
-        public int wave;
+        public int wave, pendingRaidCoins, pendingRaidGems;
         public int tutorialStep;
         public int questIndex, questProgress;
         public string questUnlock = "";

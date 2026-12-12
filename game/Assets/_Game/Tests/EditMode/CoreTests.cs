@@ -74,6 +74,16 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void RaidPreviewMatchesThePlannedSpeciesAndBossCadence()
+        {
+            Assert.That(Balance.RaidPlan(0, 0), Has.All.EqualTo(DragonKind.Whelp));
+            Assert.That(Balance.RaidPlan(1, 0), Does.Contain(DragonKind.Brute));
+            Assert.That(Balance.RaidPlan(2, 0), Does.Contain(DragonKind.FireDrake));
+            Assert.That(Balance.RaidPlan(4, 0), Does.Contain(DragonKind.Elder));
+            Assert.That(Balance.RaidPlan(4, 0), Is.EqualTo(Balance.RaidPlan(4, 0)));
+        }
+
+        [Test]
         public void OnlyTheStoneOvenRecipesUseDough()
         {
             Assert.AreEqual((2, 1, 3.2f), Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Forest));

@@ -95,7 +95,8 @@ namespace DragonKebab
         private void Update()
         {
             cooldown -= Time.deltaTime;
-            Dragon target = Fighter.Nearest(transform.position, Balance.TowerRange);
+            Dragon target = Fighter.Nearest(transform.position, Balance.TowerRange, waveOnly: true, filter: d => d.Flying)
+                ?? Fighter.Nearest(transform.position, Balance.TowerRange);
             if (target == null) return;
             Vector3 look = target.transform.position - transform.position;
             look.y = 0f;

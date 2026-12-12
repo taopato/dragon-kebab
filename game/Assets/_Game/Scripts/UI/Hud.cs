@@ -53,6 +53,9 @@ namespace DragonKebab
         }
 
         private GemMarket gemMarket;
+        private RectTransform raidPanel, raidFill;
+        private Image raidIcon;
+        private Text raidLabel;
         private RectTransform gemPill;
         private Text gemText;
 
@@ -114,6 +117,7 @@ namespace DragonKebab
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             BuildQuestBar();
+            BuildRaidBar();
             Upgrades = UpgradePanel.Create(this);
 
             toast = Ui.Label(Root, "", 49, Cream, new Vector2(0, 220), new Vector2(950, 105));
@@ -158,6 +162,48 @@ namespace DragonKebab
             questFill.pivot = new Vector2(0f, 0.5f);
             questFill.anchoredPosition = Vector2.zero;
             questPill.gameObject.SetActive(false);
+        }
+
+        private void BuildRaidBar()
+        {
+            raidPanel = FramedPanel(Safe, new Vector2(0f, -360f), new Vector2(695f, 76f), new Vector2(0.5f, 1f));
+            raidIcon = Ui.Image(raidPanel, Sprites.Of(Sprites.FlameIcon), Color.white, new Vector2(-293f, 0f), new Vector2(52, 52));
+            raidLabel = Ui.Label(raidPanel, "", 35, Cream, new Vector2(22f, 5f), new Vector2(574f, 56f));
+            raidLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+            raidLabel.verticalOverflow = VerticalWrapMode.Truncate;
+            raidLabel.resizeTextForBestFit = true;
+            raidLabel.resizeTextMinSize = 24;
+            raidLabel.resizeTextMaxSize = raidLabel.fontSize;
+            raidFill = Ui.Image(raidPanel, Sprites.RoundRect, Art.Hex("#EF704B"), new Vector2(-263f, -28f), new Vector2(552f, 11f)).rectTransform;
+            raidFill.pivot = new Vector2(0f, 0.5f);
+            raidPanel.gameObject.SetActive(false);
+        }
+
+        private void UpdateRaidBar()
+        {
+            var waves = Game.I.Waves;
+            var boss = waves.Boss;
+            bool bossActive = boss != null && !boss.Dead;
+            bool show = bossActive || waves.Previewing;
+            if (raidPanel.gameObject.activeSelf != show) raidPanel.gameObject.SetActive(show);
+            if (!show) return;
+            raidFill.gameObject.SetActive(bossActive);
+            if (bossActive)
+            {
+                raidIcon.sprite = Sprites.Of(Sprites.FlameIcon);
+                raidLabel.text = Loc.T("raid.boss");
+                raidFill.sizeDelta = new Vector2(552f * boss.Hp / boss.MaxHp, 11f);
+                return;
+            }
+            Texture2D icon = waves.NextPattern switch
+            {
+                RaidPattern.Swarm => Sprites.Speed,
+                RaidPattern.Armored => Sprites.ShieldIcon,
+                _ => Sprites.BowIcon
+            };
+            raidIcon.sprite = Sprites.Of(icon);
+            raidLabel.text = Loc.F("raid.preview", Loc.T("raid." + waves.NextPattern), waves.PreviewCount,
+                Mathf.Max(1, Mathf.CeilToInt(waves.Countdown)));
         }
 
         private void UpdateQuestBar()
@@ -516,6 +562,7 @@ namespace DragonKebab
             frost.color = new Color(0.62f, 0.85f, 1f, Warmth.Active ? Warmth.Chill * 0.45f : 0f);
             UpdateFloaters();
             UpdateQuestBar();
+            UpdateRaidBar();
 
             if (Time.unscaledTime > toastUntil) toast.text = "";
             if (bannerBg.gameObject.activeSelf && Time.unscaledTime > bannerUntil) bannerBg.gameObject.SetActive(false);
