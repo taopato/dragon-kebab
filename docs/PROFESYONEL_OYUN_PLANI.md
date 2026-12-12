@@ -103,7 +103,7 @@ Kurallar:
   - EditMode testi: anında açma bedeli formülü, para paketi gelirle ölçekleniyor.
   - Yeni kayıtta ilk 60 sn HUD'da elmas yok.
 
-**P0-3 · HUD yazıları ve dil (K7, K8)** Görsel/doğrulama takibi açık ($Hash)
+**P0-3 · HUD yazıları ve dil (K7, K8)** Görsel/doğrulama takibi açık (`39e2939`)
 - Durum çipi tek satıra sığmalı: EN "Safe" / "Attack!", TR "Güvende" / "Saldırı!". Ya da `resizeTextForBestFit`.
 - Sayı biçimi oyun diline göre olmalı: `Loc.Culture`.
   - Kontrol edilecek yerler: `×0.00`, para, yüzde.
@@ -116,7 +116,7 @@ Kurallar:
   - bölge afişleri
 - **Kabul:** TR ve EN için her ekranın görüntüsü `Artifacts/shots/lang/` altında; taşma yok.
 
-**P0-4 · Fırın avlusu ve açılış kareleri okunurluğu (K6)**
+**P0-4 · Fırın avlusu ve açılış kareleri okunurluğu (K6)** ✅ (`5bd5827`)
 - Avlu zemini ana avluyla aynı düzgün kenarlı taş olur; kenarda düzgün bir bordür olmalı.
 - Avlu içine taşan araba ve ağaçlar taşınır.
 - Hamur tezgâhı: `stallBench` yanında un çuvalı + hamur topları; yeşil "çalı" görüntüsü kaldırılır.
@@ -257,8 +257,10 @@ Her bölgede 3 yıldız:
 
 **P0-2 tamamlandı (`ecbff15`).** 42/42 EditMode. İki 300 sn koşuda 50/49 satış, 2/0 kayıp, takılma ve engel ihlali 0. Elmas 55. saniyede gizli ve 65. saniyede görünür. Dört şapka rengi arasında eski rozet sahiplerine Buz Mavisi taşınır. Elmas kısayolu ilerleme pad'leri içindir. Kral meydan okuması altınla başlatılır. Çekimler `Artifacts/shots/p0-2-intro/` ve `p0-2-final-tr/` altında.
 
-**P0-3 · HUD yazıları ve oyun dili ($Hash).** 42/42 EditMode. Windows TR ve EN HUD, ayarlar ve harita çekimleri Artifacts/shots/lang altında. İngilizce Windows Türkçe kültürde ×1.20 ve Safe tek satır. 1290×2796 cihaz matrisi P3 ile açık.
+**P0-3 · HUD yazıları ve oyun dili (`39e2939`).** 42/42 EditMode. Windows TR ve EN HUD, ayarlar ve harita çekimleri Artifacts/shots/lang altında. İngilizce Windows Türkçe kültürde ×1.20 ve Safe tek satır. 1290×2796 cihaz matrisi P3 ile açık.
 
-**Sıradaki madde P0-4.** Her madde bitince:
+**P0-4 · Fırın avlusu ve açılış önizlemeleri (`5bd5827`).** 42/42 EditMode. Orman ve Çöl taş avlu, bordür ve hamur tezgâhı çekimleri ile ızgara, kasiyer ve demirci önizlemeleri doğrulandı.
+
+**Sıradaki madde P0-5.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
