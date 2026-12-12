@@ -90,6 +90,8 @@ namespace DragonKebab
             wave.resizeTextMinSize = 24;
             wave.resizeTextMaxSize = 33;
             wave.horizontalOverflow = HorizontalWrapMode.Wrap;
+            wave.verticalOverflow = VerticalWrapMode.Truncate;
+            wave.rectTransform.sizeDelta = new Vector2(246f, 43f);
 
             boostBg = Ui.Image(Safe, Sprites.RoundRect, Art.Hex("#3D6656"), new Vector2(140, -160), new Vector2(222, 82), new Vector2(0, 1));
             boostButton = boostBg.rectTransform;
@@ -475,15 +477,15 @@ namespace DragonKebab
             if (mapDot.gameObject.activeSelf != chest) mapDot.gameObject.SetActive(chest);
             int streak = Game.I.HappyStreak;
             if (streakPill.gameObject.activeSelf != (streak > 0)) streakPill.gameObject.SetActive(streak > 0);
-            if (streak > 0) streakText.text = Balance.HappyStreakMultiplier(streak).ToString("×0.00");
+            if (streak > 0) streakText.text = Balance.HappyStreakMultiplier(streak).ToString("×0.00", Loc.Culture);
 
             var w = Game.I.Waves;
             if (!w.Enabled) wave.text = Loc.T("village.safe");
-            else if (w.Active) wave.text = Loc.F("wave.attack", w.Number);
+            else if (w.Active) wave.text = Loc.T("wave.attack");
             else
             {
                 int s = Mathf.CeilToInt(w.Countdown);
-                wave.text = Loc.F("wave.next", w.Number, (s / 60) + ":" + (s % 60).ToString("00"));
+                wave.text = Loc.F("wave.next", w.Number, Loc.Countdown(s));
             }
             wave.color = w.Active ? Art.Hex("#FFC29E") : Cream;
 
@@ -496,7 +498,7 @@ namespace DragonKebab
                 if (left > 0f)
                 {
                     int s = Mathf.CeilToInt(left);
-                    boostText.text = Loc.F("ad.boost.on", (s / 60) + ":" + (s % 60).ToString("00"));
+                    boostText.text = Loc.F("ad.boost.on", Loc.Countdown(s));
                     boostBg.color = Art.Hex("#8A642F");
                 }
                 else

@@ -181,7 +181,7 @@ namespace DragonKebab
             Art.Burst(head, bodyColor, crit ? 8 : 4, 0.2f, 3.5f, 0.45f, 2f);
             if (weaponTier >= 0)
             {
-                Game.I.Hud.Float(head, crit ? damage + "!" : damage.ToString(), crit ? Art.Hex("#FF5252") : Art.Hex("#FFE082"), crit ? 1.35f : 0.95f);
+                Game.I.Hud.Float(head, crit ? damage + "!" : damage.ToString(Loc.Culture), crit ? Art.Hex("#FF5252") : Art.Hex("#FFE082"), crit ? 1.35f : 0.95f);
                 if (crit) { Game.I.Hud.Float(head + Vector3.up * 0.55f, Loc.T("crit"), Art.Hex("#FF8A65"), 0.7f); Juice.Shake(0.18f, 0.15f); Juice.HitStop(0.05f); }
                 else Juice.Shake(0.07f, 0.08f);
                 Haptics.Light();

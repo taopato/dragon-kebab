@@ -112,6 +112,11 @@ namespace DragonKebab
             Ui.Image(head, Sprites.RoundRect, HeaderColor, Vector2.zero, new Vector2(width, 120f));
             Ui.Image(head, Sprites.RoundRect, new Color(1f, 1f, 1f, 0.18f), new Vector2(0f, 30f), new Vector2(width - 40f, 44f));
             var label = Ui.Label(head, title, 60, Color.white, new Vector2(-30f, 2f), new Vector2(width - 230f, 110f));
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 32;
+            label.resizeTextMaxSize = label.fontSize;
             Ui.Outline(label, HeaderDark, 4f);
             var shadow = label.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0.3f, 0.08f, 0.02f, 0.8f);

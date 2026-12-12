@@ -188,8 +188,8 @@ namespace DragonKebab
             {
                 if (slot > 0) bubble.transform.localScale = Vector3.one * (0.0085f * (Caravan ? 0.9f : slot == 1 ? 0.8f : 0.65f));
                 patience.Paint(moodFace, bubble.transform, 2.35f);
-                bubbleText.text = Wants > 0 ? Wants.ToString() : "";
-                if (ayranText != null) ayranText.text = WantsAyran > 0 ? WantsAyran.ToString() : "";
+                bubbleText.text = Wants > 0 ? Wants.ToString(Loc.Culture) : "";
+                if (ayranText != null) ayranText.text = WantsAyran > 0 ? WantsAyran.ToString(Loc.Culture) : "";
                 bubble.transform.rotation = Game.I.Cam.transform.rotation;
             }
         }
