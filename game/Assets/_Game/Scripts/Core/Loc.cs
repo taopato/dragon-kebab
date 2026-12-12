@@ -12,11 +12,19 @@ namespace DragonKebab
         {
             if (saved == "tr") English = false;
             else if (saved == "en") English = true;
-            else English = Application.systemLanguage != SystemLanguage.Turkish;
+            else English = true;
         }
 
         public static string T(string key)
         {
+            if (Game.I != null && Game.I.Save != null && (key == "u.ayran" || key == "u.grill3" || key == "market.sign"))
+            {
+                string regionalKey = key + "." + Regions.Playing.Id;
+                if (Table.TryGetValue(regionalKey, out var regional)) return English ? regional.en : regional.tr;
+            }
+            if (Game.I != null && Game.I.Save != null && key.Length == 2 && key[0] == 'w' && key[1] >= '0' && key[1] <= '3'
+                && Table.TryGetValue("weapon." + Regions.Playing.Id, out var family))
+                return string.Format(English ? family.en : family.tr, key[1] - '0' + 1);
             if (!Table.TryGetValue(key, out var pair)) return key;
             return English ? pair.en : pair.tr;
         }
@@ -56,6 +64,22 @@ namespace DragonKebab
             { "u.soldier", ("Savaşçı +1", "Warrior +1") },
             { "u.smith", ("Demirci Çadırı", "Upgrade Tent") },
             { "u.ayran", ("Ayran Fıçısı", "Ayran Barrel") },
+            { "u.ayran.ice", ("Meyve Çayı", "Berry Tea") },
+            { "u.ayran.fire", ("Kor Şerbeti", "Ember Sherbet") },
+            { "u.ayran.desert", ("Naneli Ayran", "Mint Ayran") },
+            { "u.ayran.peak", ("Dağ Balı Çayı", "Mountain Honey Tea") },
+            { "u.grill3.ice", ("Buzlu Şiş", "Frost Skewers") },
+            { "u.grill3.fire", ("Ateşli Dürüm", "Ember Wrap") },
+            { "u.grill3.desert", ("Çöl Lahmacunu", "Caravan Flatbread") },
+            { "u.grill3.peak", ("Kralın Tabağı", "King's Platter") },
+            { "market.sign.ice", ("Geçit Lokantası", "Frost Pass Kitchen") },
+            { "market.sign.fire", ("Kor Lokantası", "Ember Kitchen") },
+            { "market.sign.desert", ("Kervan Sofrası", "Caravan Kitchen") },
+            { "market.sign.peak", ("Zirve Sofrası", "Summit Kitchen") },
+            { "weapon.ice", ("Buz Mızrağı {0}", "Frost Pike {0}") },
+            { "weapon.fire", ("Kor Palası {0}", "Ember Cleaver {0}") },
+            { "weapon.desert", ("Kum Orağı {0}", "Dune Sickle {0}") },
+            { "weapon.peak", ("Zirve Çekici {0}", "Summit Hammer {0}") },
             { "u.drive", ("Arabalı Servis", "Drive-Thru") },
             { "u.deep", ("Derin Orman", "Deep Forest") },
             { "u.cook2", ("Tezgâh Komisi +1", "Market Porter +1") },
@@ -107,7 +131,7 @@ namespace DragonKebab
             { "r.desert", ("Çöl Kervanı", "Desert Caravan") },
             { "r.desert.d", ("Kum fırtınaları ve aç kervanlar.", "Sandstorms and hungry caravans.") },
             { "r.peak", ("Ejder Dağı", "Dragon Peak") },
-            { "r.peak.d", ("Ejder Kral'ın yuvası. Son durak.", "The Dragon King's lair. The final stop.") },
+            { "r.peak.d", ("Ejder Kral’ın yuvası. Dağın ötesinde yeni rotalar keşfediliyor.", "The Dragon King's lair. New routes beyond the peak are being charted.") },
             { "q.unlock", ("Aç: {0}", "Open: {0}") },
             { "q.sell", ("{0} kebap sat", "Sell {0} kebabs") },
             { "q.hunt", ("{0} ejderha avla", "Hunt {0} dragons") },

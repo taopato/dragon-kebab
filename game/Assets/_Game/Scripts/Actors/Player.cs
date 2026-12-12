@@ -38,7 +38,7 @@ namespace DragonKebab
             var g = new GameObject("Player");
             g.transform.position = pos;
             var p = g.AddComponent<Player>();
-            p.Rig = Rig.Character(g.transform, "character-male-b", 1.7f, Hat.Chef);
+            p.Rig = Rig.Character(g.transform, RegionProfile.Current.Chef, 1.7f, Hat.Chef);
             p.backPivot = Art.Empty("BackPivot", g.transform, new Vector3(0, 0.95f, -0.42f)).transform;
             p.Back = Art.Empty("Back", p.backPivot).AddComponent<ItemStack>();
             p.Back.Capacity = Balance.StartCapacity;
@@ -72,9 +72,14 @@ namespace DragonKebab
             weapon = Art.Empty("Weapon", Rig.Hand).transform;
             weapon.localPosition = Vector3.zero;
             weapon.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            var m = Art.Model("Weapons/" + Balance.WeaponModel[WeaponTier], weapon, Vector3.zero, WeaponTier == 0 ? 0.55f : 0.85f);
-            m.transform.localPosition = new Vector3(0, -0.12f, 0);
-            Art.SetLayerShadows(m, false);
+            var theme = Regions.Playing.Theme;
+            if (theme == RegionTheme.Forest)
+            {
+                var m = Art.Model("Weapons/" + Balance.WeaponModel[WeaponTier], weapon, Vector3.zero, WeaponTier == 0 ? 0.55f : 0.85f);
+                m.transform.localPosition = new Vector3(0, -0.12f, 0);
+            }
+            else RegionalArt.Weapon(weapon, WeaponTier, theme);
+            Art.SetLayerShadows(weapon.gameObject, false);
             if (animate)
             {
                 Tween.ScaleIn(weapon, Vector3.one, 0.4f);

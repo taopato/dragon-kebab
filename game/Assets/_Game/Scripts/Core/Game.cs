@@ -152,7 +152,7 @@ namespace DragonKebab
         private void DefineUnlocks(Transform root, UpgradeTent tent)
         {
             var u = Unlocks;
-            u.Add("grill2", "u.grill2", 30, World.GrillPos[1] + Balance.GrillUnlockOffset, a => Show(Grills[1].gameObject, a));
+            u.Add("grill2", "u.grill2", Balance.FirstGrillPrice, World.GrillPos[1] + Balance.GrillUnlockOffset, a => Show(Grills[1].gameObject, a));
             // Design §5: the cashier is the first automation, right after the second grill.
             u.Add("cashier", "u.cashier", Balance.CashierPrice, World.CounterPos + new Vector3(2.4f, 0, 1.8f), a =>
                 Counter.Cashier = CreateCashier(root, Counter.RegisterZone.transform.position, a), () => u.IsUnlocked("grill2"));
@@ -161,7 +161,7 @@ namespace DragonKebab
             {
                 Show(Tower.Create(root, World.TowerPos[0]).gameObject, a);
                 Waves.Enable(a);
-                Forest.Whelps = Balance.ForestWhelps;
+                Forest.Whelps = RegionProfile.Current.Whelps;
             });
             AddChef(0, "chef1", "character-male-e", () => u.IsUnlocked("cashier"));
             if (Warmth.Active)
@@ -223,14 +223,14 @@ namespace DragonKebab
             u.Add("drive", "u.drive", Balance.DriveWindowPrice, Drive.WindowZone.transform.position, a =>
             {
                 Show(Drive.gameObject, a);
-                Drive.Cashier = CreateCashier(root, DriveThru.WindowPos + Balance.DriveCashierOffset, a);
+                Drive.Cashier = CreateCashier(root, DriveThru.Window(Balance.DriveCashierOffset), a);
                 ServicePorter.Create(Drive.WindowZone.transform.position, "character-female-b", a);
             }, () => u.IsUnlocked("chef3"));
             u.Add("soldier2", "u.soldier", 220, World.BarracksPos + new Vector3(2.4f, 0, -2.6f), a => Barracks.Recruit(a));
             u.Add("deep", "u.deep", 500, new Vector3(0, 0, 27.2f), a =>
             {
                 World.OpenDeepForest(a);
-                Forest.Brutes = 3;
+                Forest.Brutes = RegionProfile.Current.Brutes;
             });
             // Preserve a second market porter already purchased or partially paid for in an older save.
             u.Add("cook2", "u.cook2", Balance.LegacyPorterPrice, Balance.LegacyPorterHome, a =>
@@ -250,7 +250,7 @@ namespace DragonKebab
                 var grill = Grills[index];
                 Vector3 pad = grill.Position + Balance.ChefUnlockOffset;
                 u.Add(id, "u." + id, Balance.ChefPrices[index], pad,
-                    animate => GrillChef.Create(grill, pad, look, animate), available);
+                    animate => GrillChef.Create(grill, pad, Regions.PlayingIndex == 0 ? look : RegionProfile.Current.Local(index), animate), available);
             }
         }
 
@@ -304,7 +304,7 @@ namespace DragonKebab
         {
             var cashier = Art.Empty("Cashier", parent, position);
             cashier.transform.rotation = Quaternion.Euler(0, 180f, 0);
-            var rig = Rig.Character(cashier.transform, "character-female-d", 1.5f, Hat.Fez);
+            var rig = Rig.Character(cashier.transform, RegionProfile.Current.Local(1), 1.5f, Hat.Fez);
             if (animate) Tween.ScaleIn(rig.transform, Vector3.one);
             return cashier.transform;
         }

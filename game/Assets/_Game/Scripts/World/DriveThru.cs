@@ -8,7 +8,12 @@ namespace DragonKebab
     // The player (or a cook) drops food into the window zone; the front car takes what it needs.
     public sealed class DriveThru : MonoBehaviour
     {
-        public static readonly Vector3 WindowPos = new Vector3(4.6f, 0, -10.4f);
+        private static float WindowX => Side == 1 ? 4.6f : 6.6f;
+        internal static int Side => RegionProfile.Current.RoadSide;
+        internal static Vector3 Road(float x, float y, float z) => RegionProfile.Current.Road(x, y, z);
+        internal static Vector3 Entry => Road(24f, 0f, LaneZ);
+        internal static Vector3 Turn => Road(0.4f, 0f, LaneZ);
+        public static Vector3 Window(Vector3 offset) => Road(WindowX + offset.x, offset.y, -10.4f + offset.z);
         public const float LaneZ = -12.6f;
         public ItemStack Tray, MoneyPile;
         public Zone WindowZone, MoneyZone;
@@ -30,31 +35,33 @@ namespace DragonKebab
             var d = root.AddComponent<DriveThru>();
             Color asphalt = Art.Hex("#777B73"), line = Art.Hex("#E1D5B8");
             // Lane from the east edge to the window, then down to the south.
-            Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(12.5f, -0.46f, LaneZ), new Vector3(22f, 1f, 2.8f), asphalt).GetComponent<MeshRenderer>().receiveShadows = true;
-            Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.4f, -0.46f, -19f), new Vector3(2.8f, 1f, 15.6f), asphalt);
+            Art.Prim(PrimitiveType.Cube, root.transform, Road(12.5f, -0.46f, LaneZ), new Vector3(22f, 1f, 2.8f), asphalt).GetComponent<MeshRenderer>().receiveShadows = true;
+            Art.Prim(PrimitiveType.Cube, root.transform, Road(0.4f, -0.46f, -19f), new Vector3(2.8f, 1f, 15.6f), asphalt);
             for (float x = 3f; x < 24f; x += 2.2f)
-                Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(x, 0.045f, LaneZ), new Vector3(1.1f, 0.01f, 0.12f), line, default, false);
+                Art.Prim(PrimitiveType.Cube, root.transform, Road(x, 0.045f, LaneZ), new Vector3(1.1f, 0.01f, 0.12f), line, default, false);
             for (float z = -15f; z > -27f; z -= 2.2f)
-                Art.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.4f, 0.045f, z), new Vector3(0.12f, 0.01f, 1.1f), line, default, false);
+                Art.Prim(PrimitiveType.Cube, root.transform, Road(0.4f, 0.045f, z), new Vector3(0.12f, 0.01f, 1.1f), line, default, false);
 
             // Service kiosk with a window facing the lane.
-            var kiosk = Art.Empty("Service kiosk", root.transform, WindowPos + new Vector3(0, 0, 0.6f));
+            var kiosk = Art.Empty("Service kiosk", root.transform, Window(new Vector3(0, 0, 0.6f)));
             VillageArt.MarketStall(kiosk.transform, "drive.window", Art.Hex("#487469"));
             VillageNavigation.Block(kiosk.transform, Balance.CounterFootprint.x, Balance.CounterFootprint.y);
-            var curb = Art.Prim(PrimitiveType.Cube, root.transform, Balance.RoadEdgeCenter,
+            var edge = Balance.RoadEdgeCenter;
+            var curbPos = Road(edge.x, edge.y, edge.z);
+            var curb = Art.Prim(PrimitiveType.Cube, root.transform, curbPos,
                 new Vector3(Balance.RoadEdgeWidth, Balance.RoadEdgeDepth, Balance.RoadEdgeDepth), Art.Hex("#A89E8C"));
-            VillageNavigation.Block(curb.transform.parent, Balance.RoadEdgeWidth, Balance.RoadEdgeDepth, Balance.RoadEdgeCenter);
-            Art.Model("Kenney/Town/lantern", root.transform, WindowPos + new Vector3(1.7f, 0, 0.9f), 1.8f);
+            VillageNavigation.Block(curb.transform.parent, Balance.RoadEdgeWidth, Balance.RoadEdgeDepth, curbPos);
+            Art.Model("Kenney/Town/lantern", root.transform, Window(new Vector3(1.7f, 0, 0.9f)), 1.8f);
 
-            d.Tray = Art.Empty("Tray", root.transform, WindowPos + new Vector3(0, 0.98f, 0.35f)).AddComponent<ItemStack>();
+            d.Tray = Art.Empty("Tray", root.transform, Window(new Vector3(0, 0.98f, 0.35f))).AddComponent<ItemStack>();
             d.Tray.Capacity = 24; d.Tray.Columns = 4; d.Tray.Rows = 1; d.Tray.CellX = 0.45f;
             // Cars order mostly kebab: ayran may take only a few places so the tray never fills up with drinks.
             d.Tray.MaxOf = t => t == ItemType.Ayran ? Balance.DriveAyranShelf : d.Tray.Capacity;
-            d.WindowZone = Zone.Create(ZoneKind.CounterStock, root.transform, WindowPos + new Vector3(0, 0, 2.3f), d.Tray, ItemType.Kebab, Art.Hex("#4FC3F7"));
+            d.WindowZone = Zone.Create(ZoneKind.CounterStock, root.transform, Window(new Vector3(0, 0, 2.3f)), d.Tray, ItemType.Kebab, Art.Hex("#4FC3F7"));
             d.WindowZone.Stack2 = d.Tray;
             d.WindowZone.Item2 = ItemType.Ayran;
 
-            var money = Art.Empty("DriveMoney", root.transform, WindowPos + new Vector3(-2.6f, 0, 2.0f));
+            var money = Art.Empty("DriveMoney", root.transform, Window(new Vector3(-2.6f, 0, 2.0f)));
             Art.Decal(money.transform, Vector3.zero, 2.0f, Sprites.SoftShadow, Color.white);
             d.MoneyPile = Art.Empty("Pile", money.transform, new Vector3(0, 0.02f, 0)).AddComponent<ItemStack>();
             d.MoneyPile.AnyType = false; d.MoneyPile.Accepts = ItemType.Money; d.MoneyPile.Capacity = 600;
@@ -63,7 +70,7 @@ namespace DragonKebab
             return d;
         }
 
-        public Vector3 Slot(int i) => new Vector3(WindowPos.x + i * 3.6f, 0, LaneZ);
+        public Vector3 Slot(int i) => Road(WindowX + i * 3.6f, 0f, LaneZ);
 
         private void Update()
         {
@@ -131,8 +138,8 @@ namespace DragonKebab
         public static Car Spawn(DriveThru lane, int slot)
         {
             var g = new GameObject("Car");
-            g.transform.position = new Vector3(24f, 0, DriveThru.LaneZ);
-            g.transform.rotation = Quaternion.LookRotation(Vector3.left);
+            g.transform.position = DriveThru.Entry;
+            g.transform.rotation = Quaternion.LookRotation(Vector3.left * DriveThru.Side);
             var c = g.AddComponent<Car>();
             c.lane = lane;
             string model = Models[Random.Range(0, Models.Length)];
@@ -200,17 +207,17 @@ namespace DragonKebab
             if (angry)
             {
                 Sfx.PlayAt(transform.position, Sfx.Horn, 0.45f);
-                float shoulder = DriveThru.LaneZ - Balance.CarExitShoulder;
+                float shoulder = DriveThru.Turn.z - Balance.CarExitShoulder;
                 path.Add(new Vector3(transform.position.x, 0f, shoulder));
-                path.Add(new Vector3(0.4f, 0f, shoulder));
+                path.Add(new Vector3(DriveThru.Turn.x, 0f, shoulder));
             }
             else
             {
                 Sfx.PlayAt(transform.position, Sfx.Unlock, 0.25f, 1.6f);
                 Art.Burst(transform.position + Vector3.up * 2.2f, Art.Hex("#FF5A7A"), 6, 0.35f, 2f, 0.8f, -0.2f);
-                path.Add(new Vector3(0.4f, 0, DriveThru.LaneZ));
+                path.Add(DriveThru.Turn);
             }
-            path.Add(new Vector3(0.4f, 0, -30f));
+            path.Add(DriveThru.Road(0.4f, 0f, -30f));
             speed = 7f;
         }
 
@@ -226,7 +233,7 @@ namespace DragonKebab
                 // Keep distance to the car ahead.
                 bool blocked = false;
                 if (!leaving && slot > 0 && slot - 1 < lane.Cars.Count && lane.Cars[slot - 1] != this)
-                    blocked = transform.position.x - lane.Cars[slot - 1].transform.position.x < Balance.CarGap;
+                    blocked = (transform.position.x - lane.Cars[slot - 1].transform.position.x) * DriveThru.Side < Balance.CarGap;
                 if (dist < 0.05f) path.RemoveAt(0);
                 else if (!blocked)
                 {

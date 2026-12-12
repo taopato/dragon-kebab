@@ -53,8 +53,10 @@ namespace DragonKebab
             var counter = g.Counter;
             if (counter.CanReceive(back)) { Doing = "stock"; return counter.StockZone.transform.position; }
             if (g.Drive != null && g.Drive.isActiveAndEnabled && g.Drive.MoneyPile.Count > 0) { Doing = "drive money"; return g.Drive.MoneyZone.transform.position; }
-            // Cheapest affordable upgrade at the smith's tent.
-            if (g.Unlocks.IsUnlocked("smith"))
+            foreach (var d in g.Unlocks.VisiblePads())
+                if (g.Economy.Money >= d.Pad.Remaining) { Doing = "unlock " + d.Id; return d.PadPos; }
+            // Improve combat and carrying capacity once the cashier frees the player from the counter.
+            if (g.Unlocks.IsUnlocked("smith") && g.Unlocks.IsUnlocked("cashier"))
             {
                 UpgradeDef cheap = null;
                 foreach (var u in g.Upgrades.Defs)
@@ -70,8 +72,6 @@ namespace DragonKebab
             if (!counter.Burning && !counter.RegisterZone.ActorPresent(counter.Cashier) && counter.HasOrderToServe)
             { Doing = "serve"; return counter.RegisterZone.transform.position; }
             if (counter.MoneyPile.Count > 0) { Doing = "money"; return counter.MoneyZone.transform.position; }
-            foreach (var d in g.Unlocks.VisiblePads())
-                if (g.Economy.Money >= d.Pad.Remaining) { Doing = "unlock " + d.Id; return d.PadPos; }
             if (Volcano.Active && Bucketeer.All.Count == 0)
                 foreach (var t in Grill.Targets)
                     if (t.Active && t.Burning) { Doing = "douse"; return t.Position + Vector3.back * 1.9f; }

@@ -76,6 +76,16 @@ namespace DragonKebab
             d.Wave = wave;
             d.seed = Random.Range(0f, 100f);
             var s = SpecOf(kind);
+            if (Regions.PlayingIndex > 0)
+            {
+                var profile = RegionProfile.Current;
+                Color regional = Art.Hex(profile.Dye);
+                foreach (string key in new List<string>(s.Paint.Keys))
+                    if (key != "Eyes" && key != "Black")
+                        s.Paint[key] = Color.Lerp(s.Paint[key], regional, kind == DragonKind.Elder ? 0.25f : 0.62f);
+                s.Body = Color.Lerp(s.Body, regional, 0.62f);
+                s.Height *= profile.BeastScale;
+            }
             d.MaxHp = d.Hp = s.Hp;
             d.Tier = s.Tier;
             d.speed = s.Speed;
