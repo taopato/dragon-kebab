@@ -537,9 +537,9 @@ namespace DragonKebab
             Vector3 center = player.transform.position;
             center.y = 0f;
             var warning = Art.Decal(transform, center, Balance.KingBreathRadius * 2f, Sprites.Ring,
-                new Color(1f, 0.16f, 0.06f, 0.92f));
+                new Color(1f, 0.16f, 0.06f, 0.92f), Art.DecalTopOver);
             var glow = Art.Decal(transform, center + Vector3.up * 0.005f,
-                Balance.KingBreathRadius * 2f, Sprites.SoftShadow, new Color(1f, 0.18f, 0.07f, 0.47f));
+                Balance.KingBreathRadius * 2f, Sprites.SoftShadow, new Color(1f, 0.18f, 0.07f, 0.47f), Art.DecalTop);
             Sfx.Play(Sfx.Whoosh, 0.6f, 0.7f);
             Tween.Delay(Balance.KingBreathWarning, () =>
             {

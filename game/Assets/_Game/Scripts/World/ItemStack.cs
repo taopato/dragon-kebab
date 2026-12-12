@@ -111,4 +111,26 @@ namespace DragonKebab
 
         public Vector3 TopWorld => transform.TransformPoint(Slot(items.Count));
     }
+
+    // The soft shadow under a money pile shows only while coins lie there; an empty pile left a dark smudge
+    // in the middle of its green ring.
+    public sealed class StackShadow : MonoBehaviour
+    {
+        private ItemStack stack;
+        private Renderer shadow;
+
+        public static void Attach(GameObject decal, ItemStack stack)
+        {
+            var s = decal.AddComponent<StackShadow>();
+            s.stack = stack;
+            s.shadow = decal.GetComponent<Renderer>();
+            s.shadow.enabled = false;
+        }
+
+        private void LateUpdate()
+        {
+            bool on = stack != null && stack.Count > 0;
+            if (shadow.enabled != on) shadow.enabled = on;
+        }
+    }
 }

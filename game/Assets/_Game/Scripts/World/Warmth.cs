@@ -108,7 +108,7 @@ namespace DragonKebab
                 light.color = Art.Hex("#FF9A3C");
                 light.range = 3.2f;
                 light.intensity = 1.6f;
-                Art.Decal(b.transform, Vector3.zero, Balance.HeaterRadius * 2f, Bonfire.WarmTexture, new Color(1f, 0.6f, 0.25f, 0.28f));
+                Art.Decal(b.transform, Vector3.zero, Balance.HeaterRadius * 2f, Bonfire.WarmTexture, new Color(1f, 0.6f, 0.25f, 0.28f), Art.DecalAreaOver);
                 if (animate) Tween.ScaleIn(b.transform, Vector3.one, 0.45f);
             }
         }
@@ -181,7 +181,7 @@ namespace DragonKebab
             VillageNavigation.Block(t, 1.7f, 1.7f);
 
             // Warm ground glow first so it sits under everything.
-            var decal = Art.Decal(t, Vector3.zero, 2f, WarmTexture, new Color(1f, 0.6f, 0.25f, 0.5f));
+            var decal = Art.Decal(t, Vector3.zero, 2f, WarmTexture, new Color(1f, 0.6f, 0.25f, 0.5f), Art.DecalArea);
             f.warmDecal = decal.transform;
             f.warmMat = decal.GetComponent<MeshRenderer>().sharedMaterial;
 

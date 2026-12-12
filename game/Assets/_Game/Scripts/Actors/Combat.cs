@@ -88,7 +88,7 @@ namespace DragonKebab
             t.archer = Art.Model("Kenney/Castle/knightBlue", root.transform, new Vector3(0, top, 0), 1.2f, 180f).transform;
             var flag = Art.Model("Kenney/Castle/flagBlue", root.transform, new Vector3(0.75f, top, 0.75f), 1.4f);
             t.muzzle = new Vector3(0, top + 0.8f, 0);
-            Art.Decal(root.transform, Vector3.zero, 3.4f, Sprites.Ring, new Color(1f, 0.3f, 0.3f, 0.08f)).transform.localScale = new Vector3(Balance.TowerRange * 2f, Balance.TowerRange * 2f, 1f);
+            Art.Decal(root.transform, Vector3.zero, 3.4f, Sprites.Ring, new Color(1f, 0.3f, 0.3f, 0.08f), Art.DecalArea).transform.localScale = new Vector3(Balance.TowerRange * 2f, Balance.TowerRange * 2f, 1f);
             return t;
         }
 

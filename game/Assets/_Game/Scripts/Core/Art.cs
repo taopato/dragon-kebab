@@ -126,8 +126,15 @@ namespace DragonKebab
                 r.shadowCastingMode = cast ? ShadowCastingMode.On : ShadowCastingMode.Off;
         }
 
+        // Fixed draw order for everything lying flat on the ground. All decals sit at the same height and are
+        // transparent, so without this Unity sorts them by camera distance and overlapping ones (the bonfire's
+        // warm circle over a work ring, a tower range over a shadow) swap order as the camera moves: the colours
+        // under the player seem to flicker or change depending on where he stands.
+        public const int DecalArea = 2901, DecalAreaOver = 2902, DecalMark = 2903, DecalShadow = 2904, DecalTop = 2905, DecalTopOver = 2906;
+
         // Flat quad lying on the ground with a generated texture (rings, pads, shadows).
-        public static GameObject Decal(Transform parent, Vector3 pos, float size, Texture texture, Color color)
+        // queue: one of the Decal* layers; 0 = rings/pads, or shadows for the soft shadow texture.
+        public static GameObject Decal(Transform parent, Vector3 pos, float size, Texture texture, Color color, int queue = 0)
         {
             var g = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Object.DestroyImmediate(g.GetComponent<Collider>());
@@ -136,7 +143,9 @@ namespace DragonKebab
             g.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             g.transform.localScale = new Vector3(size, size, 1f);
             var r = g.GetComponent<MeshRenderer>();
-            r.sharedMaterial = Transparent(texture, color);
+            var material = Transparent(texture, color);
+            material.renderQueue = queue != 0 ? queue : texture == Sprites.SoftShadow ? DecalShadow : DecalMark;
+            r.sharedMaterial = material;
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
             return g;

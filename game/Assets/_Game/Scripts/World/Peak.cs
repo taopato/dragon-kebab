@@ -40,7 +40,7 @@ namespace DragonKebab
             Art.Prim(PrimitiveType.Cube, g.transform, new Vector3(0, 0.62f, 0), new Vector3(1.7f, 0.06f, 1.7f), Art.Hex("#6E6A78"));
             b.head = Art.Empty("Head", g.transform, new Vector3(0, 0.65f, 0)).transform;
             Art.Model("Kenney/Castle/siegeBallista", b.head, Vector3.zero, 1.5f, 180f, true);
-            Art.Decal(g.transform, Vector3.zero, 2f, Sprites.Ring, new Color(0.6f, 0.4f, 1f, 0.08f)).transform.localScale
+            Art.Decal(g.transform, Vector3.zero, 2f, Sprites.Ring, new Color(0.6f, 0.4f, 1f, 0.08f), Art.DecalArea).transform.localScale
                 = new Vector3(Balance.BallistaRange * 2f, Balance.BallistaRange * 2f, 1f);
             if (animate) Tween.ScaleIn(g.transform, Vector3.one, 0.5f);
             return b;

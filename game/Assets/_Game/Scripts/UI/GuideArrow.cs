@@ -22,10 +22,10 @@ namespace DragonKebab
             var shine = AddPart(g.arrow, "Shine", Mesh(1f, 0.34f, true), Art.Unlit(Art.Hex("#FFF4C2")), new Vector3(-0.05f, 0.1f, -0.01f));
             shine.localScale = new Vector3(0.42f, 0.55f, 1f);
 
-            var ringObject = Art.Decal(g.transform, Vector3.zero, 1f, Sprites.Ring, Art.Hex("#FFD54F"));
+            var ringObject = Art.Decal(g.transform, Vector3.zero, 1f, Sprites.Ring, Art.Hex("#FFD54F"), Art.DecalTop);
             g.ring = ringObject.transform;
             g.ringMat = ringObject.GetComponent<MeshRenderer>().sharedMaterial;
-            var ring2Object = Art.Decal(g.transform, Vector3.zero, 1f, Sprites.Ring, Art.Hex("#FFD54F"));
+            var ring2Object = Art.Decal(g.transform, Vector3.zero, 1f, Sprites.Ring, Art.Hex("#FFD54F"), Art.DecalTop);
             g.ring2 = ring2Object.transform;
             g.ring2Mat = ring2Object.GetComponent<MeshRenderer>().sharedMaterial;
             g.gameObject.SetActive(false);
