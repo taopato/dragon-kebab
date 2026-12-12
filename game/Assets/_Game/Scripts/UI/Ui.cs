@@ -74,9 +74,9 @@ namespace DragonKebab
 
         public static string Money(int v)
         {
-            if (v >= 1000000) return (v / 1000000f).ToString("0.#") + "M";
-            if (v >= 10000) return (v / 1000f).ToString("0.#") + "K";
-            return v.ToString();
+            if (v >= 1000000) return (v / 1000000f).ToString("0.#", Loc.Culture) + "M";
+            if (v >= 10000) return (v / 1000f).ToString("0.#", Loc.Culture) + "K";
+            return v.ToString(Loc.Culture);
         }
     }
 }

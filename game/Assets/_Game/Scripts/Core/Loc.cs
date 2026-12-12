@@ -1,12 +1,16 @@
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace DragonKebab
 {
-    // Turkish / English strings. The language follows the phone unless the player picks one in the menu.
+    // New saves start in English. The settings menu can switch the saved game language.
     public static class Loc
     {
         public static bool English;
+        private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+        private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
+        public static CultureInfo Culture => English ? En : Tr;
 
         public static void Init(string saved)
         {
@@ -24,12 +28,14 @@ namespace DragonKebab
             }
             if (Game.I != null && Game.I.Save != null && key.Length == 2 && key[0] == 'w' && key[1] >= '0' && key[1] <= '3'
                 && Table.TryGetValue("weapon." + Regions.Playing.Id, out var family))
-                return string.Format(English ? family.en : family.tr, key[1] - '0' + 1);
+                return string.Format(Culture, English ? family.en : family.tr, key[1] - '0' + 1);
             if (!Table.TryGetValue(key, out var pair)) return key;
             return English ? pair.en : pair.tr;
         }
 
-        public static string F(string key, params object[] args) => string.Format(T(key), args);
+        public static string F(string key, params object[] args) => string.Format(Culture, T(key), args);
+
+        public static string Countdown(int seconds) => string.Format(Culture, "{0}:{1:00}", seconds / 60, seconds % 60);
 
         // Keys whose Turkish and English texts are empty or disagree on {n} placeholders.
         public static List<string> Problems()
@@ -89,8 +95,8 @@ namespace DragonKebab
 
             // HUD
             { "offline.earned", ("Çevrimdışı kazanç +{0}", "Offline earnings +{0}") },
-            { "village.safe", ("Köy güvende", "Village is safe") },
-            { "wave.attack", ("Dalga {0}: SALDIRI!", "Wave {0}: ATTACK!") },
+            { "village.safe", ("Güvende", "Safe") },
+            { "wave.attack", ("Saldırı!", "Attack!") },
             { "wave.next", ("Dalga {0}  {1}", "Wave {0}  {1}") },
             { "wave.coming", ("Ejderhalar geliyor!", "Dragons incoming!") },
             { "wave.boss", ("EJDER KRAL GELİYOR!", "THE DRAGON KING IS COMING!") },

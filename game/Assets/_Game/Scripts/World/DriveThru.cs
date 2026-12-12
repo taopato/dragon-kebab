@@ -254,8 +254,8 @@ namespace DragonKebab
             if (show)
             {
                 patience.Paint(moodFace, bubble.transform, 2.6f);
-                kebabText.text = Wants > 0 ? Wants.ToString() : "";
-                if (ayranText != null) ayranText.text = WantsAyran > 0 ? WantsAyran.ToString() : "";
+                kebabText.text = Wants > 0 ? Wants.ToString(Loc.Culture) : "";
+                if (ayranText != null) ayranText.text = WantsAyran > 0 ? WantsAyran.ToString(Loc.Culture) : "";
             }
         }
     }

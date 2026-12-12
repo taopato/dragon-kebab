@@ -16,8 +16,8 @@ namespace DragonKebab
             {
                 Button.SetColor(color);
                 PriceIcon.enabled = showIcon;
-                Price.rectTransform.anchoredPosition = new Vector2(showIcon ? 23f : 0f, 0f);
-                Price.rectTransform.sizeDelta = new Vector2(showIcon ? 116f : 152f, 67f);
+                Price.rectTransform.anchoredPosition = new Vector2(showIcon ? 29f : 0f, 0f);
+                Price.rectTransform.sizeDelta = new Vector2(showIcon ? 100f : 152f, 67f);
                 Price.text = label;
             }
         }

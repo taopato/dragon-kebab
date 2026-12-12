@@ -488,7 +488,7 @@ namespace DragonKebab
             b.Ring = Ui.Image(b.Rect, Sprites.Of(Sprites.Circle), Gold, Vector2.zero, new Vector2(size, size));
             b.Fill = Ui.Image(b.Rect, Sprites.Of(Sprites.Circle), Panel, Vector2.zero, new Vector2(size * 0.8f, size * 0.8f));
             b.Icon = Ui.Image(b.Rect, Sprites.Of(Sprites.Star), Color.white, Vector2.zero, new Vector2(size * 0.52f, size * 0.52f));
-            b.Number = Ui.Label(b.Rect, (key + 1).ToString(), Mathf.RoundToInt(size * 0.46f), Color.white, new Vector2(0f, 2f), new Vector2(size, size));
+            b.Number = Ui.Label(b.Rect, (key + 1).ToString(Loc.Culture), Mathf.RoundToInt(size * 0.46f), Color.white, new Vector2(0f, 2f), new Vector2(size, size));
             Ui.Outline(b.Number, new Color(0f, 0f, 0f, 0.4f), 2f);
             if (named)
             {
