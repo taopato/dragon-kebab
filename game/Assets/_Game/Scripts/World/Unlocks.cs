@@ -26,6 +26,7 @@ namespace DragonKebab
         private UiKit.Button gemButton;
         private Text gemPrice;
         private int lastGemPrice;
+        private static Material previewMaterial;
 
         public int Paid => Game.I.Save.GetPaid(Def.Id);
         public int Remaining => Def.Price - Paid;
@@ -41,11 +42,18 @@ namespace DragonKebab
             canvas.transform.localRotation = Quaternion.Euler(90, 0, 0);
             pad.fill = Ui.Image(canvas.transform, Sprites.RoundRect, new Color(0.35f, 0.85f, 0.35f, 0.55f), new Vector2(0, -100), new Vector2(200, 0));
             pad.fill.rectTransform.pivot = new Vector2(0.5f, 0f);
-            var title = Ui.Label(canvas.transform, def.Title, 30, Color.white, new Vector2(0, 52), new Vector2(230, 40));
-            Ui.Outline(title, new Color(0, 0, 0, 0.6f), 2f);
-            Ui.Image(canvas.transform, Sprites.Of(Sprites.Bill), Color.white, new Vector2(-58, -8), new Vector2(64, 40));
-            pad.priceText = Ui.Label(canvas.transform, "", 50, Color.white, new Vector2(22, -10), new Vector2(150, 60), null, TextAnchor.MiddleLeft);
-            Ui.Outline(pad.priceText, new Color(0, 0, 0, 0.6f), 2f);
+            var title = Ui.Label(canvas.transform, def.Title, 48, Color.white, new Vector2(0f, 53f), new Vector2(308f, 96f));
+            title.horizontalOverflow = HorizontalWrapMode.Wrap;
+            title.verticalOverflow = VerticalWrapMode.Truncate;
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 24;
+            title.resizeTextMaxSize = title.fontSize;
+            Ui.Outline(title, Art.Hex("#392C22"), 5f);
+            Ui.Image(canvas.transform, Sprites.Of(Sprites.Bill), Color.white, new Vector2(-65f, -17f), new Vector2(54f, 36f));
+            pad.priceText = Ui.Label(canvas.transform, "", 57, Art.Hex("#FFD56A"), new Vector2(26f, -17f),
+                new Vector2(150f, 66f), null, TextAnchor.MiddleLeft);
+            Ui.Outline(pad.priceText, Art.Hex("#49321D"), 5f);
+            CreatePreview(pad.visual, def.Id);
             pad.gemButton = UiKit.Button3D(canvas.transform, new Vector2(0f, -82f), new Vector2(140f, 54f), UiKit.Blue);
             Ui.Image(pad.gemButton.Face.rectTransform, Sprites.Of(Sprites.Gem), Color.white,
                 new Vector2(-39f, 0f), new Vector2(36f, 36f));
@@ -59,6 +67,62 @@ namespace DragonKebab
             pad.Refresh();
             Tween.ScaleIn(pad.visual, Vector3.one, 0.4f);
             return pad;
+        }
+
+        private static void CreatePreview(Transform parent, string id)
+        {
+            var model = Art.Empty("Unlock preview", parent, new Vector3(0f, 0.36f, 0.56f));
+            var root = model.transform;
+            switch (id)
+            {
+                case "grill2":
+                case "grill3":
+                    if (id == "grill3" && Game.I.Grills[2].Dough != null) VillageArt.StoneOven(root);
+                    else VillageArt.Hearth(root, id == "grill3");
+                    root.localScale = Vector3.one * 0.46f;
+                    break;
+                case "cashier":
+                case "chef1":
+                case "chef2":
+                case "chef3":
+                case "cook":
+                case "cook2":
+                case "lumber":
+                case "supply":
+                case "supply2":
+                case "soldier2":
+                case "soldier3":
+                    bool chef = id.StartsWith("chef", StringComparison.Ordinal);
+                    var rig = Rig.Character(root, RegionProfile.Current.Chef, 0.95f, chef ? Hat.Chef : Hat.Cap);
+                    if (rig.transform.childCount > 0) rig.transform.GetChild(0).gameObject.SetActive(false);
+                    break;
+                default:
+                    string prop = id switch
+                    {
+                        "smith" or "drive" => "Town/stall",
+                        "tower1" or "tower2" => "Town/pillarWood",
+                        "well" or "spring" => "Food/pot",
+                        "wall" => "Town/fenceGate",
+                        "ayran" => "Food/barrel",
+                        "deep" => "Nature/log_stack",
+                        "heaters" => "Nature/campfire_stones",
+                        "ballista" => "Town/cart",
+                        "king" => "Town/bannerRed",
+                        _ => "Town/bannerGreen"
+                    };
+                    Art.Model("Kenney/" + prop, root, Vector3.zero, 1.04f, 22f);
+                    break;
+            }
+
+            if (previewMaterial == null)
+                previewMaterial = Art.Transparent(Texture2D.whiteTexture, new Color(0.66f, 0.89f, 1f, 0.45f));
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                var materials = renderer.sharedMaterials;
+                Array.Fill(materials, previewMaterial);
+                renderer.sharedMaterials = materials;
+            }
+            Art.SetLayerShadows(model, false);
         }
 
         public void Refresh()
