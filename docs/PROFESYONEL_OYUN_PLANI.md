@@ -185,7 +185,7 @@ Kurallar:
 - **VIP müşteri** (taçlı): nadiren gelir; sabırsız ama 3× bahşiş verir.
 - **Kabul:** 300 sn koşuda çok kalemli sipariş sayısı loglanır (`multi=`); kayıp ≤ 2.
 
-**P1-6 · His (juice) turu**
+**P1-6 · His (juice) turu** ✅ (`13c6fa0`)
 - Para kazanınca 3–5 para ikonu HUD sayacına uçar; sayaç "pop" yapar.
 - Açılış tamamlanınca bina yerden "zıplayarak" çıkar, toz bulutu ve konfeti çıkar.
 - **Titreşim:** Ayarlar'a "Titreşim" anahtarı eklenir.
@@ -275,6 +275,8 @@ Her bölgede 3 yıldız:
 
 **P1-5 · Çok kalemli siparişler ve VIP müşteri (`bc118a8`).** 45/45 EditMode. 300 sn tam tezgâh koşusunda 114 ürün, 21 çok kalemli sipariş, 1 VIP, 1 kayıp, takılma ve ihlal 0. Sıfırdan koşu 46 satış ve 1 kayıp. Müşteri hedefi iki koşuda sağlandı.
 
-**Sıradaki madde P1-6.** Her madde bitince:
+**P1-6 · Oyun hissi ve reklam eşiği (`13c6fa0`).** 45/45 EditMode. Altın uçuşları ve açılış efekti Windows klibinde. 2× teklif 175. saniyede gizli, 182'de görünür. Titreşim ayarı çalışıyor, fiziksel titreşim cihaz testinde açık. iOS hafif dokunuşu ayrı kaynak eklentisi olarak geldi.
+
+**Sıradaki madde P2-1.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
