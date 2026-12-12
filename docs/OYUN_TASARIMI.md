@@ -524,16 +524,16 @@ Codex planındaki adımlar korunur, araya bu belgenin kalan işleri eklenir. Her
 | Adım | Kapsam | Belge bölümü |
 |---|---|---|
 | 1 | Manuel mangal ve kasa | **Bitti** (`f863e5e`) |
-| 2 | Çarpışma ve NavMesh | §7 |
-| 3 | Mutfak ve tezgâh kadrosu: aşçı (mangal başına), kasiyer, servis komisi | §2.3–2.5 |
-| 4 | Et deposu, savaşçı teslimi, erzak komisi | §1, §2.1–2.2 |
-| 5 | Müşteri sabrı, memnuniyet, bahşiş, mutlu seri, Ün | §3 |
-| 6 | Hasar formülü, bileme, ejderha tablosu, uyarılı saldırı, yeniden doğma | §4 |
-| 7 | Açılış sırası ve fiyatlar, görev çubuğu, üç pano | §5, §6 |
-| 8 | Yapı üstü simgeler, menüler, hoş geldin ekranı | §8 |
-| 9 | Ödüllü reklam yerleşimleri (#2, #4–#10) | §9 |
-| 10 | Hasar ve arazi genişlemesi, şehir bitişi, bölge haritası | Codex planı §3–§5 |
-| 11 | Denge turu: AutoPilot ölçütleri, sonuç tablosu deftere | §10 |
+| 2 | Çarpışma ve NavMesh | Bitti · `f04008f` |
+| 3 | Mutfak ve tezgâh kadrosu: aşçı (mangal başına), kasiyer, servis komisi | Bitti · `15fcaeb` |
+| 4 | Et deposu, savaşçı teslimi, erzak komisi | Bitti · `449d99d` |
+| 5 | Müşteri sabrı, memnuniyet, bahşiş, mutlu seri, Ün | Uygulandı. Çok kalemli sipariş ve VIP `bc118a8`. |
+| 6 | Hasar formülü, bileme, ejderha tablosu, uyarılı saldırı, yeniden doğma | Uygulandı. Kral dövüşü `bf7da4c`, son av dengesi `ecb7415`. |
+| 7 | Açılış sırası ve fiyatlar, görev çubuğu, üç pano | Uygulandı. Görev `e2ca61a`, son personel fiyatları `c189f82`. |
+| 8 | Yapı üstü simgeler, menüler, hoş geldin ekranı | Uygulandı. Çevrimdışı kart `81459eb`, günlük ödüller `c309665`. |
+| 9 | Ödüllü reklam yerleşimleri (#2, #4–#10) | 1.0.0'da 2× gelir, yükseltme, çevrimdışı ödülü 2× ve elmas videosu aktif. Açılış eksiği, geçici çanta/mangal/savaşçı, diriltme, yumurta ve bölge ödülü videosu tasarımda. |
+| 10 | Hasar ve arazi genişlemesi, şehir bitişi, bölge haritası | Uygulandı. Kral zaferi ve gerçek seyahat `9dc39ba`, yeni bölgeler duyurusu `7f44d4e`. |
+| 11 | Denge turu: AutoPilot ölçütleri, sonuç tablosu deftere | Son 5 dk Orman/Çöl ölçümleri [plan §7–8](PROFESYONEL_OYUN_PLANI.md#7-son-testflight-geri-bildirimi--uygulama-sırası). 10 dk cihaz ve son bölge denge turu açık. |
 
 Çarpışma (adım 2) bilerek işçilerden önce: yeni işçilerin hepsi yol bulmaya dayanıyor.
 

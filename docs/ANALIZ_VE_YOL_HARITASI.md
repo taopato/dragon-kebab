@@ -171,21 +171,21 @@ Ortak kural: çekirdek döngü aynı kalır (avla → depola → pişir → sat 
 - **Yeni et ve tarif:** buz ejderi eti → **Buzlu Şiş** (soğuk içecekle birlikte satılır).
 - **Görsel:** kar parçacıkları, mavi sis, ateş çemberinin zemini sıcak turuncu. Haritadaki buz adası için bu renkler hazır.
 - **Neden iyi:** odun taşıma bizim et taşıma sistemimizle aynı (ItemStack + Zone + porter). Yeni kod az, yeni his çok.
-- **Durum (2026-12-12, 0f27958):** uygulandı — World/Warmth.cs. Farklar: odun komisi yerine oduncu ateşe kendisi taşır; ısıtıcı mangallar tek açılış ("Izgara Mangalları"); üşüme yalnız köy içinde; Buzlu Şiş tarifi henüz yok.
+- **Durum (2026-12-12, 0f27958):** uygulandı — World/Warmth.cs. Farklar: odun komisi yerine oduncu ateşe kendisi taşır; ısıtıcı mangallar tek açılış ("Izgara Mangalları"); üşüme yalnız köy içinde. Bu ilk iklim commit'inde tarif yoktu. Sonraki `9ccf478` bölgesel Buzlu Şiş tarifini ortak et akışına bağladı. Ayrı buz eti stokta tutulmuyor.
 
 ### 4.2 Ateş Vadisi: sıcak ve lav
 
 - **Yeni kural:** lav çatlakları zamanla parlar ve 2 saniye yanar. Üstünde duran oyuncu ya da işçi hasar alır. Izgaralar lav ısısıyla **iki kat hızlı** pişirir, ama ızgara çevresinde zaman zaman alev püskürür ve bina 5 sn kapanır.
 - **Açılış:** **Su kuyusu ve kova komisi.** Yanan binayı söndürür, kapanma süresini kısaltır.
 - **Yeni et ve tarif:** ateş ejderi eti → **Ateşli Dürüm**, yüksek fiyatlı.
-- **Durum (2026-12-12, 426376d):** uygulandı — World/Volcano.cs. Farklar: lav çatlakları yalnız ormanda (köy lojistiği bozulmasın), ızgara ×2 yerine ×1,4; alev 10 sn ve oyuncu yanında durarak söndürür; Ateşli Dürüm henüz yok.
+- **Durum (2026-12-12, 426376d):** uygulandı — World/Volcano.cs. Farklar: lav çatlakları yalnız ormanda (köy lojistiği bozulmasın), ızgara ×2 yerine ×1,4; alev 10 sn ve oyuncu yanında durarak söndürür. Bu ilk iklim commit'inde tarif yoktu. Sonraki `9ccf478` iki etle çalışan Ateşli Dürümü ekledi. Ayrı ateş ejderi eti stokta tutulmuyor.
 
 ### 4.3 Çöl Kervanı: su ve kervan siparişi
 
 - **Yeni kural:** müşteriler kervanlarla gelir. Bir kervan 4–6 kişilik **toplu sipariş** verir, sabrı uzundur, bahşişi büyüktür. Ayran burada **zorunlu**: susuz müşteri yarı sabırla gelir.
 - **Açılış:** **Pınar ve testi komisi.** Ayran makinesi pınar olmadan dolmaz.
 - **Yeni et ve tarif:** kum ejderi eti → **Çöl Lahmacunu**.
-- **Durum (2026-12-12, 2e13db8):** uygulandı — World/Desert.cs. Farklar: ayran zorunlu değil; sıcak sabrı %25 hızlı bitirir, "Vaha Pınarı" bunu kaldırır ve ayranı hızlandırır; kervan tek tüccar + büyük sipariş; Lahmacun yok.
+- **Durum (2026-12-12, 2e13db8):** uygulandı — World/Desert.cs. Farklar: ayran zorunlu değil; sıcak sabrı %25 hızlı bitirir, "Vaha Pınarı" bunu kaldırır ve ayranı hızlandırır; kervan tek tüccar + büyük sipariş. Bu ilk iklim commit'inde tarif yoktu. Sonraki fırın zinciri Çöl Lahmacunu üretim ve satışını ekledi. `9dc39ba` koşusunda 10 porsiyon üretildi, 7'si satıldı.
 
 ### 4.4 Ejder Dağı: final
 

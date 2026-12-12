@@ -103,7 +103,7 @@ Kurallar:
   - EditMode testi: anında açma bedeli formülü, para paketi gelirle ölçekleniyor.
   - Yeni kayıtta ilk 60 sn HUD'da elmas yok.
 
-**P0-3 · HUD yazıları ve dil (K7, K8)** Görsel/doğrulama takibi açık (`39e2939`)
+**P0-3 · HUD yazıları ve dil (K7, K8)** ✅ (`39e2939`)
 - Durum çipi tek satıra sığmalı: EN "Safe" / "Attack!", TR "Güvende" / "Saldırı!". Ya da `resizeTextForBestFit`.
 - Sayı biçimi oyun diline göre olmalı: `Loc.Culture`.
   - Kontrol edilecek yerler: `×0.00`, para, yüzde.
@@ -257,7 +257,7 @@ Her bölgede 3 yıldız:
 
 **P0-2 tamamlandı (`ecbff15`).** 42/42 EditMode. İki 300 sn koşuda 50/49 satış, 2/0 kayıp, takılma ve engel ihlali 0. Elmas 55. saniyede gizli ve 65. saniyede görünür. Dört şapka rengi arasında eski rozet sahiplerine Buz Mavisi taşınır. Elmas kısayolu ilerleme pad'leri içindir. Kral meydan okuması altınla başlatılır. Çekimler `Artifacts/shots/p0-2-intro/` ve `p0-2-final-tr/` altında.
 
-**P0-3 · HUD yazıları ve oyun dili (`39e2939`).** 42/42 EditMode. Windows TR ve EN HUD, ayarlar ve harita çekimleri Artifacts/shots/lang altında. İngilizce Windows Türkçe kültürde ×1.20 ve Safe tek satır. 1290×2796 cihaz matrisi P3 ile açık.
+**P0-3 · HUD yazıları ve oyun dili (`39e2939`).** 42/42 EditMode. Windows TR ve EN HUD, ayarlar ve harita çekimleri Artifacts/shots/lang altında. İngilizce Windows Türkçe kültürde ×1.20 ve Safe tek satır. 540×1170 ve 1290×2796 portre çekimlerinde HUD, harita, ayarlar, kıyafet ve yükseltme panoları TR/EN incelendi.
 
 **P0-4 · Fırın avlusu ve açılış önizlemeleri (`5bd5827`).** 42/42 EditMode. Orman ve Çöl taş avlu, bordür ve hamur tezgâhı çekimleri ile ızgara, kasiyer ve demirci önizlemeleri doğrulandı.
 
@@ -267,7 +267,7 @@ Her bölgede 3 yıldız:
 
 **P1-1 · Büyüyen, yaşayan köy (`cb8afbf`).** 42/42 EditMode. 150. saniye çekiminde karo genişlemesi ve yürüyen köylüler görüldü. İki 300 sn koşuda 48/43 satış, 1/3 kayıp, takılma ve engel ihlali 0. İkinci koşu müşteri kaybı hedefini bir aştı, P1-5 gelince yeniden ölçülecek.
 
-**P1-2 · Usta başlangıcı ve bölge ritmi (`5307a8e`).** 43/43 EditMode. Buz, Ateş, Çöl, Dağ 120 sn koşuda 8/20/20/18 satış, kayıp, engel ihlali ve takılma 0. Buz ateşi, Ateş 27,8 sn alevlenme, Çöl baştan sıcaklık ve 61 sn kervan, Dağ erken balista pad'i. Hazır gelen çekirdek ızgara 2, kasiyer ve ilk aşçı.
+**P1-2 · Usta başlangıcı ve bölge ritmi (`5307a8e`).** 43/43 EditMode. Buz, Ateş, Çöl, Dağ 120 sn koşuda 8/20/20/18 satış, kayıp, engel ihlali ve takılma 0. Buz ateşi, Ateş 27,8 sn alevlenme, Çöl baştan sıcaklık ve 61 sn kervan, Dağ erken balista pad'i. İlk uygulamada ızgara 2, kasiyer ve ilk aşçı hazır geliyordu. H1 sonrasında ızgara 2 ve kasiyer hazır, ilk aşçı ücretli.
 
 **P1-3 · Dalga çeşitliliği ve ganimet (`3feace9`).** 44/44 EditMode. 10 dalgada hızlı sürü, zırhlı ve uçan birlik çıktı. Önizleme ve Ejder Muhafızı can çubuğu çekildi. 5. ve 10. ganimet 1 ve 2 elmas verdi.
 
@@ -277,7 +277,7 @@ Her bölgede 3 yıldız:
 
 **P1-6 · Oyun hissi ve reklam eşiği (`13c6fa0`).** 45/45 EditMode. Altın uçuşları ve açılış efekti Windows klibinde. 2× teklif 175. saniyede gizli, 182'de görünür. Titreşim ayarı çalışıyor, fiziksel titreşim cihaz testinde açık. iOS hafif dokunuşu ayrı kaynak eklentisi olarak geldi.
 
-**P2-1 · Çevrimdışı kazanç kartı (`81459eb`).** 45/45 EditMode. Kazanç kalıcı bekleyen bakiyede. Windows simüle ödüllü video yolunda 1.250 altın 2.500 olarak bir kez toplandı. TR ve EN kart çekimleri alındı.
+**P2-1 · Çevrimdışı kazanç kartı (`81459eb`).** 45/45 EditMode. Kazanç kalıcı bekleyen bakiyede. İlk uygulamada Windows simüle ödüllü video yolunda ödeme bir kez toplandı. H1 süre, hak ve tutar sınırlarını güncelledi. TR ve EN kart çekimleri alındı.
 
 **P2-2 · Yedi günlük ödül takvimi (`c309665`).** 47/47 EditMode. Aynı gün ikinci ödül, saatin geri alınması ve gün atlama doğrulandı. Yedinci gün şapka açıldı. Türkçe ve İngilizce kartlar çekildi.
 
@@ -308,7 +308,7 @@ Durum: ⏳ sırada · 🔧 yapılıyor · ✅ bitti (commit).
 
 Uygulama sırası: G1 → G4 → G2a → G2b → G6 → G5 → G3 → G7 → TestFlight. Her madde ayrı commit; EditMode yeşil, `--fresh --autoplay` koşusunda kayıp ≤ 2, takılma 0.
 
-**Durum (2026-12-12 akşam, Claude):** ✅ hepsi yapıldı. G1 + G4 + G2a + G2b + G6 `46fca1d`, G5 `5e8d6c2`, G3 `471d566`, G7 `399f7c4`. Yerleşim denetleyici: `python tools/layout_check.py` (0 sorun). G3 için ek CC0 modeller (Stegosaurus, Triceratops, Parasaurolophus, Apatosaurus, Yarasa; ~5,2 MB) Tarık onay verirse eklenir.
+**Durum (2026-12-12 akşam, Claude):** ✅ hepsi yapıldı. G1 + G4 + G2a + G2b + G6 `46fca1d`, G5 `5e8d6c2`, G3 `471d566`, G7 `399f7c4`. Yerleşim denetleyici: `python tools/layout_check.py` (0 sorun). G3 için beş ek CC0 model Tarık onayıyla `77fb53d` içinde eklendi. El çizimi G7 logosu korundu.
 
 ---
 
@@ -321,7 +321,7 @@ Uygulama sırası: G1 → G4 → G2a → G2b → G6 → G5 → G3 → G7 → Tes
 | H3 | İçecek çok hızlı üretiliyor ve yığılıyor | Daha yavaş üretim, raf sınırları ve toplam stok/talep freni. Tezgâh, kervan ve araç siparişleri servis edilebilir. | Doğrulandı · `ccd3f84` |
 | H4 | Aralıklı ekran bozulması | Claude’un zemin saydamlık sırası düzeltmesi incelenir. Açılış, yürüyüş, menü ve kamera geçişlerinde Windows çekimleri ile telefon doğrulaması ayrı kaydedilir. | Uygulandı · `affe921` ve `2172b78`. iPhone görsel tekrarı açık |
 | H5 | Haritanın sonunda gelecek bölgeler görünmüyor | Son adaya erişince ve fethettikten sonra TR/EN kalıcı “Yeni bölgeler yakında” kartı öğesi görünür. | Doğrulandı · `7f44d4e` |
-| H6 | İş listesi ve yayımlama | Claude ve Codex commit’leri, tamamlananlar, bağımlılıklar ve yeni TestFlight yapı numarası bu plana ve günlüğe yazılır. | Sırada |
+| H6 | İş listesi ve yayımlama | Claude ve Codex commit’leri, tamamlananlar, bağımlılıklar ve yeni TestFlight yapı numarası bu plana ve günlüğe yazılır. | Bitti · TestFlight `1797102516` iç testte, Android test paketleri doğrulandı. Cihaz ve herkese açık mağaza işleri aşağıda. |
 
 **Başlangıç durumu.** Claude'un G1–G7 işleri ana dalda. `80e660d` köy kasası geçişini düzeltti. `77fb53d` lisanslı yeni modeller ve gerçek AdMob yapılandırmasını ekledi. `2172b78` zemin işaretlerinin saydamlık sırasını sabitledi. Bu commit’i içeren TestFlight `1797096363`, Apple tarafından doğrulandı. [GitHub Actions](https://github.com/taopato/dragon-kebab/actions/runs/49003956207)
 
@@ -338,12 +338,24 @@ Uygulama sırası: G1 → G4 → G2a → G2b → G6 → G5 → G3 → G7 → Tes
 
 | İş | Durum |
 |---|---|
-| P0-1–P0-6 ve P1-1–P2-4 | Uygulandı. Ekran çözünürlüğü matrisi ve fiziksel titreşim doğrulamasını aşağıdan takip et. |
+| P0-1–P0-6 ve P1-1–P2-4 | Uygulandı. İki portre boyutunda TR/EN çekim matrisi tamamlandı. Fiziksel titreşim testi açık. |
 | P3-1 · Sürüm | `a2f02f0`: 1.0.0, Android sürüm kodu 2. |
 | P3-2 · Gerçek para paketleri | 1.1'e planlı. 1.0.0'da pazarda mağaza paketi görünmüyor. |
-| P3-3 · Mağaza görselleri | `de44a94` gerçek piksel boyutunda çekim aracı. Son oyun görselleri hazırlanıyor. |
+| P3-3 · Mağaza görselleri | `de44a94` ile 38 PNG. TR ve EN için 6,9 inç 1320×2868, 6,5 inç 1284×2778, Play 1080×1920 ekranları ve iki 1024×500 Play grafiği. Piksel boyutları doğrulandı. Yerel devir dosyasının yanında `Dragon-Kebab-Magaza-Gorselleri.zip`. |
 | P3-4 · Mağaza metinleri | `c9f67fb` TR ve EN [mağaza metinleri](MAGAZA.md). |
 | P3-5 · Gizlilik | `247881b` ve `46fca1d` ile politika ve Ayarlar bağlantısı. [Canlı politika](https://taopato.github.io/dragon-kebab/privacy.html) HTTP 200. App Store ve Play mağaza formu iç test dışında. |
-| P3-6 · Performans | Windows ölçümü hazırlanıyor. Fiziksel orta sınıf cihazda 60 FPS doğrulaması açık. |
-| P3-7 · Android | Yeni 1.0.0 test AAB hazırlanıyor. Fiziksel ARM64 ve Play yükleme anahtarı açık. |
+| P3-6 · Performans | `3517141` ve `55f4d8b`. Aynı Dağ senaryosunda Windows otomatik ölçümü 53 FPS, 1238 → 1148 çizim/örnek ve 5086 → 5118 GC baytı/örnek. Fiziksel orta sınıf telefonda 60 FPS, bellek ve pil doğrulaması açık. |
+| P3-7 · Android | `a419391` derleme girişi. 1.0.0 kod 2, ARM64, min API 26, hedef API 36. Test AAB `bundletool validate` ile doğrulandı. APK debug imzası, AAB 16 KB sayfa ayarı ve APK içindeki yedi ARM64 kitaplığının ELF ve ZIP hizalaması doğrulandı. Fiziksel ARM64 açılış testi ve Play yükleme anahtarı açık. |
 | Claude G1–G7 | `46fca1d`, `5e8d6c2`, `471d566`, `399f7c4`, `5592f2f`. Sonraki kasa `80e660d`; son tür ve AdMob `77fb53d`; zemin `2172b78`. TestFlight'ta test reklamı yapılandırması kullanılır. |
+
+**Paketlenen kaynak.** Her iki mobil paket `55f4d8b` kaynaklı. Son EditMode 52/52. Son yeni Orman kaydında 300 saniyede 40 satış, 0 kayıp müşteri, 0 takılma ve 0 engel ihlali. Yerleşim denetleyicisi 0 sorun bildirdi. Normal hızlı 10 dk Orman koşusunda ilk satış 30. sn, ikinci ızgara 60. sn, kasiyer 3. dk ve ilk aşçı 5. dk çekiminde gerçekleşmişti. Koşu 108 satış, 2 ayrılan müşteri, 2 tamamlanan dalga, 0 takılma ve 0 engel ihlali ile bitti. 3× hızla ikinci 10 dk koşuda 113 satış, 1 ayrılan müşteri, 3 dalga ve 0 takılma/engel ihlali. Çekimler `Artifacts/shots/release-forest-ten-minute/` ve `release-forest-recheck/` altında.
+
+**TestFlight.** 1.0.0 yapı `1797102516` 12 Aralık 2026 22:37 TSİ'de Apple'da `VALID` oldu ve **Ejderha Ic Test** grubuna açıldı. Yükleme günlüğü `90725` uyarısıyla Nisan 2027'den itibaren iOS 26.2 SDK'dan iOS 27 SDK'ya geçişi bildiriyor. [GitHub Actions](https://github.com/taopato/dragon-kebab/actions/runs/49014580929)
+
+### Sıradaki doğrulama ve içerik sırası
+
+1. Aynı Ejder Dağı kaydıyla iPhone'da aç, iki saatlik aradan sonra dön ve hemen tekrar aç. Altın hakkını, harita duyurusunu ve yürüyüş sırasında aralıklı renk/ekran bozulmasını kontrol et. Bozulma görünürse konum, yön, menü durumu ve videoyu günlüğe ekle.
+2. Fiziksel ARM64 Android'de test APK'sıyla temiz kurulum, gerçek açılış, ilk satış, kayıt geri yükleme ve orta cihaz performansını ölç. İki platformda gerçek titreşim ve ilk 10 dakika elle doğrulanacak. Batı avlağındaki kısa yol kesintisini normal hızda tekrar dene. Elle yapılan 10 dakikalık cihaz koşusunda ilk satış, açılış ve personel zamanlarını kaydet.
+3. Herkese açık mağaza yayını öncesinde App Store Connect yaş derecelendirmesi ve App Privacy, Play veri güvenliği, Play yükleme anahtarı ve üretim paketi tamamlanır. İzin ve reklam davranışı fiziksel cihazda doğrulanır. 1.0.0 iç testte örnek reklam birimleri kullanılır.
+4. Yeni içerikte önce mevcut bölgesel menünün davranış farklarını artır. Aynı kasadan sipariş verilsin. En erken iki ürün çalışır durumdayken ek yemek seçilsin. Bölgelere ayrı et stokları ve deri işleme ayrı içerik adımlarıdır. Fırtına Adaları ve Sis Bataklığı adayları harita, üretim döngüsü ve bitiş koşulu birlikte test edildiğinde oynanabilir durak olur.
+5. Gerçek parayla elmas paketleri 1.1'de mağaza ürünleri, sunucu işlem doğrulaması ve her iki mağaza sandbox testi tamamlanınca açılır. İlk satıştan önce bekleyen ve iade edilen işlemleri de test et. [Bölge ve elmas tasarımı](BOLGELER_VE_ELMAS.md)
