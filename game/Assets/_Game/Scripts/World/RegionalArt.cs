@@ -6,34 +6,36 @@ namespace DragonKebab
     {
         public static void Weapon(Transform hand, int tier, RegionTheme theme)
         {
-            Color steel = theme == RegionTheme.Ice ? Art.Hex("#AAEDFA") : theme == RegionTheme.Fire
-                ? Art.Hex("#F19350") : theme == RegionTheme.Desert ? Art.Hex("#E9C477") : Art.Hex("#C0A9EE");
-            Color shaft = Art.Hex("#382B2A");
-            float power = 0.8f + 0.12f * tier;
-            Art.Prim(PrimitiveType.Cylinder, hand, new Vector3(0f, 0.15f, 0f), new Vector3(0.095f, 0.30f * power, 0.095f), shaft);
-            Art.Prim(PrimitiveType.Cylinder, hand, new Vector3(0f, 0.38f * power, 0f), new Vector3(0.14f, 0.065f, 0.14f), steel);
+            string model = theme switch
+            {
+                RegionTheme.Ice => tier == 3 ? "Sword_Golden" : "Sword",
+                RegionTheme.Fire => tier == 0 ? "Axe_Small" : "Axe_Double",
+                RegionTheme.Desert => tier < 2 ? "Axe_Small" : "Sword_Golden",
+                _ => tier < 2 ? "Axe_Small" : "Axe_Double"
+            };
+            Color dye = theme switch
+            {
+                RegionTheme.Ice => Art.Hex("#AEEBFF"),
+                RegionTheme.Fire => Art.Hex("#FFA573"),
+                RegionTheme.Desert => Art.Hex("#F8D58A"),
+                _ => Art.Hex("#CBB8FF")
+            };
+            float height = Balance.RegionalWeaponBaseHeight + tier * Balance.RegionalWeaponTierHeight;
+            var weapon = Art.Model("Weapons/" + model, hand, new Vector3(0f, -0.12f, 0f), height);
+            var tint = new MaterialPropertyBlock();
+            tint.SetColor("_BaseColor", Color.Lerp(Color.white, dye, 0.65f));
+            tint.SetColor("_Color", Color.Lerp(Color.white, dye, 0.65f));
+            foreach (var renderer in weapon.GetComponentsInChildren<Renderer>())
+                renderer.SetPropertyBlock(tint);
 
-            if (theme == RegionTheme.Ice)
-            {
-                Art.Prim(PrimitiveType.Cube, hand, new Vector3(0f, 0.62f * power, 0f), new Vector3(0.16f, 0.55f * power, 0.12f), steel);
-                Art.Prim(PrimitiveType.Cube, hand, new Vector3(0f, 0.91f * power, 0f), new Vector3(0.145f, 0.145f, 0.112f), steel, new Vector3(0, 0, 45));
-            }
-            else if (theme == RegionTheme.Fire)
-            {
-                Art.Prim(PrimitiveType.Cube, hand, new Vector3(0.09f, 0.58f * power, 0f), new Vector3(0.29f, 0.51f * power, 0.12f), steel);
-                Art.Prim(PrimitiveType.Cube, hand, new Vector3(0.215f, 0.59f * power, 0f), new Vector3(0.08f, 0.52f * power, 0.095f), Art.Hex("#FFDD8C"));
-            }
-            else if (theme == RegionTheme.Desert)
-            {
-                for (int i = 0; i < 4; i++)
-                    Art.Prim(PrimitiveType.Cube, hand, new Vector3(i * i * 0.012f, (0.43f + i * 0.145f) * power, 0f),
-                        new Vector3(0.14f, 0.225f * power, 0.092f), steel, new Vector3(0, 0, -i * 13f));
-            }
-            else
-            {
-                Art.Prim(PrimitiveType.Cube, hand, new Vector3(0f, 0.60f * power, 0f), new Vector3(0.55f * power, 0.23f, 0.23f), steel);
-                Art.Prim(PrimitiveType.Cube, hand, new Vector3(0.27f * power, 0.60f * power, 0f), new Vector3(0.08f, 0.27f, 0.27f), Art.Hex("#DED2FF"));
-            }
+            Vector3 accent = new Vector3(0f, height * 0.36f, -0.065f);
+            var jewel = Art.Empty("Regional weapon inlay", hand, accent).transform;
+            var shape = theme == RegionTheme.Fire ? new Vector3(0.14f, 0.23f, 0.08f)
+                : theme == RegionTheme.Desert ? new Vector3(0.21f, 0.11f, 0.10f)
+                : new Vector3(0.15f, 0.18f, 0.09f);
+            Art.Prim(PrimitiveType.Sphere, jewel, Vector3.zero, shape, dye, new Vector3(0f, 0f, 27f), false);
+            Art.Prim(PrimitiveType.Sphere, jewel, new Vector3(-0.025f, 0.04f, -0.04f),
+                new Vector3(0.045f, 0.053f, 0.018f), Color.Lerp(dye, Color.white, 0.65f), default, false);
         }
 
         public static Transform Specialty(Transform parent, Vector3 position, RegionTheme theme, float scale)
