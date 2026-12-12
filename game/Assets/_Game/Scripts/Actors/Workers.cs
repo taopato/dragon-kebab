@@ -322,6 +322,7 @@ namespace DragonKebab
         private bool delivering;
 
         public int Carried => back.Count;
+        public int DrinksInTransit => back.CountOf(ItemType.Ayran);
         public string Describe() => $"{(destination == null ? "-" : IsDrive(destination) ? "drive" : "stall")}:{product}:{back.Count}{(delivering ? "D" : "")}";
 
         public static void Create(Vector3 home, string look, bool animate)

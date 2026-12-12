@@ -10,6 +10,8 @@ namespace DragonKebab
         public float Speed = 1f;
         private float timer;
         private Transform barrel, progress;
+        public int Produced { get; private set; }
+        public int PeakStock { get; private set; }
 
         public static AyranBarrel Create(Transform parent, Vector3 pos)
         {
@@ -37,15 +39,38 @@ namespace DragonKebab
         {
             var cam = Game.I.Cam.transform;
             progress.parent.rotation = cam.rotation;
-            if (Output.IsFull) { SetBar(1f); return; }
+            int stock = Stock(out int demand);
+            PeakStock = Mathf.Max(PeakStock, stock);
+            if (Output.IsFull || stock >= Balance.DrinkTarget(demand)) { SetBar(1f); return; }
             timer += Time.deltaTime * Speed * Desert.AyranBoost;
             SetBar(timer / Balance.AyranTime);
             if (timer < Balance.AyranTime) return;
             timer = 0f;
             Item cup = ItemFactory.Get(ItemType.Ayran, barrel.position + Vector3.up * 0.3f);
             Output.Add(cup, true, 0.6f);
+            Produced++;
+            PeakStock = Mathf.Max(PeakStock, stock + 1);
             Tween.Pop(barrel, 0.08f, 0.2f, barrel.localScale);
             Sfx.Play(Sfx.Drop, 0.15f, 1.5f);
+        }
+
+        private int Stock(out int demand)
+        {
+            var game = Game.I;
+            var counter = game.Counter;
+            var drive = game.Drive;
+            demand = 0;
+            foreach (var customer in counter.Queue)
+                demand += customer.WantsAyran;
+
+            int stock = Output.Count + counter.AyranDisplay.Count + game.Player.Back.CountOf(ItemType.Ayran);
+            if (drive != null && drive.isActiveAndEnabled)
+            {
+                foreach (var car in drive.Cars) demand += car.WantsAyran;
+                stock += drive.Tray.CountOf(ItemType.Ayran);
+            }
+            foreach (var porter in ServicePorter.All) stock += porter.DrinksInTransit;
+            return stock;
         }
 
         private void SetBar(float k)

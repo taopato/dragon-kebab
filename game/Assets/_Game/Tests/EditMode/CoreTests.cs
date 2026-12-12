@@ -169,6 +169,16 @@ namespace DragonKebab.Tests
         }
 
         [Test]
+        public void DrinkProductionKeepsASmallReserveAndCapsQueueDemand()
+        {
+            Assert.AreEqual(2, Balance.DrinkTarget(0));
+            Assert.AreEqual(5, Balance.DrinkTarget(3));
+            Assert.AreEqual(7, Balance.DrinkTarget(20));
+            Assert.GreaterOrEqual(Balance.CounterAyranShelf, Balance.CaravanAyran);
+            Assert.GreaterOrEqual(Balance.DriveAyranShelf, 3);
+        }
+
+        [Test]
         public void OnlyTheStoneOvenRecipesUseDough()
         {
             Assert.AreEqual((2, 1, 3.2f), Balance.RegionalRecipe(ItemType.Adana, RegionTheme.Forest));
