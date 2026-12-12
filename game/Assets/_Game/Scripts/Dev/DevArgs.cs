@@ -364,7 +364,8 @@ namespace DragonKebab
                     + " driveSold=" + Game.I.Drive.Served + " porters=" + ServicePorter.All.Count
                     + " multi=" + Game.I.Counter.MultiOrders + " vip=" + Game.I.Counter.VipServed
                     + " preyNorth=" + Game.I.Forest.Living(World.Area.Forest) + " preyEast=" + Game.I.Forest.Living(World.Area.East)
-                    + " preyWest=" + Game.I.Forest.Living(World.Area.West) + " preyDeep=" + Game.I.Forest.Living(World.Area.Deep));
+                    + " preyWest=" + Game.I.Forest.Living(World.Area.West) + " preyDeep=" + Game.I.Forest.Living(World.Area.Deep)
+                    + " drinkProduced=" + Game.I.Ayran.Produced + " drinkPeak=" + Game.I.Ayran.PeakStock + " drinkSold=" + Game.I.DrinksServed);
                 Application.Quit();
             }
         }

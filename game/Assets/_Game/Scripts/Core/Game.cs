@@ -27,6 +27,7 @@ namespace DragonKebab
         public Barracks Barracks;
         public MeatDepot Depot;
         public int MeatHarvested { get; private set; }
+        public int DrinksServed { get; set; }
 
         public int MeatSpoiled { get; private set; }
         public void RecordHarvest(int meat) => MeatHarvested += meat;

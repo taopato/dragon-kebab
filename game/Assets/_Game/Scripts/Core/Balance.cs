@@ -274,9 +274,12 @@ namespace DragonKebab
         public static readonly int[] MapChestRewards = { 90, 150, 240, 360 };
 
         public const int AyranPrice = 3;
-        public const float AyranTime = 2.4f;
-        public const int AyranCap = 12;
-        public const int DriveAyranShelf = 6;
+        public const float AyranTime = 6.5f;
+        public const int AyranCap = 3, CounterAyranShelf = 4, DriveAyranShelf = 3;
+        public const int DrinkReserve = 2, DrinkNetworkCap = 7;
+
+        public static int DrinkTarget(int pendingOrders)
+            => DrinkReserve + Mathf.Clamp(pendingOrders, 0, DrinkNetworkCap - DrinkReserve);
         public const float CarInterval = 11f;
         public const int MaxCars = 3;
 
@@ -353,7 +356,7 @@ namespace DragonKebab
         public const int LavaDamage = 6;
 
         // Desert caravan (ANALIZ §4.3): heat wears patience; caravans bring big orders; an oasis spring helps.
-        public const float DesertPatienceDrain = 1.25f, SpringAyranBoost = 1.5f;
+        public const float DesertPatienceDrain = 1.25f, SpringAyranBoost = 1.22f;
         public const float CaravanFirst = 55f, CaravanInterval = 70f, CaravanPatience = 2f;
         public const int CaravanOrder = 5, CaravanAyran = 2, CaravanTip = 25, SpringPrice = 220;
         public static Vector3 SpringPos => RegionProfile.Current.Feature;

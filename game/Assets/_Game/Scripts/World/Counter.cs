@@ -93,7 +93,7 @@ namespace DragonKebab
         public void EnableAyran()
         {
             SellsAyran = true;
-            AyranDisplay.Capacity = 12;
+            AyranDisplay.Capacity = Balance.CounterAyranShelf;
         }
 
         public void EnableAdana() => AdanaDisplay.Capacity = Balance.CounterCap;
@@ -140,6 +140,7 @@ namespace DragonKebab
             game.FinishOrder(patienceRatio);
             int basePrice = Balance.OrderValue(dish, count, ayrans, 0, game.KebabPrice, specialty);
             game.Save.RecordOfflineSale(basePrice);
+            game.DrinksServed += ayrans;
             int total = Balance.OrderPayment(basePrice, tip, patienceRatio, game.HappyStreak, game.IncomeMultiplier);
             if (patienceRatio > Balance.FastServiceRatio) game.RecordFastService();
             if (patienceRatio > Balance.FastServiceRatio)

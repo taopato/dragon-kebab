@@ -60,6 +60,9 @@ namespace DragonKebab
             int meat = back.CountOf(ItemType.Meat);
             var counter = g.Counter;
             if (counter.CanReceive(back)) { Doing = "stock"; return counter.StockZone.transform.position; }
+            if (ServicePorter.All.Count == 0 && g.Ayran.isActiveAndEnabled && !g.Ayran.Output.IsEmpty
+                && back.CanAccept(ItemType.Ayran) && counter.OrderNeeds(ItemType.Ayran))
+            { Doing = "take drinks"; return g.Ayran.OutZone.transform.position; }
             if (g.Drive != null && g.Drive.isActiveAndEnabled && g.Drive.MoneyPile.Count > 0) { Doing = "drive money"; return g.Drive.MoneyZone.transform.position; }
             foreach (var d in g.Unlocks.VisiblePads())
                 if (g.Economy.Money >= d.Pad.Remaining) { Doing = "unlock " + d.Id; return d.PadPos; }
