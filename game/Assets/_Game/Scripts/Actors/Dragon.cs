@@ -80,21 +80,12 @@ namespace DragonKebab
             d.Home = kind == DragonKind.Brute ? World.Area.Deep : World.AreaOf(pos);
             d.seed = Random.Range(0f, 100f);
             var s = SpecOf(kind);
-            if (Regions.PlayingIndex > 0)
+            if (DragonSpecies.Applies)
             {
-                var profile = RegionProfile.Current;
-                Color regional = Art.Hex(profile.Dye);
-                foreach (string key in new List<string>(s.Paint.Keys))
-                    if (key != "Eyes" && key != "Black")
-                        s.Paint[key] = Color.Lerp(s.Paint[key], regional, kind == DragonKind.Elder ? 0.25f : 0.62f);
-                s.Body = Color.Lerp(s.Body, regional, 0.62f);
-                s.Height *= profile.BeastScale;
-                if (kind == DragonKind.Lizard && RegionProfile.Theme == RegionTheme.Desert)
-                {
-                    s.Model = "Trex";
-                    s.Paint["Green"] = Art.Hex("#D0A365");
-                    s.Paint["LightGreen"] = Art.Hex("#E8CA8B");
-                }
+                // Each region has its own species: palette here, body shape and horns/spikes in Build.
+                s.Height *= RegionProfile.Current.BeastScale;
+                if (kind == DragonKind.Lizard && RegionProfile.Theme == RegionTheme.Desert) s.Model = "Trex";
+                s.Body = DragonSpecies.Recolor(kind, s.Model, s.Paint, s.Body);
             }
             d.MaxHp = d.Hp = s.Hp;
             d.Tier = s.Tier;
@@ -130,6 +121,7 @@ namespace DragonKebab
             hover = Art.Empty("Hover", transform).transform;
             puppet = Puppet.Create(hover, s.Model, s.Height);
             puppet.Paint(s.Paint);
+            if (DragonSpecies.Applies) DragonSpecies.Decorate(puppet, s.Model, s.Height);
             if (flying) { walkState = runState = "Flying"; attackState = "Attack"; hover.localPosition = Vector3.up * s.Height * 0.25f; }
             else { walkState = "Walk"; runState = "Run"; attackState = "Attack"; }
             puppet.Loop(flying ? "Flying" : "Idle");
