@@ -309,3 +309,18 @@ Durum: ⏳ sırada · 🔧 yapılıyor · ✅ bitti (commit).
 Uygulama sırası: G1 → G4 → G2a → G2b → G6 → G5 → G3 → G7 → TestFlight. Her madde ayrı commit; EditMode yeşil, `--fresh --autoplay` koşusunda kayıp ≤ 2, takılma 0.
 
 **Durum (2026-12-12 akşam, Claude):** ✅ hepsi yapıldı. G1 + G4 + G2a + G2b + G6 `46fca1d`, G5 `5e8d6c2`, G3 `471d566`, G7 `399f7c4`. Yerleşim denetleyici: `python tools/layout_check.py` (0 sorun). G3 için ek CC0 modeller (Stegosaurus, Triceratops, Parasaurolophus, Apatosaurus, Yarasa; ~5,2 MB) Tarık onay verirse eklenir.
+
+---
+
+## 7. Son TestFlight geri bildirimi · uygulama sırası
+
+| Adım | Geri bildirim | Kabul ölçütü | Durum |
+|---|---|---|---|
+| H1 | Aç kapa ile fazla altın, ucuz çalışan ve elmasla hızlı geçiş | Kısa aradan ödül yok. İki saatlik kazanç sınırlı, tekrar giriş ödülü çoğaltmaz. Personel yatırımı ve pazar ödülleri bölge fiyatlarında ölçülür. Eski kayıtların ödenmiş bakiyesi ve açılışları korunur. | Sırada |
+| H2 | Av alanları hemen boşalıyor | İlk av erişilebilir. Kuzey ve açık yan sahalarda ayrı stok ve adil yenilenme. 5 dakika boyunca takılma ve spawn hatası kontrolü. | Sırada |
+| H3 | İçecek çok hızlı üretiliyor ve yığılıyor | Daha yavaş üretim, raf sınırları ve toplam stok/talep freni. Tezgâh, kervan ve araç siparişleri servis edilebilir. | Sırada |
+| H4 | Aralıklı ekran bozulması | Claude’un zemin saydamlık sırası düzeltmesi incelenir. Açılış, yürüyüş, menü ve kamera geçişlerinde Windows çekimleri ile telefon doğrulaması ayrı kaydedilir. | Sırada |
+| H5 | Haritanın sonunda gelecek bölgeler görünmüyor | Son adaya erişince ve fethettikten sonra TR/EN kalıcı “Yeni bölgeler yakında” kartı öğesi görünür. | Sırada |
+| H6 | İş listesi ve yayımlama | Claude ve Codex commit’leri, tamamlananlar, bağımlılıklar ve yeni TestFlight yapı numarası bu plana ve günlüğe yazılır. | Sırada |
+
+**Başlangıç durumu.** Claude'un G1–G7 işleri ana dalda. `80e660d` köy kasası geçişini düzeltti. `77fb53d` lisanslı yeni modeller ve gerçek AdMob yapılandırmasını ekledi. `2172b78` zemin işaretlerinin saydamlık sırasını sabitledi. Bu commit’i içeren TestFlight `1797096363`, Apple tarafından doğrulandı. [GitHub Actions](https://github.com/taopato/dragon-kebab/actions/runs/49003956207)

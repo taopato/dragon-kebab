@@ -214,13 +214,16 @@ namespace DragonKebab.Tests
             Assert.AreEqual(3, Balance.GemUnlockPrice(100, 50, 1));
             Assert.AreEqual(6, Balance.GemUnlockPrice(800, 700, 1));
             Assert.AreEqual(30, Balance.GemUnlockPrice(9999, 9999, 1));
+            Assert.AreEqual(0, Balance.GemUnlockPrice(400, 301, 1, true));
+            Assert.AreEqual(9, Balance.GemUnlockPrice(400, 300, 1, true));
         }
 
         [Test]
         public void CoinBundleTracksIncomeAndChefColorsKeepOwnership()
         {
-            Assert.AreEqual(1200, Balance.GemCoinBundle(2));
-            Assert.AreEqual(6000, Balance.GemCoinBundle(10));
+            Assert.AreEqual(60, Balance.GemCoinBundle(0.1, "forest"));
+            Assert.AreEqual(180, Balance.GemCoinBundle(10, "forest"));
+            Assert.AreEqual(372, Balance.GemCoinBundle(10, "peak"));
             var save = new SaveData();
             save.InitializeGemWallet();
             Assert.IsFalse(save.gemMarketIntroduced);
@@ -452,40 +455,44 @@ namespace DragonKebab.Tests
         }
 
         [Test]
-        public void OfflineCoinsRequiresBothWorkersAndAValidCheckpoint()
+        public void OfflineCoinsRequireTheFullStaffedChainAndARealAbsence()
         {
-            long now = new DateTime(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc).Ticks;
-            var save = new SaveData { lastSavedUtcTicks = now - TimeSpan.TicksPerHour };
-            save.Unlock("cook");
-            Assert.AreEqual(0, Balance.OfflineCoins(save, now));
-            save = new SaveData { lastSavedUtcTicks = now - TimeSpan.TicksPerHour };
+            long before = new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc).Ticks;
+            var save = new SaveData { lastSavedUtcTicks = before };
             save.Unlock("cashier");
-            Assert.AreEqual(0, Balance.OfflineCoins(save, now));
             save.Unlock("cook");
-            Assert.AreEqual(0, Balance.OfflineCoins(save, save.lastSavedUtcTicks));
-            Assert.AreEqual(0, Balance.OfflineCoins(save, save.lastSavedUtcTicks - 1));
-
-            var legacy = SaveData.FromJson("{\"money\":42,\"unlocked\":[\"cook\",\"cashier\"]}");
-            Assert.AreEqual(42, legacy.money);
-            Assert.AreEqual(0, Balance.OfflineCoins(legacy, now));
+            save.RecordOfflineSale(2000);
+            Assert.AreEqual(0, save.offlineSaleCoins);
+            Assert.AreEqual(0, Balance.OfflineCoins(save, before + TimeSpan.TicksPerHour));
+            save.Unlock("chef1");
+            save.Unlock("barracks");
+            save.Unlock("supply");
+            save.RecordOfflineSale(2000);
+            Assert.AreEqual(0, Balance.OfflineCoins(save, before + TimeSpan.FromMinutes(9).Ticks));
+            Assert.AreEqual(0, Balance.OfflineCoins(save, before));
+            Assert.AreEqual(0, Balance.OfflineCoins(save, before - 1));
         }
 
         [Test]
-        public void OfflineCoinsPaysHalfTheEstimateForAtMostTwoHours()
+        public void OfflineCoinsCapTwoHoursAndSpendCreditBeforeAnImmediateReopen()
         {
-            long now = new DateTime(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc).Ticks;
-            var save = new SaveData { lastSavedUtcTicks = now };
-            save.Unlock("cook");
-            save.Unlock("cashier");
-            save.Unlock("grill2");
-            double unitDemand = ((1d - Balance.KnightChance) * 1.5d + Balance.KnightChance * 4d) / Balance.CustomerInterval;
-            double tips = Balance.KnightChance * 2d / Balance.CustomerInterval;
-            int oneHour = (int)Math.Floor((unitDemand * Balance.KebabPrice + tips) * 1800d);
-            int twoHours = (int)Math.Floor((unitDemand * Balance.KebabPrice + tips) * 3600d);
-            Assert.AreEqual(oneHour, Balance.OfflineCoins(save, now + TimeSpan.TicksPerHour));
-            Assert.AreEqual(twoHours, Balance.OfflineCoins(save, now + 2 * TimeSpan.TicksPerHour));
-            Assert.AreEqual(twoHours, Balance.OfflineCoins(save, now + 10 * TimeSpan.TicksPerHour));
-            Assert.AreEqual(0, Balance.OfflineCoins(SaveData.FromJson(save.ToJson()), now));
+            long before = new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc).Ticks;
+            var save = new SaveData { lastSavedUtcTicks = before };
+            foreach (string id in new[] { "cashier", "chef1", "cook", "supply", "barracks" }) save.Unlock(id);
+            save.RecordOfflineSale(2000);
+            long twoHours = before + 2 * TimeSpan.TicksPerHour;
+            Assert.AreEqual(60, Balance.OfflineCoins(save, twoHours));
+            save.AccrueOffline(twoHours);
+            Assert.AreEqual(60, save.offlineUnclaimed);
+            Assert.AreEqual(0, save.offlineSaleCoins);
+            save.lastSavedUtcTicks = twoHours;
+            save = SaveData.FromJson(save.ToJson());
+            save.offlineUnclaimed = 0;
+            Assert.AreEqual(0, Balance.OfflineCoins(save, twoHours + TimeSpan.FromSeconds(30).Ticks));
+            Assert.AreEqual(0, Balance.OfflineCoins(save, twoHours + 2 * TimeSpan.TicksPerHour));
+            save.offlineUnclaimed = 9000;
+            save.AccrueOffline(twoHours);
+            Assert.AreEqual(60, save.offlineUnclaimed);
         }
 
         [Test]

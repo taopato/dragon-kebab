@@ -9,7 +9,22 @@ namespace DragonKebab
     public sealed class SaveData
     {
         public int version = 1;
-        public int money, offlineUnclaimed;
+        public int money, offlineUnclaimed, offlineSaleCoins;
+
+        public void RecordOfflineSale(int baseCoins)
+        {
+            if (baseCoins <= 0 || !Balance.CanRunOffline(this)) return;
+            offlineSaleCoins = (int)Math.Min((long)offlineSaleCoins + baseCoins,
+                Balance.OfflineCap(region) * Balance.OfflineSaleCoinsPerCredit);
+        }
+
+        public void AccrueOffline(long nowUtcTicks)
+        {
+            offlineUnclaimed = Mathf.Clamp(offlineUnclaimed, 0, Balance.OfflineCap(region));
+            int award = Balance.OfflineCoins(this, nowUtcTicks);
+            offlineUnclaimed += award;
+            offlineSaleCoins -= award * Balance.OfflineSaleCoinsPerCredit;
+        }
         public int diamonds;
         public bool gemWalletInitialized, gemEmblem, gemMarketIntroduced;
         public int chefColor, ownedChefColors;
@@ -109,7 +124,7 @@ namespace DragonKebab
         {
             public string id;
             public bool saved;
-            public int wave, kebabs, questIndex, questProgress, fireWood, stars, money;
+            public int wave, kebabs, questIndex, questProgress, fireWood, stars, money, offlineSaleCoins;
             public int questKind = -1;
             public string questUnlock;
             public List<string> unlocked, partialIds;
@@ -140,7 +155,8 @@ namespace DragonKebab
             old.questUnlock = questUnlock;
             old.fireWood = fireWood;
             // Unclaimed raid loot and offline earnings are banked into the village they were earned in.
-            old.money = (int)Math.Min((long)money + pendingRaidCoins + offlineUnclaimed, int.MaxValue);
+            old.money = (int)Math.Min((long)money + pendingRaidCoins + Mathf.Clamp(offlineUnclaimed, 0, Balance.OfflineCap(current)), int.MaxValue);
+            old.offlineSaleCoins = offlineSaleCoins;
             offlineUnclaimed = 0;
             AddGems(pendingRaidGems);
             pendingRaidGems = 0;
@@ -163,6 +179,7 @@ namespace DragonKebab
             fireWood = restore ? next.fireWood : -1;
             // Every village keeps its own purse: a new region always starts from zero coins.
             money = restore ? next.money : 0;
+            offlineSaleCoins = restore ? next.offlineSaleCoins : 0;
             pendingRaidCoins = 0;
             tutorialStep = (int)Tutorial.Stage.Complete;
         }

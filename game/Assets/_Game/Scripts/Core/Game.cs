@@ -49,7 +49,7 @@ namespace DragonKebab
         // Nobody walks away while the player still runs the stall alone (hunting, cooking and selling):
         // patience starts to count once a cashier is hired.
         public bool ProtectsCustomerPatience => Time.time < Balance.TutorialPatienceTime || !Tutorial.IsComplete
-            || (Unlocks != null && !Unlocks.IsUnlocked("cashier"));
+            || (Unlocks != null && (!Unlocks.IsUnlocked("cashier") || !Unlocks.IsUnlocked("chef1")));
 
         public void FinishOrder(float patienceRatio)
         {
@@ -295,7 +295,7 @@ namespace DragonKebab
                 Drive.Cashier = CreateCashier(root, DriveThru.Window(Balance.DriveCashierOffset), a);
                 ServicePorter.Create(Drive.WindowZone.transform.position, "character-female-b", a);
             }, () => u.IsUnlocked("chef3"));
-            u.Add("soldier2", "u.soldier", 220, World.BarracksPos + new Vector3(0, 0, -4.7f), a => Barracks.Recruit(a));
+            u.Add("soldier2", "u.soldier", Balance.SecondSoldierPrice, World.BarracksPos + new Vector3(0, 0, -4.7f), a => Barracks.Recruit(a));
             u.Add("west", "u.west", Balance.WestGroundPrice, Balance.WestGroundPad, a => World.OpenSide(false, a, root),
                 () => u.IsUnlocked("east"));
             u.Add("deep", "u.deep", 500, new Vector3(0, 0, 27.2f), a =>
@@ -309,7 +309,7 @@ namespace DragonKebab
                 () => Save.GetPaid("cook2") > 0);
             u.Add("supply2", "u.supply2", Balance.SupplyPorter2Price, Balance.SupplyPorter2Pad,
                 a => SupplyPorter.Create(Depot, Balance.SupplyPorter2Pad, "character-female-e", a), () => u.IsUnlocked("drive") && u.IsUnlocked("barracks"));
-            u.Add("soldier3", "u.soldier", 400, World.BarracksPos + new Vector3(0, 0, -4.7f), a => Barracks.Recruit(a));
+            u.Add("soldier3", "u.soldier", Balance.ThirdSoldierPrice, World.BarracksPos + new Vector3(0, 0, -4.7f), a => Barracks.Recruit(a));
             // Region finale: once the village is complete, pay at the gate to call the Dragon King.
             u.Add("king", "u.king", Balance.KingPrice, World.GatePos + new Vector3(0f, 0f, -2.8f), a =>
             {
@@ -482,9 +482,14 @@ namespace DragonKebab
             }
             long now = DateTime.UtcNow.Ticks;
             int before = Save.offlineUnclaimed;
-            int earned = Balance.OfflineCoins(Save, now);
-            pendingOfflineCoins = (int)Math.Min((long)before + earned, int.MaxValue);
-            if (!WriteSave(now)) pendingOfflineCoins = Save.offlineUnclaimed = before;
+            int previousCredit = Save.offlineSaleCoins;
+            Save.AccrueOffline(now);
+            pendingOfflineCoins = Save.offlineUnclaimed;
+            if (!WriteSave(now))
+            {
+                pendingOfflineCoins = Save.offlineUnclaimed = before;
+                Save.offlineSaleCoins = previousCredit;
+            }
         }
 
         public bool ClaimOffline(bool doubled)

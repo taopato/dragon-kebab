@@ -128,7 +128,7 @@ namespace DragonKebab
                 else SetPurchasePrice(colors[i], Balance.ChefEmblemGems);
             }
 
-            coins.Description.text = Loc.F("gems.coins.desc", Ui.Money(Balance.GemCoinBundle(game.StallIncomePerSecond)));
+            coins.Description.text = Loc.F("gems.coins.desc", Ui.Money(Balance.GemCoinBundle(game.StallIncomePerSecond, game.Save.region)));
             SetPurchasePrice(coins, Balance.GemCoinCost);
 
             bool showAd = game.Tutorial != null && game.Tutorial.IsComplete && Time.time >= Balance.GemAdMinTime;
@@ -165,7 +165,7 @@ namespace DragonKebab
             {
                 if (game.Save.TrySpendGems(Balance.GemCoinCost))
                 {
-                    game.Economy.Add(Balance.GemCoinBundle(game.StallIncomePerSecond));
+                    game.Economy.Add(Balance.GemCoinBundle(game.StallIncomePerSecond, game.Save.region));
                     game.SaveNow();
                 }
                 else ShowFeedback("gems.low");
