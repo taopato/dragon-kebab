@@ -12,7 +12,7 @@ namespace DragonKebab
     //   each point like a thumb would and logs where the player gets stuck)
     public sealed class DevArgs
     {
-        public bool Fresh, Autoplay, Mute, UnlockAll, SkipTutorial, ExportStoreShots;
+        public bool Fresh, Autoplay, Mute, UnlockAll, SkipTutorial, ExportStoreShots, Profile;
         public float TimeScale = 1f, QuitAfter = -1f;
         public int Money;
         public Vector3? PlayerPos;
@@ -47,6 +47,7 @@ namespace DragonKebab
                 {
                     case "--fresh": a.Fresh = true; break;
                     case "--store-shots": a.ExportStoreShots = true; break;
+                    case "--profile": a.Profile = true; break;
                     case "--autoplay": a.Autoplay = true; break;
                     case "--mute": a.Mute = true; break;
                     case "--unlock-all": a.UnlockAll = true; break;
@@ -116,6 +117,25 @@ namespace DragonKebab
     public sealed class DevRunner : MonoBehaviour
     {
         private int shot, collisionSamples, insideSolidFrames, meatSamples, meatMismatches;
+        private Unity.Profiling.ProfilerRecorder drawCalls, allocations;
+        private long totalDrawCalls, totalAllocated;
+        private int profileFrames;
+        private double profileSeconds;
+
+        private void SampleProfile()
+        {
+            if (Time.unscaledTime < 3f) return;
+            profileFrames++;
+            profileSeconds += Time.unscaledDeltaTime;
+            if (drawCalls.Valid) totalDrawCalls += drawCalls.LastValue;
+            if (allocations.Valid) totalAllocated += allocations.LastValue;
+        }
+
+        private void OnDestroy()
+        {
+            if (drawCalls.Valid) drawCalls.Dispose();
+            if (allocations.Valid) allocations.Dispose();
+        }
         private float nextMeatSample;
         private int frame, stuckEvents, walkIndex;
         private float nextFrame, pushTime, moved, walkStarted;
@@ -186,6 +206,11 @@ namespace DragonKebab
 
         private void Start()
         {
+            if (Debug.isDebugBuild && Game.Dev.Profile)
+            {
+                drawCalls = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count", 1);
+                allocations = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame", 1);
+            }
             if (Game.Dev.PlayerPos.HasValue)
             {
                 Game.I.Player.Warp(Game.Dev.PlayerPos.Value);
@@ -276,6 +301,7 @@ namespace DragonKebab
         private void Update()
         {
             var dev = Game.Dev;
+            if (Debug.isDebugBuild && dev.Profile) SampleProfile();
             if (Debug.isDebugBuild && dev.MarketAt >= 0f && Time.time >= dev.MarketAt)
             {
                 dev.MarketAt = -1f;
@@ -366,6 +392,8 @@ namespace DragonKebab
                     + " preyNorth=" + Game.I.Forest.Living(World.Area.Forest) + " preyEast=" + Game.I.Forest.Living(World.Area.East)
                     + " preyWest=" + Game.I.Forest.Living(World.Area.West) + " preyDeep=" + Game.I.Forest.Living(World.Area.Deep)
                     + " drinkProduced=" + Game.I.Ayran.Produced + " drinkPeak=" + Game.I.Ayran.PeakStock + " drinkSold=" + Game.I.DrinksServed);
+                if (dev.Profile && profileFrames > 0 && profileSeconds > 0d)
+                    Debug.Log(FormattableString.Invariant($"[Dev] perf fps={profileFrames / profileSeconds:F1} draws={(drawCalls.Valid ? totalDrawCalls / profileFrames : -1)} gcBytes={(allocations.Valid ? totalAllocated / profileFrames : -1)} samples={profileFrames}"));
                 Application.Quit();
             }
         }

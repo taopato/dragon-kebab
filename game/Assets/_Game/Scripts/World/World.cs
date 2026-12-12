@@ -249,13 +249,16 @@ namespace DragonKebab
                 Art.Model("Kenney/Nature/plant_bushLarge", root, c + new Vector3(1.1f, 0, -0.6f), 0.9f, (float)rng.NextDouble() * 360f);
                 Art.Model("Kenney/Nature/rock_smallC", root, c + new Vector3(-0.9f, 0, -0.8f), 0.5f, (float)rng.NextDouble() * 360f);
             }
+            var flora = Art.Empty("Batched ground flora", root).transform;
             string[] small = { "grass", "grass_large", "flower_redA", "flower_yellowA", "mushroom_red", "mushroom_redGroup", "plant_bush", "rock_smallA" };
             for (int i = 0; i < 60; i++)
             {
                 float x = -10.5f + (float)rng.NextDouble() * 21f;
                 float z = 8.5f + (float)rng.NextDouble() * 20f;
                 string n = small[rng.Next(small.Length)];
-                Art.Model("Kenney/Nature/" + n, root, new Vector3(x, 0, z), n.StartsWith("rock") || n.StartsWith("plant") ? 0.45f : 0.3f, (float)rng.NextDouble() * 360f);
+                var groundProp = Art.Model("Kenney/Nature/" + n, flora, new Vector3(x, 0, z),
+                    n.StartsWith("rock") || n.StartsWith("plant") ? 0.45f : 0.3f, (float)rng.NextDouble() * 360f);
+                Art.SetLayerShadows(groundProp, false);
             }
             Art.Model("Kenney/Nature/log_stack", root, new Vector3(9.2f, 0, 17f), 0.9f, 20f);
             Art.Model("Kenney/Nature/stump_round", root, new Vector3(-8.8f, 0, 21f), 0.5f);
