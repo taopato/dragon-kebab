@@ -81,7 +81,7 @@ Kurallar:
 
 ### P0 — Yayın engelleri ve görünür kusurlar (önce bunlar)
 
-**P0-1 · Elmas Pazarı'nı UiKit kart diline taşı (K1, K2, K9)**
+**P0-1 · Elmas Pazarı'nı UiKit kart diline taşı (K1, K2, K9)** ✅ (`8788b67`)
 - Panel, Ayarlar ve Demirci paneliyle aynı aile olmalı:
   - `UiKit` kart, `SheetHeader` kurdelesi;
   - satır kartları (sol ikon, ortada ad + açıklama, sağda fiyat düğmesi);
@@ -253,6 +253,8 @@ Her bölgede 3 yıldız:
 
 ## 5. Sıradaki adım
 
-Codex **P0-1**'den başlar. Her madde bitince:
+**P0-1 tamamlandı (`8788b67`).** EditMode 39/39. Windows çekimlerinde Türkçe ve İngilizce kartlar, satın alma sonrası 20→8 elmas, yetersiz bakiye ve günlük video sınırı doğrulandı. Sınır dolduğunda gri düğme her iki dilde de panelin altında mesaj gösterdi. Çekimler `Artifacts/shots/p0-1-market-en/`, `p0-1-market-tr/` ve `p0-1-final-limit-{tr,en}/` altında.
+
+**Sıradaki madde P0-2 · Elmasa anlam ver.** Her madde bitince:
 1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
 2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
