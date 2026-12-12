@@ -45,7 +45,7 @@ Dinazorlar zaten raptor ve büyük av olarak bulunuyor. Sonraki kaynak için der
 
 ## Yayın kontrolü
 
-Önceki TestFlight çalışması tamamlandıktan sonra aynı özel repo ve mevcut GitHub Actions üzerinden yeni export. App Store işleme ve iç test grubu erişimi yeşil görüldüğünde tamam sayılır. Android ARM64 APK cihaz testi ve sonrasında Play için AAB, depo dışında saklanan yayın imzasıyla hazırlanır. Üretim mağaza sürümü için iOS ve Android'de temiz kurulum, mevcut kayıt geçişi, gerçek Kral savaşı, haritadan seyahat, reklam ve satın alma sandbox kontrolleri gerekir.
+Önceki TestFlight çalışması tamamlandıktan sonra aynı herkese açık depo ve mevcut GitHub Actions üzerinden yeni export. App Store işleme ve iç test grubu erişimi yeşil görüldüğünde tamam sayılır. Android ARM64 APK cihaz testi ve sonrasında Play için AAB, depo dışında saklanan yayın imzasıyla hazırlanır. Üretim mağaza sürümü için iOS ve Android'de temiz kurulum, mevcut kayıt geçişi, gerçek Kral savaşı, haritadan seyahat, reklam ve satın alma sandbox kontrolleri gerekir.
 
 ## Uygulama kaydı
 

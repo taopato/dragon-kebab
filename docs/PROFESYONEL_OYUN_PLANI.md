@@ -1,0 +1,258 @@
+# Dragon Kebab — Profesyonel oyun planı ve Codex devri
+
+**Tarih:** 2026-12-12 (Türkiye saati)
+**Yazan:** Claude
+**İncelenen:** Codex'in `4de6f4a`, `9ccf478`, `9dc39ba`, `812da10` commit'leri.
+**Doğrulama:**
+- EditMode testleri 39/39 geçti.
+- Sıfır kayıt ile `--autoplay` 155 sn koşuldu: 21 satış, 0 kayıp, 0 takılma, `insideSolid` 0.
+- Ekran görüntüleri incelendi: `Artifacts/shots/review_fresh/`, Codex'in `Tas-Firin-Avlusu.png`, `Elmas-Pazari.png`, `Bolge-Gecisi.png`, `Yeni-Rotalar.png`.
+
+**Hedef (Tarık):** App Store ve Google Play'e çıkacak, oynanabilir, **sıkıcı olmayan**, profesyonel görünen bir oyun.
+
+Bu belge Codex'in sıradaki iş listesidir. Sıra **P0 → P1 → P2 → P3**. Her madde ayrı bir commit olur. Her commit'ten sonra defter güncellenir: `C:\EvArkadasimProje\GitHubRepos\EJDERHA_KEBAPCISI_PROJE.md` §11 ve §13.
+
+---
+
+## 1. Codex'in işi: değerlendirme
+
+### 1.1 İyi olanlar (korunacak)
+
+- **`RegionProfile`:** Bölge başına yerleşim, av sayısı, kuyruk, yol yönü, şef ve köylü kıyafeti tek yerde toplanmış. Doğru yaklaşım.
+- **Gerçek Kral dövüşü ve GİT ile bölge geçişi** test edilmiş. Elmaslar kayıtta doğru taşınıyor.
+  - `SaveData.InitializeGemWallet` eski kayıtlara da bölge ödülünü veriyor.
+- **Fırın avlusu:** Orman ve Çöl'de bölgeye özgü bir yemek zinciri var. Fikir doğru.
+- **Harita metinleri:** "New region unlocked", "Completed" kartları ve Peak sonrası "yeni rotalar" metni temiz.
+- **Testler:** Testler 39'a çıktı ve ekonomi fonksiyonları (`TrySpendGems`, `CanEarnGemAd`) test ediliyor.
+- **Android:** Simge ve APK imza/hizalama kontrolleri tamam.
+
+### 1.2 Düzeltilmesi gerekenler (Codex'in işinden)
+
+| # | Sorun | Neden önemli | Dosya |
+|---|---|---|---|
+| K1 | **Elmas Pazarı ham görünüyor.** Düz koyu panel, düz mavi düğmeler; UiKit kart dilini (parşömen kart, kırmızı başlık kurdelesi, kabartmalı düğme) kullanmıyor. | Oyunun geri kalanı kart dilinde, bu panel "yarım kalmış" görünüyor. | `UI/GemMarket.cs` |
+| K2 | **"Diamond packs are being prepared" yazısı oyuncuya görünüyor.** | Apple 2.1 (eksik özellik) reddi riski. Yayında yer tutucu metin olmaz. | `UI/GemMarket.cs`, `Core/Loc.cs` (`gems.pending`) |
+| K3 | **Elmasın anlamı zayıf.** Harcama yeri yalnız iki şey: 12 elmasa şapkada küçük bir küp, 15 elmasa 150 para. 150 para Ejder Dağı'nda (fiyatlar ×1,6⁴ ≈ ×6,5) neredeyse değersiz. | Oyuncu elması biriktirmek için sebep görmez; ikinci para birimi boşa gider. | `Core/Balance.cs` (`GemCoinReward`), `UI/GemMarket.cs` |
+| K4 | **Elmas sayacı ilk saniyeden HUD'da (20).** | Yeni oyuncu henüz ne olduğunu bilmediği bir şeyle karşılaşıyor. Üst bar kalabalık. | `UI/Hud.cs` |
+| K5 | **Bölge silahları ilkel küplerden yapılmış** (`RegionalArt.Weapon`). Orman'da Kenney silah modelleri var. | Sonraki bölgelerde silah daha ucuz görünüyor; oyuncu ilerledikçe görsel kalite düşmemeli. | `World/RegionalArt.cs` |
+| K6 | **Fırın avlusu yarım görünüyor.** Taş zeminin kenarı düzensiz yama gibi; tabelalar küçük ve sade; avlu kenarında araba ve ağaçlar üst üste. | Yeni bir alanın açılması "ödül" gibi hissettirmeli. | `World/DoughBench.cs`, `World/World.cs`, `World/VillageArt.cs` |
+| K7 | **"Village is safe" HUD'da iki satıra kırılıyor** (İngilizce). | İlk kurulum artık İngilizce; ilk ekranda taşan yazı amatör görünür. | `UI/Hud.cs`, `Core/Loc.cs` |
+| K8 | **Seri çarpanı cihaz diline göre yazılıyor.** Türkçe Windows'ta İngilizce oyunda "×1,10" çıkıyor (`ToString("×0.00")` kültürden bağımsız değil). | Dil karışıklığı. | `UI/Hud.cs:467` |
+| K9 | **Pazardaki reklam satırı:** limit dolunca dokunmak hiçbir şey yapmıyor. Geri bildirim yok. | Küçük ama "bozuk düğme" hissi verir. | `UI/GemMarket.cs` |
+| K10 | ✅ (Claude düzeltti) **Belgelerde depo "özel" yazıyordu.** Depo Tarık'ın kararıyla **herkese açık**. | Yanlış bilgi, gizli bilginin depoya girmesine yol açabilir. | Codex devir belgesi, defter §11 |
+| K11 | Bölge profili sayıları (`Prey 5, Whelps 2...`) `Balance` dışında, sabit kodda. | Denge turu yaparken tek kaynaktan bakılamıyor. | `Core/RegionProfile.cs` |
+
+---
+
+## 2. Oyun neden sıkıcı olabilir? (oynayarak tespit)
+
+Sıfır kayıtla oynayınca gözlenenler, türdeki başarılı oyunlarla karşılaştırarak:
+
+1. **Köy boş görünüyor.** Avlu çok büyük, turuncu taş bir düzlük. 150. saniyede ekranda 2 ızgara ve bir sürü boş taş var.
+   - Türdeki oyunlarda ekran hep dolu: süs, insan, hareket, ışık.
+2. **Açılış kareleri okunmuyor.** "Grill #1 Chef 100" yazısı çok küçük. Neyin açılacağı uzaktan anlaşılmıyor.
+   - Kilitli şeyin silueti/hayaleti de yok.
+3. **Her bölge aynı açılış sırasıyla sıfırdan başlıyor.** Beş bölge × aynı 15–20 açılış tekrarı orta oyunda sıkıcılığın 1 numaralı sebebi.
+   - Bölgenin özel kuralı (ateş, kervan, odun) ilk dakikada ortaya çıkmalı.
+   - Sonraki bölgeler daha hızlı kurulmalı.
+4. **Dalgalar birbirinin aynı.** Her 100 sn aynı karışım geliyor.
+   - Dalga ödülü, dalga önizlemesi ve ara patron yok.
+5. **Geri dönme sebebi zayıf.**
+   - Çevrimdışı kazanç sadece bir toast; 2× reklam teklifi yok.
+   - Günlük ödül yok, günlük görev yok.
+6. **"2× Income" reklam düğmesi 40. saniyede çıkıyor.** Oyuncu daha oyunu tanımadan reklam teklif etmek ucuz hissettirir.
+7. **His (juice) eksikleri.**
+   - Titreşim yok.
+   - Para HUD'a uçmuyor (kontrol et).
+   - Açılış tamamlanınca bina "inşa olma" animasyonu yeterince büyük değil.
+8. **Kral dövüşü** sıradan bir dalga gibi. Final anı "büyük" hissettirmeli.
+
+---
+
+## 3. Codex iş listesi (öncelik sırası)
+
+Kurallar:
+- Her madde ayrı commit.
+- Kabul ölçütleri sağlanmadan sonraki maddeye geçilmez.
+- Her görsel iş için ekran görüntüsüyle kontrol (`--shot "@SHOTS@\\ad.png@t"`).
+- Her oynanış işinden sonra iki koşu:
+  - `bash tools/play.sh <ad> -- --fresh --autoplay --quit-after 300`
+  - Beklenen: kayıp ≤ 2, takılma 0, `insideSolid` 0, exception yok.
+
+### P0 — Yayın engelleri ve görünür kusurlar (önce bunlar)
+
+**P0-1 · Elmas Pazarı'nı UiKit kart diline taşı (K1, K2, K9)**
+- Panel, Ayarlar ve Demirci paneliyle aynı aile olmalı:
+  - `UiKit` kart, `SheetHeader` kurdelesi;
+  - satır kartları (sol ikon, ortada ad + açıklama, sağda fiyat düğmesi);
+  - fiyat düğmesi yeşil (alınabilir) / gri (yetersiz) / mavi (reklam).
+- `gems.pending` satırı tamamen kaldırılır. Gerçek para paketleri P3'e kadar görünmez.
+- Reklam limiti dolunca düğme gri olur, dokununca toast çıkar: "Yarın tekrar gel".
+- **Kabul:**
+  - TR ve EN ekran görüntüsünde panel Ayarlar ile aynı dilde.
+  - Yer tutucu metin yok.
+  - Taşan yazı yok.
+
+**P0-2 · Elmasa anlam ver (K3, K4)**
+- Elmas harcama yerleri (hepsi bölge fiyatına göre ölçeklenir):
+  1. **Anında aç:** Açılış karesinde kalan bedel ≥ %50 ise küçük bir "💎 N" düğmesi çıkar. N = kalan bedel / (dakikalık gelir × 2), en az 3, en çok 30.
+  2. **Para paketi:** Sabit 150 yerine "şu anki gelirle 10 dakikalık kazanç" verir (`Economy` saniyelik geliri üzerinden).
+  3. **Kozmetik:** Şef kıyafeti/şapka renkleri (en az 4). Rozet küpü yerine görünür bir şapka/önlük rengi.
+- HUD elması yalnız öğretici bittikten sonra ya da ilk elmas kazanılınca görünür (`Tutorial.IsComplete`).
+- **Kabul:**
+  - EditMode testi: anında açma bedeli formülü, para paketi gelirle ölçekleniyor.
+  - Yeni kayıtta ilk 60 sn HUD'da elmas yok.
+
+**P0-3 · HUD yazıları ve dil (K7, K8)**
+- Durum çipi tek satıra sığmalı: EN "Safe" / "Attack!", TR "Güvende" / "Saldırı!". Ya da `resizeTextForBestFit`.
+- Sayı biçimi oyun diline göre olmalı: `Loc.Culture`.
+  - Kontrol edilecek yerler: `×0.00`, para, yüzde.
+  - Bütün `ToString` çağrılarında `CultureInfo.InvariantCulture` ya da `Loc` kültürü kullanılır.
+- Bütün EN metinleri 540×1170 ve 1290×2796 ekran oranında taşma için tara:
+  - HUD
+  - paneller
+  - harita kartı
+  - açılış kareleri
+  - bölge afişleri
+- **Kabul:** TR ve EN için her ekranın görüntüsü `Artifacts/shots/lang/` altında; taşma yok.
+
+**P0-4 · Fırın avlusu ve açılış kareleri okunurluğu (K6)**
+- Avlu zemini ana avluyla aynı düzgün kenarlı taş olur; kenarda düzgün bir bordür olmalı.
+- Avlu içine taşan araba ve ağaçlar taşınır.
+- Hamur tezgâhı: `stallBench` yanında un çuvalı + hamur topları; yeşil "çalı" görüntüsü kaldırılır.
+- **Bütün açılış kareleri:**
+  - yazı 1,6× büyür;
+  - fiyat altın renkli ve kalın olur;
+  - karenin üstünde açılacak şeyin yarı saydam **hayalet modeli** görünür (Grill → ızgara, Chef → şapkalı figür).
+- **Kabul:** Orman ve Çöl avlu ekran görüntüsü; 3 farklı açılış karesi yakın çekim.
+
+**P0-5 · Bölge silahları (K5)**
+- İlkel küp silahlar yerine Orman'daki Kenney silah modelleri kullanılır, bölge rengiyle boyanır (`Art.Tint` / malzeme kopyası).
+- Üstüne küçük bir bölge süsü eklenir: buz kristali, alev, kum taşı, mor taş.
+- Seviye arttıkça model büyür (Orman'daki gibi).
+- **Kabul:** 4 bölgede silah yakın çekimi; Orman'daki kadar ayrıntılı.
+
+**P0-6 · Belge düzeltmeleri (K10, K11)**
+- "Özel repo" geçen yerler "herkese açık depo" olur.
+- `RegionProfile` sayıları `Balance.RegionTuning[]` dizisine taşınır.
+
+### P1 — Sıkıcılığı kır (oyunun kalbi)
+
+**P1-1 · Köyü canlandır**
+- Avlu boyutu açılışa göre "büyüsün":
+  - Başta küçük bir taş alan.
+  - Her açılışla taş zemin yeni alana yayılır (karo karo açılma animasyonu).
+  - Boş alan çimen/toprak kalır.
+- Süsler: fener, çiçek saksısı, varil, sandık, bayrak dizisi. Kenney Town/Survival paketlerinden, bölge temasına göre.
+- Gezen köylüler: 3–5 NPC, kuyrukta olmayanlar avluda dolaşır, el sallar.
+- **Kabul:** 150. saniye ekran görüntüsünde boş taş alan ekranın %30'unu geçmez.
+
+**P1-2 · Bölge başına farklı açılış ritmi**
+- Her bölgenin özel kuralı **ilk 60 saniyede** devreye girer:
+  - Buz: ateş ilk açılış.
+  - Ateş: kuyu ikinci açılış.
+  - Çöl: ilk kervan 3. dakikada.
+  - Dağ: balista erken.
+- **Usta bonusu:** Bir bölge bitince sonraki bölgede ilk 3 temel açılış (ızgara 1, kasa, tezgâh) hazır gelir. Oyuncu sıkıcı başlangıcı tekrar oynamaz.
+- Açılış sırası `RegionProfile` içinde bölgeye göre tanımlanır.
+- **Kabul:** Buz/Ateş/Çöl/Dağ sıfırdan 120 sn autoplay; bölge kuralının ilk 60 sn içinde loglanması (`flared=`, `fireWood=`, `caravans=` vb.).
+
+**P1-3 · Dalga çeşitliliği ve ödülü**
+- Dalga başlamadan 10 sn önce üstte **dalga önizlemesi:** gelecek ejderha ikonları + sayı.
+- Her 5. dalga **ara patron:** büyük ejderha, üstte can çubuğu.
+- Dalga bitince **ganimet sandığı:** kapı önüne düşer, oyuncu yürüyünce açılır. İçinden para, bazen 1–3 elmas çıkar.
+- Dalga türleri:
+  - "hızlı sürü": çok küçük ejderha;
+  - "zırhlı": yavaş ve dayanıklı;
+  - "uçan": okçular öncelikli.
+  - Bölgeye göre karışım.
+- **Kabul:** 10 dalgalık koşuda en az 3 farklı tür; ara patron can çubuğu ekran görüntüsü.
+
+**P1-4 · Ejder Kral finali**
+- Kral gelirken:
+  - kamera kısa bir "giriş" yapar (2 sn zoom out);
+  - ekran üstünde isim + can çubuğu çıkar;
+  - müzik/ses vurgusu olur.
+- Kral'ın iki saldırısı:
+  1. **Alev alanı:** Yerde 1,5 sn önce kırmızı daire belirir, sonra yanar. Oyuncu kaçar.
+  2. **Çağrı:** Can %50'de 4 yavru çağırır.
+- Kral ölünce: yavaş çekim (0,3 sn), konfeti, büyük ödül sandığı.
+- **Kabul:** Gerçek dövüş koşusu; oyuncunun alev alanından hasar aldığı ve kaçınca almadığı loglanır.
+
+**P1-5 · Sipariş çeşitliliği**
+- Müşteri sipariş balonunda 1–3 kalem olur: kebap + ayran + bölge yemeği (pide/lahmacun).
+- Bölge yemeği açılınca siparişlerin %30'unda çıkar.
+- **VIP müşteri** (taçlı): nadiren gelir; sabırsız ama 3× bahşiş verir.
+- **Kabul:** 300 sn koşuda çok kalemli sipariş sayısı loglanır (`multi=`); kayıp ≤ 2.
+
+**P1-6 · His (juice) turu**
+- Para kazanınca 3–5 para ikonu HUD sayacına uçar; sayaç "pop" yapar.
+- Açılış tamamlanınca bina yerden "zıplayarak" çıkar, toz bulutu ve konfeti çıkar.
+- **Titreşim:** Ayarlar'a "Titreşim" anahtarı eklenir.
+  - iOS hafif titreşim gerekiyor. Yerel eklenti `Editor/IosPostProcess.cs` gerektirirse **bu kısmı Claude yapar**. Codex yalnız `Sfx`/`Juice` tarafında çağrı noktalarını hazırlar.
+- "2× Income" reklam düğmesi ilk 3 dakika ve öğretici bitmeden görünmez.
+- **Kabul:** Kısa video kaydı (`--record`) ile göz kontrolü.
+
+### P2 — Geri dönme sebepleri (retention)
+
+**P2-1 · Çevrimdışı kazanç penceresi**
+- Toast yerine kart: "Sen yokken X kazandın". Düğmeler: [Al] ve [2× al (reklam)].
+- Mevcut `Game.cs` `pendingOfflineCoins` akışı kullanılır.
+
+**P2-2 · Günlük ödül takvimi**
+- 7 günlük takvim: para, elmas, 7. gün kozmetik şapka.
+- Bir gün kaçarsa seri baştan başlar.
+- Saat UTC gününe göre (`SaveData` içinde gün ve seri).
+- **Kabul:** EditMode testi ile gün atlama ve seri sıfırlama.
+
+**P2-3 · Bölge yıldızları**
+Her bölgede 3 yıldız:
+1. Kral'ı yen.
+2. 20 dalga savun.
+3. 500 kebap sat.
+
+- Haritada yıldızlar görünür; her yıldız elmas verir.
+- Bitmiş bölgeye dönüp yıldız toplamak tekrar oynama sebebi olur.
+
+**P2-4 · Görev çubuğu zinciri**
+- Görevler bölge temasına göre çeşitlenir: "5 odun taşı", "3 yangın söndür", "kervana servis et".
+- Ödül para + bazen elmas.
+
+### P3 — Yayına hazırlık (Codex'in yapabileceği kısımlar)
+
+| # | İş | Not |
+|---|---|---|
+| P3-1 | **Sürüm 1.0.0** (`bundleVersion`), Android `versionCode` artışı | `ProjectSettings.asset`; iOS yapı numarasını `release.sh` yazar, dokunma. |
+| P3-2 | **Gerçek para paketleri** | **1.0'da yok.** Pazarda gerçek para satırı görünmez. 1.1'de Unity IAP + sunucu doğrulaması. |
+| P3-3 | **Mağaza ekran görüntüleri** | `--shot` ile: köy dolu, dalga savaşı, Kral, harita, Buz/Çöl. iPhone 6.9" (1320×2868), 6.5" (1284×2778), Play 1080×1920 + öne çıkan görsel 1024×500. TR + EN. |
+| P3-4 | **Mağaza metinleri** | Kısa/uzun açıklama TR + EN, `docs/MAGAZA.md`. Gerçek oyun/marka adı geçmez. |
+| P3-5 | **Gizlilik politikası metni** | `docs/privacy.html`. Reklam kimliği, kayıt cihazda. Barındırma (GitHub Pages) Tarık onayıyla. |
+| P3-6 | **Performans** | Profiler ile çizim çağrısı ve GC. Hedef orta telefonda 60 FPS. Çok sayıda `Art.Prim` için statik birleştirme (`StaticBatchingUtility`). |
+| P3-7 | **Android AAB** | Play App Signing için AAB. Gerçek cihaz testi Tarık'ın telefonunda. |
+
+---
+
+## 4. Değişmeyen kurallar
+
+- **Depo herkese açık.** Gizli bilgi (anahtar, şifre, keystore, profil) asla depoya ve belgelere girmez. İmzalama yalnız GitHub Secrets'ta.
+- **Codex'in dokunmayacağı dosyalar:**
+  - `tools/ios/`
+  - `.github/workflows/`
+  - `Editor/IosPostProcess.cs`
+  - `Core/AdService.cs`
+  - `Core/MonetizationConfig.cs`
+  - `Assets/GoogleMobileAds/`
+  - imzalama dosyaları
+- **TestFlight:** `bash tools/ios/release.sh` çalıştırılabilir. Aynı anda iki yapı başlatılmaz; önce `gh run list -R taopato/dragon-kebab --limit 3` ile kontrol edilir. Araçların kendisi değiştirilmez.
+- **Gerçek AdMob kimlikleri ve gerçek para satışı Tarık'ın onayı olmadan açılmaz.**
+- **Varlıklar:**
+  - Yalnız CC0 ya da uygun lisanslı varlık kullanılır; lisans `Assets/_Game/Licenses` ve defter §10'a yazılır.
+  - Başka bir oyunun adı, karakteri ya da görünüşü kopyalanmaz.
+- **Aynı anda tek Unity örneği.**
+- `.serena/` commit edilmez.
+
+## 5. Sıradaki adım
+
+Codex **P0-1**'den başlar. Her madde bitince:
+1. defter §13'e bir satır yazılır (saat, commit, ölçüm);
+2. bu belgede maddenin yanına ✅ ve commit kimliği eklenir.
