@@ -139,6 +139,8 @@ namespace DragonKebab
             var root = new GameObject("World").transform;
             World.BuildScenery(root);
             RegionLook.Apply(Regions.Playing.Theme, root, Sun);
+            var courtyard = root.GetComponentInChildren<CourtyardTiles>();
+            courtyard.MatchRegionalSurface();
             // Batch only the permanent, non-interactive ground flora after the region paints it.
             StaticBatchingUtility.Combine(root.Find("Batched ground flora").gameObject);
 
@@ -146,7 +148,8 @@ namespace DragonKebab
             for (int i = 0; i < World.GrillPos.Length; i++)
             {
                 Vector3 cookOffset = i == 0 ? Balance.FirstCookOffset : Balance.ExtraCookOffset;
-                var g = Grill.Create(root, World.GrillPos[i], i == 2 ? ItemType.Adana : ItemType.Kebab, cookOffset);
+                var rotation = RegionProfile.Current.GrillRotation(i);
+                var g = Grill.Create(root, World.GrillPos[i], rotation, i == 2 ? ItemType.Adana : ItemType.Kebab, cookOffset);
                 Grills.Add(g);
                 if (i > 0) g.gameObject.SetActive(false);
             }
@@ -181,8 +184,6 @@ namespace DragonKebab
                     if (def.Id != "king" && def.Id != "cook2") Save.Unlock(def.Id);
             Unlocks.RestoreAll();
             var navigation = VillageNavigation.Create(root);
-            var courtyard = root.GetComponentInChildren<CourtyardTiles>();
-            courtyard.MatchRegionalSurface();
             foreach (var def in Unlocks.Defs)
                 if (Unlocks.IsUnlocked(def.Id)) courtyard.Reveal(def.PadPos, false);
             Unlocks.Unlocked += def =>
@@ -212,7 +213,7 @@ namespace DragonKebab
         private void DefineUnlocks(Transform root, UpgradeTent tent)
         {
             var u = Unlocks;
-            u.Add("grill2", "u.grill2", Balance.FirstGrillPrice, World.GrillPos[1] + Balance.GrillUnlockOffset, a => Show(Grills[1].gameObject, a));
+            u.Add("grill2", "u.grill2", Balance.FirstGrillPrice, Grills[1].InZone.transform.position, a => Show(Grills[1].gameObject, a));
             // Design §5: the cashier is the first automation, right after the second grill.
             u.Add("cashier", "u.cashier", Balance.CashierPrice, World.CounterPos + new Vector3(2.6f, 0, 2.6f), a =>
                 Counter.Cashier = CreateCashier(root, Counter.RegisterZone.transform.position, a), () => u.IsUnlocked("grill2"));
@@ -279,8 +280,8 @@ namespace DragonKebab
             // Tarık's sketch: the hunt grows to the east ("yer 1"), later to the west ("yer 2").
             u.Add("east", "u.east", Balance.EastGroundPrice, Balance.EastGroundPad, a => World.OpenSide(true, a, root),
                 () => u.IsUnlocked("barracks"));
-            Vector3 specialtyPad = World.GrillPos[2] + Balance.GrillUnlockOffset;
-            if (Grills[2].Dough != null) specialtyPad.x = Balance.OrchardPadX;
+            Vector3 specialtyPad = Grills[2].InZone.transform.position;
+            if (Grills[2].Dough != null) specialtyPad.x = Balance.BakeryUnlockX * RegionProfile.Current.BakerySide;
             u.Add("grill3", "u.grill3", 300, specialtyPad, a =>
             {
                 Show(Grills[2].gameObject, a);
@@ -322,8 +323,9 @@ namespace DragonKebab
             void AddChef(int index, string id, string look, Func<bool> available)
             {
                 var grill = Grills[index];
-                Vector3 pad = grill.Position + Balance.ChefUnlockOffset;
-                if (grill.Dough != null) pad.z += 4.5f;   // the bakery oven's chef pad sits north of its work square
+                Vector3 offset = Balance.ChefUnlockOffset;
+                if (grill.Dough != null) offset.z = -offset.z;
+                Vector3 pad = grill.transform.TransformPoint(offset);
                 u.Add(id, "u." + id, Balance.ChefPrices[index], pad,
                     animate => GrillChef.Create(grill, pad, Regions.PlayingIndex == 0 ? look : RegionProfile.Current.Local(index), animate), available);
             }
@@ -413,7 +415,7 @@ namespace DragonKebab
             Cam = camGo.AddComponent<Camera>();
             Cam.clearFlags = CameraClearFlags.SolidColor;
             Cam.backgroundColor = Art.Hex("#A5BDA9");
-            Cam.nearClipPlane = 0.3f;
+            Cam.nearClipPlane = 1f;
             Cam.farClipPlane = 120f;
             Cam.cullingMask &= ~(1 << 31);
             camGo.AddComponent<AudioListener>();

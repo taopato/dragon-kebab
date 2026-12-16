@@ -9,6 +9,47 @@ namespace DragonKebab.Tests
 {
     public sealed class CoreTests
     {
+        [TestCase("forest", 1f)]
+        [TestCase("desert", -1f)]
+        public void BakeryExpansionOpensOnlyItsOwnSideAndAllowsReturning(string region, float side)
+        {
+            var root = new GameObject("Bakery bounds test");
+            root.SetActive(false);
+            Game originalGame = Game.I;
+            try
+            {
+                var game = root.AddComponent<Game>();
+                game.Save = new SaveData { region = region };
+                Game.I = game;
+
+                Vector3 start = new Vector3(side * 10f, 0f, -4f);
+                Vector3 courtyard = new Vector3(side * 12f, 0f, -4f);
+                Vector3 step = courtyard;
+                World.ClampMove(start, ref step);
+                Assert.AreEqual(side * World.MaxX, step.x);
+
+                game.Save.Unlock("grill3");
+                step = courtyard;
+                World.ClampMove(start, ref step);
+                Assert.AreEqual(courtyard, step);
+                step = new Vector3(-side * 12f, 0f, -4f);
+                World.ClampMove(Vector3.zero, ref step);
+                Assert.AreEqual(-side * World.MaxX, step.x);
+
+                step = new Vector3(courtyard.x, 0f, 3f);
+                World.ClampMove(courtyard, ref step);
+                Assert.AreEqual(Balance.BakeryCourtNorth, step.z);
+                step = new Vector3(side * 9f, 0f, 3f);
+                World.ClampMove(courtyard, ref step);
+                Assert.AreEqual(3f, step.z);
+            }
+            finally
+            {
+                Game.I = originalGame;
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         [Test]
         public void DamagedSaveRecoversThePreviousCheckpointAndRetainsItDuringRepair()
         {

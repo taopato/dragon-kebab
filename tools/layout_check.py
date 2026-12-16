@@ -10,31 +10,35 @@ walkable village.
 
 Keep LAYOUTS in step with Core/Balance.cs RegionLayouts and the offsets with Core/Game.cs.
 """
-import math, random, sys
+import math, random, re, sys
+from pathlib import Path
 
 RING, SQUARE = 1.075, 1.125
 R, WORK, REG, MONEY = 1.2, 1.0, 1.05, 1.3
 PAD = 1.02
 
 KEYS = ["counter", "drink", "grill1", "grill2", "grill3", "depot", "tent", "barracks", "feature"]
-# side: road side (+1 kiosk east, -1 kiosk west); lane: road lane offset; orchard: grill3 is the east bakery oven.
+# side: kiosk side; bakery: the side of the village opened by its specialty oven; turns: clockwise quarter turns.
 REGIONS = {
-    "forest": dict(side=1, lane=0.0, orchard=True, trash=(-9.3, -12.2), feature=None),
-    "fire":   dict(side=-1, lane=-1.2, orchard=False, trash=(8.0, -12.2), feature="well"),
-    "ice":    dict(side=1, lane=-1.0, orchard=False, trash=(-9.3, -12.2), feature="bonfire"),
-    "desert": dict(side=-1, lane=0.8, orchard=True, trash=(8.0, -12.2), feature="spring"),
-    "peak":   dict(side=1, lane=-0.45, orchard=False, trash=(-9.3, -12.2), feature="ballista"),
+    "forest": dict(side=1, lane=0.0, bakery=1, turns=(0, 0, 0), trash=(-9.3, -12.2), feature=None),
+    "fire":   dict(side=-1, lane=-1.2, bakery=0, turns=(2, 0, 1), trash=(8.0, -12.2), feature="well"),
+    "ice":    dict(side=1, lane=-1.0, bakery=0, turns=(2, 2, 3), trash=(-9.3, -12.2), feature="bonfire"),
+    "desert": dict(side=-1, lane=0.8, bakery=-1, turns=(3, 1, 2), trash=(8.0, -12.2), feature="spring"),
+    "peak":   dict(side=1, lane=-0.45, bakery=0, turns=(1, 3, 0), trash=(7.8, -12.2), feature="ballista"),
 }
 LAYOUTS = {
     "forest": {'counter': (-6.8, -6.6), 'drink': (-1.8, -5.6), 'grill1': (0.2, -2.0), 'grill2': (6.4, -3.2), 'grill3': (11.65, -2.4), 'depot': (-4.6, 2.6), 'tent': (-8.4, 2.0), 'barracks': (2.4, 3.4), 'feature': None},
-    "fire":   {'counter': (2.4, -7.4), 'drink': (2.2, 0.6), 'grill1': (-3.6, -4.4), 'grill2': (-6.4, 0.8), 'grill3': (-0.4, 0.2), 'depot': (5.0, 3.2), 'tent': (8.8, -6.0), 'barracks': (8.6, 0.6), 'feature': (5.0, -0.8)},
-    "ice":    {'counter': (-3.6, -6.8), 'drink': (6.8, -5.4), 'grill1': (-6.4, 0.8), 'grill2': (8.4, -1.0), 'grill3': (3.4, -4.4), 'depot': (4.6, 3.2), 'tent': (-8.8, -5.2), 'barracks': (-2.8, 2.6), 'feature': (-0.2, -0.2)},
-    "desert": {'counter': (4.8, -6.2), 'drink': (-6.0, -1.0), 'grill1': (3.0, 1.8), 'grill2': (-0.6, -2.8), 'grill3': (11.65, -2.4), 'depot': (-4.6, 2.8), 'tent': (1.2, -7.6), 'barracks': (-8.4, 1.2), 'feature': (6.0, 2.6)},
-    "peak":   {'counter': (-7.0, -6.4), 'drink': (-2.0, -3.0), 'grill1': (-2.8, 1.8), 'grill2': (2.6, -2.2), 'grill3': (7.4, -3.8), 'depot': (4.8, 3.2), 'tent': (8.6, 2.8), 'barracks': (-7.8, 2.2), 'feature': (0.2, 2.2)},
+    "fire":   {'counter': (3.8, -6.8), 'drink': (1.6, 0.8), 'grill1': (-4.6, -3.2), 'grill2': (-7.2, 0.8), 'grill3': (-2.6, 1.6), 'depot': (4.6, 3.2), 'tent': (9.0, -6.0), 'barracks': (8.4, 1.2), 'feature': (4.4, -0.8)},
+    "ice":    {'counter': (-3.4, -6.8), 'drink': (7.8, -4.2), 'grill1': (-5.0, 0.8), 'grill2': (7.4, 0.4), 'grill3': (3.4, -4.0), 'depot': (4.6, 3.4), 'tent': (-9.0, -5.2), 'barracks': (-8.4, 2.4), 'feature': (-0.2, -0.2)},
+    "desert": {'counter': (5.6, -6.2), 'drink': (-6.0, -0.6), 'grill1': (2.5, 1.6), 'grill2': (-1.6, -3.6), 'grill3': (-11.65, -4.6), 'depot': (-4.6, 3.0), 'tent': (1.2, -7.6), 'barracks': (-8.4, 2.2), 'feature': (6.7, 2.6)},
+    "peak":   {'counter': (-3.8, -7.9), 'drink': (6.0, -4.4), 'grill1': (4.4, 2.2), 'grill2': (-4.2, -1.0), 'grill3': (3.2, -2.8), 'depot': (-4.6, 3.2), 'tent': (9.0, 2.4), 'barracks': (-8.4, 2.4), 'feature': (0.2, 2.2)},
 }
-ORCHARD_G3 = (11.65, -2.4)
 
 def add(o, d): return (o[0] + d[0], o[1] + d[1])
+
+def rotate(offset, turns):
+    x, z = offset
+    return ((x, z), (z, -x), (-x, -z), (-z, x))[turns]
 
 def kiosk(cfg):
     s, lane = cfg["side"], cfg["lane"]
@@ -52,16 +56,21 @@ def geometry(name, L):
              ("upgrade", "c", add(T, (0, -1.9)), MONEY), ("trash", "c", add(cfg["trash"], (1.5, 0.6)), R),
              ("driveWin", "c", kwin, R), ("driveMoney", "c", kmoney, MONEY)]
     for i, g in enumerate(G):
-        zones += [(f"g{i+1}In", "c", add(g, (0, 1.95)), R), (f"g{i+1}Out", "c", add(g, (0, -2.0)), R),
-                  (f"g{i+1}Cook", "s", add(g, (-2.35, 0)), WORK)]
+        turn = cfg["turns"][i]
+        zones += [(f"g{i+1}In", "c", add(g, rotate((0, 1.95), turn)), R),
+                  (f"g{i+1}Out", "c", add(g, rotate((0, -2.0), turn)), R),
+                  (f"g{i+1}Cook", "s", add(g, rotate((-2.35, 0), turn)), WORK)]
     if cfg["feature"] == "bonfire": zones.append(("fuel", "c", add(F, (0, -1.75)), 1.05))
-    if cfg["orchard"]: zones.append(("dough", "c", add(G[2], (-1.55, -3.4)), 0.6))
+    if cfg["bakery"]: zones.append(("dough", "c", add(G[2], rotate((-1.55, -3.4), cfg["turns"][2])), 0.6))
     bodies = [("counter", C, (2.94, 1.5)), ("barrel", D, (1.45, 0.73)), ("depot", P, (2.94, 1.5)),
               ("tent", T, (2.5, 1.32)), ("barracks", B, (3.0, 2.2)), ("kiosk", kbody, (2.94, 1.5)),
               ("gate", (0, 6.5), (3.1, 0.65)), ("towerL", (-7.2, 6.5), (1.8, 1.8)), ("towerR", (7.2, 6.5), (1.8, 1.8))]
-    for i, g in enumerate(G): bodies.append((f"grill{i+1}", g, (2.21, 1.78)))
+    for i, g in enumerate(G):
+        footprint = (1.78, 2.21) if cfg["turns"][i] % 2 else (2.21, 1.78)
+        bodies.append((f"grill{i+1}", g, footprint))
     # Village props with colliders (VillageArt.CourtyardProps, World.BuildScenery); the fountain sits on the kiosk side.
-    bodies += [("decoFountain", (9.4 * cfg["side"], -8.3 if cfg["side"] == 1 else -6.8 + cfg["lane"]), (2.4, 2.4)),
+    fountain = (11.7, -8.4) if name == "desert" else (9.4 * cfg["side"], -8.3 if cfg["side"] == 1 else -6.8 + cfg["lane"])
+    bodies += [("decoFountain", fountain, (2.4, 2.4)),
                ("decoFenceR", (9.8, 4.6), (2.8, 0.5)), ("decoFenceL", (-9.7, 4.5), (2.8, 0.5))]
     if F is not None: bodies.append(("feature", F, (2.0, 2.0)))
     pads = [("cashierPad", add(C, (2.6, 2.6))), ("porterPad", add(C, (-2.7, 3.4))),
@@ -69,8 +78,8 @@ def geometry(name, L):
             ("supplyPad", add(P, (2.6 if P[0] <= 0 else -2.6, -0.6))), ("supply2Pad", add(P, (2.6 if P[0] <= 0 else -2.6, 1.5))),
             ("wallPad", (0, 4.3)), ("tower1Pad", (-7.2, 4.9)), ("tower2Pad", (7.2, 4.9))]
     for i, g in enumerate(G):
-        up = i == 2 and cfg["orchard"]   # the bakery oven's chef pad sits north of its work square
-        pads.append((f"chef{i+1}Pad", add(g, (-2.35, 2.25 if up else -2.25))))
+        oven = i == 2 and cfg["bakery"]
+        pads.append((f"chef{i+1}Pad", add(g, rotate((-2.35, 2.25 if oven else -2.25), cfg["turns"][i]))))
     if F is not None and cfg["feature"] != "bonfire": pads.append(("featurePad", add(F, (0, -2.1))))
     if cfg["feature"] == "bonfire": pads += [("lumberPad", add(F, (2.0, 0.0))), ("heaterPad", add(F, (0.0, 2.6)))]
     if cfg["feature"] == "spring": pads.append(("shadesPad", add(C, (2.6, 4.6))))
@@ -110,8 +119,10 @@ def problems(name, L):
             if not own and in_box(z[2], size(z[1], z[3]), b[1], b[2]): out.append(f"{z[0]} on {b[0]}")
         x, zz = z[2]
         r = size(z[1], z[3]) * 0.5
-        east = 14.3 if cfg["orchard"] and -8.8 <= zz <= 1.2 else 10.5
-        if z[0] != "trash" and not (-10.5 + r <= x <= east - r and -12.6 <= zz <= 6.0 - r):
+        bakery = cfg["bakery"] if -8.8 <= zz <= 1.2 else 0
+        west = -14.3 if bakery == -1 else -10.5
+        east = 14.3 if bakery == 1 else 10.5
+        if z[0] != "trash" and not (west + r <= x <= east - r and -12.6 <= zz <= 6.0 - r):
             out.append(f"{z[0]} outside at {x:.1f},{zz:.1f}")
     for i in range(len(bs)):
         for j in range(i + 1, len(bs)):
@@ -158,7 +169,7 @@ def boxes(name):
 def search(name, seed=1, steps=60000, others=()):
     rnd = random.Random(seed)
     cfg, bx = REGIONS[name], boxes(name)
-    keys = [k for k in KEYS if not (k == "feature" and cfg["feature"] is None) and not (k == "grill3" and cfg["orchard"])]
+    keys = [k for k in KEYS if not (k == "feature" and cfg["feature"] is None) and not (k == "grill3" and cfg["bakery"])]
     forest = LAYOUTS["forest"]
     def pick(k):
         (x0, x1), (z0, z1) = bx[k]
@@ -177,7 +188,7 @@ def search(name, seed=1, steps=60000, others=()):
     for restart in range(12):
         L = {k: (forest[k] if name == "forest" else pick(k)) for k in keys}
         L["feature"] = L.get("feature")
-        if cfg["orchard"]: L["grill3"] = ORCHARD_G3
+        if cfg["bakery"]: L["grill3"] = LAYOUTS[name]["grill3"]
         c = cost(L); temp = 8.0
         for i in range(steps // 12):
             k = rnd.choice(keys)
@@ -196,7 +207,25 @@ def search(name, seed=1, steps=60000, others=()):
         if best is None or c < best[0]: best = (c, dict(L))
     return best
 
+def check_runtime_layouts():
+    source = (Path(__file__).resolve().parents[1] / "game/Assets/_Game/Scripts/Core/Balance.cs").read_text(encoding="utf-8")
+    names = list(REGIONS)
+    stations = source.split("[] RegionLayouts =", 1)[1].split("};", 1)[0]
+    entries = re.findall(r"new Vector2\((-?\d+(?:\.\d+)?)f,\s*(-?\d+(?:\.\d+)?)f\)|Vector2\.zero", stations)
+    kitchen = source.split("[] RegionKitchens =", 1)[1].split("};", 1)[0]
+    turns = re.findall(r"\((-?\d+),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\)", kitchen)
+    if len(entries) != len(names) * len(KEYS) or len(turns) != len(names):
+        raise SystemExit("Balance.cs layout table shape changed. Update the checker.")
+    for row, name in enumerate(names):
+        region_entries = entries[row * len(KEYS):(row + 1) * len(KEYS)]
+        authored = {key: (float(x), float(z)) if x else None for key, (x, z) in zip(KEYS, region_entries)}
+        if authored != LAYOUTS[name]:
+            raise SystemExit(f"{name}: checker coordinates do not match Balance.cs")
+        if tuple(map(int, turns[row])) != (*REGIONS[name]["turns"], REGIONS[name]["bakery"]):
+            raise SystemExit(f"{name}: checker orientation or bakery side does not match Balance.cs")
+
 if __name__ == "__main__":
+    check_runtime_layouts()
     if "--search" in sys.argv:
         names = [a for a in sys.argv[1:] if not a.startswith("--")] or list(REGIONS)
         done = [LAYOUTS["forest"]]

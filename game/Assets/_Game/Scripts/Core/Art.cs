@@ -139,7 +139,7 @@ namespace DragonKebab
             var g = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Object.DestroyImmediate(g.GetComponent<Collider>());
             g.transform.SetParent(parent, false);
-            g.transform.localPosition = pos + Vector3.up * 0.02f;
+            g.transform.localPosition = pos + Vector3.up * 0.043f;
             g.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             g.transform.localScale = new Vector3(size, size, 1f);
             var r = g.GetComponent<MeshRenderer>();

@@ -369,7 +369,7 @@ namespace DragonKebab
             {
                 var c = new Material(m) { name = "Snow ground" };
                 if (snowTexture != null) c.SetTexture("_BaseMap", snowTexture);
-                c.SetColor("_BaseColor", Color.white);
+                c.SetColor("_BaseColor", Art.Hex("#DFE8F0"));
                 return c;
             }
             if (name.StartsWith("Sandstone"))
@@ -378,7 +378,7 @@ namespace DragonKebab
                 // Courtyard and trail lie under packed blue-grey snow, so the bonfire's warm circle reads clearly.
                 bool courtyard = col.r > 0.85f;
                 if (snowTexture != null) c.SetTexture("_BaseMap", snowTexture);
-                c.SetColor("_BaseColor", courtyard ? Art.Hex("#D2DDE6") : Art.Hex("#B8C8D4"));
+                c.SetColor("_BaseColor", courtyard ? Art.Hex("#D2DDE6") : Art.Hex("#C1D0DB"));
                 return c;
             }
             Color.RGBToHSV(col, out float h, out float s, out float v);

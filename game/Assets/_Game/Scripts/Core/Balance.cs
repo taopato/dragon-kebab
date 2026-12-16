@@ -105,11 +105,10 @@ namespace DragonKebab
         public const int EastGroundPrice = 350, WestGroundPrice = 650;
         public static readonly Vector3 EastGroundPad = new Vector3(9.0f, 0f, 12.5f), WestGroundPad = new Vector3(-9.0f, 0f, 12.5f);
 
-        public const float OrchardCourtEdge = 14.3f;
-        public const float OrchardCourtSouth = -8.8f;
-        public const float OrchardCourtNorth = 1.2f;
-        public const float OrchardOvenX = 11.65f;
-        public const float OrchardPadX = 9.25f;
+        public const float BakeryCourtEdge = 14.3f;
+        public const float BakeryCourtSouth = -8.8f;
+        public const float BakeryCourtNorth = 1.2f;
+        public const float BakeryUnlockX = 9.25f;
         public static readonly Vector3 DoughBenchOffset = new Vector3(-1.55f, 0f, -3.4f);
         public static readonly Vector2 DoughBenchFootprint = new Vector2(1.2f, 0.85f);
 
@@ -252,16 +251,26 @@ namespace DragonKebab
         public static readonly (Vector2 Counter, Vector2 Drink, Vector2 Grill1, Vector2 Grill2, Vector2 Grill3,
             Vector2 Depot, Vector2 Tent, Vector2 Barracks, Vector2 Feature)[] RegionLayouts =
         {
-            (new Vector2(-6.8f, -6.6f), new Vector2(-1.8f, -5.6f), new Vector2(0.2f, -2.0f), new Vector2(6.4f, -3.2f), new Vector2(OrchardOvenX, -2.4f),
+            (new Vector2(-6.8f, -6.6f), new Vector2(-1.8f, -5.6f), new Vector2(0.2f, -2.0f), new Vector2(6.4f, -3.2f), new Vector2(11.65f, -2.4f),
                 new Vector2(-4.6f, 2.6f), new Vector2(-8.4f, 2.0f), new Vector2(2.4f, 3.4f), Vector2.zero),
-            (new Vector2(2.4f, -7.4f), new Vector2(2.2f, 0.6f), new Vector2(-3.6f, -4.4f), new Vector2(-6.4f, 0.8f), new Vector2(-0.4f, 0.2f),
-                new Vector2(5.0f, 3.2f), new Vector2(8.8f, -6.0f), new Vector2(8.6f, 0.6f), new Vector2(5.0f, -0.8f)),
-            (new Vector2(-3.6f, -6.8f), new Vector2(6.8f, -5.4f), new Vector2(-6.4f, 0.8f), new Vector2(8.4f, -1.0f), new Vector2(3.4f, -4.4f),
-                new Vector2(4.6f, 3.2f), new Vector2(-8.8f, -5.2f), new Vector2(-2.8f, 2.6f), new Vector2(-0.2f, -0.2f)),
-            (new Vector2(4.8f, -6.2f), new Vector2(-6.0f, -1.0f), new Vector2(3.0f, 1.8f), new Vector2(-0.6f, -2.8f), new Vector2(OrchardOvenX, -2.4f),
-                new Vector2(-4.6f, 2.8f), new Vector2(1.2f, -7.6f), new Vector2(-8.4f, 1.2f), new Vector2(6.0f, 2.6f)),
-            (new Vector2(-7.0f, -6.4f), new Vector2(-2.0f, -3.0f), new Vector2(-2.8f, 1.8f), new Vector2(2.6f, -2.2f), new Vector2(7.4f, -3.8f),
-                new Vector2(4.8f, 3.2f), new Vector2(8.6f, 2.8f), new Vector2(-7.8f, 2.2f), new Vector2(0.2f, 2.2f))
+            (new Vector2(3.8f, -6.8f), new Vector2(1.6f, 0.8f), new Vector2(-4.6f, -3.2f), new Vector2(-7.2f, 0.8f), new Vector2(-2.6f, 1.6f),
+                new Vector2(4.6f, 3.2f), new Vector2(9.0f, -6.0f), new Vector2(8.4f, 1.2f), new Vector2(4.4f, -0.8f)),
+            (new Vector2(-3.4f, -6.8f), new Vector2(7.8f, -4.2f), new Vector2(-5.0f, 0.8f), new Vector2(7.4f, 0.4f), new Vector2(3.4f, -4.0f),
+                new Vector2(4.6f, 3.4f), new Vector2(-9.0f, -5.2f), new Vector2(-8.4f, 2.4f), new Vector2(-0.2f, -0.2f)),
+            (new Vector2(5.6f, -6.2f), new Vector2(-6.0f, -0.6f), new Vector2(2.5f, 1.6f), new Vector2(-1.6f, -3.6f), new Vector2(-11.65f, -4.6f),
+                new Vector2(-4.6f, 3.0f), new Vector2(1.2f, -7.6f), new Vector2(-8.4f, 2.2f), new Vector2(6.7f, 2.6f)),
+            (new Vector2(-3.8f, -7.9f), new Vector2(6.0f, -4.4f), new Vector2(4.4f, 2.2f), new Vector2(-4.2f, -1.0f), new Vector2(3.2f, -2.8f),
+                new Vector2(-4.6f, 3.2f), new Vector2(9.0f, 2.4f), new Vector2(-8.4f, 2.4f), new Vector2(0.2f, 2.2f))
+        };
+
+        // Quarter-turns affect each station's input, pickup, work square and chef approach together.
+        public static readonly (int FirstTurn, int SecondTurn, int ThirdTurn, int BakerySide)[] RegionKitchens =
+        {
+            (0, 0, 0, 1),   // Forest: familiar grill-to-market route, bakery east.
+            (2, 0, 1, 0),   // Fire: two facing hearths on the west, wrap station near the supply route.
+            (2, 2, 3, 0),   // Ice: the first hearth is near the bonfire, the far hearth needs a heater.
+            (3, 1, 2, -1),  // Desert: awning route to the market, bakery on the west.
+            (1, 3, 0, 0)    // Peak: defensive approach above a separate market terrace.
         };
 
         public static readonly string[] MasterStartUnlocks = { "grill2", "cashier" };
