@@ -359,3 +359,59 @@ Uygulama sırası: G1 → G4 → G2a → G2b → G6 → G5 → G3 → G7 → Tes
 3. Herkese açık mağaza yayını öncesinde App Store Connect yaş derecelendirmesi ve App Privacy, Play veri güvenliği, Play yükleme anahtarı ve üretim paketi tamamlanır. İzin ve reklam davranışı fiziksel cihazda doğrulanır. 1.0.0 iç testte örnek reklam birimleri kullanılır.
 4. Yeni içerikte önce mevcut bölgesel menünün davranış farklarını artır. Aynı kasadan sipariş verilsin. En erken iki ürün çalışır durumdayken ek yemek seçilsin. Bölgelere ayrı et stokları ve deri işleme ayrı içerik adımlarıdır. Fırtına Adaları ve Sis Bataklığı adayları harita, üretim döngüsü ve bitiş koşulu birlikte test edildiğinde oynanabilir durak olur.
 5. Gerçek parayla elmas paketleri 1.1'de mağaza ürünleri, sunucu işlem doğrulaması ve her iki mağaza sandbox testi tamamlanınca açılır. İlk satıştan önce bekleyen ve iade edilen işlemleri de test et. [Bölge ve elmas tasarımı](BOLGELER_VE_ELMAS.md)
+
+## 9. Mağaza adayı denetimi · 16 Aralık 2026
+
+| Sıra | Kontrol | Sonuç |
+| --- | --- | --- |
+| 1 | Yerel ilerleme ve eski kayıt | `db60506` kayıt yedeği, eski köy verisi ve seyahatin diske yazılmasından sonra yüklenmesi. Bozuk birincil dosyadan bir önceki sağlam kayıt açılır. Kullanıcı sıfırlama işlemi eski yedeği temizler. |
+| 2 | Oynanış algoritması | 54 EditMode testi. Haritada Orman → Buz Geçidi → Orman akışı ve köy açılışlarının elde tutulması doğrulandı. Her bölgede 120 sn 4× koşuda sırasıyla 15 / 8 / 14 / 17 / 18 satış. Kayıp müşteri, malzeme uyumsuzluğu ve engel ihlali 0. Orman hızlandırmasında bir kısa hareket kesintisi gözlendi ve koşu devam etti. |
+| 3 | Mağaza içeriği ve destek | `90e7ede` TR/EN oyuncu destek sayfası, anahtar kelimeler, inceleme metni ve platform formları. Destek sayfası HTTP 200. Önceki 38 ekran ve promosyon görseli devir arşivinde. |
+| 4 | Android paket ve reklam modu | `8e219ea` ile hedef API 36 sabitlendi. Geliştirme APK/AAB örnek reklam, üretim AAB Play yükleme imzası ile hazırlanır. Üretim derleme yolu geçici QA anahtarıyla test edildi. AAB imzası, min API 26/hedef API 36 ve 16 KB sayfa ayarı doğrulandı. Play hesabındaki yükleme anahtarı açık. |
+| 5 | Mobil cihaz ve mağaza işlemleri | iPhone gerçek kayıt, titreşim, reklam izni ve ARM64 Android cihaz açılışı cihazda doğrulanır. App Store Connect inceleme alanları ve Google Play Console hesap/üretim erişimi ayrı işlem olarak açık. |
+
+Mağaza metni, imzalama komutu ve form bağlantıları [MAGAZA.md](MAGAZA.md) içinde. [Oyuncu desteği](https://taopato.github.io/dragon-kebab/support.html) · [Gizlilik](https://taopato.github.io/dragon-kebab/privacy.html)
+
+Kayıt kurtarmasını içeren ilk TestFlight adayı `1797448352`, 22:38 TSİ'de iç test grubuna açıldı. Bölge mutfakları sonraki yapı için §10'da izleniyor. [GitHub Actions](https://github.com/taopato/dragon-kebab/actions/runs/49881982073)
+
+## 10. Bölge mutfakları ve görüntü denetimi · 16 Aralık 2026
+
+| Bölge | Üretim ve servis güzergâhı |
+| --- | --- |
+| Orman Köyü | Öğretici ilk ocağı merkezde bulur. İkinci ocak ve taş fırın doğuya açılır, tezgâh güneybatıda. |
+| Buz Geçidi | İlk ocağın çalışma alanı merkezdeki ateşe bakar. İkinci ocak ısıtıcı yatırımı gerektiren doğu kenarında. Buzlu Şiş ocağı pazar tarafında. |
+| Ateş Vadisi | Mangal hattı batıda, dürüm ocağı kuzeyde. Depo ve kuyu doğudaki pazar tarafına alınır. |
+| Çöl Kervanı | Vaha yakınında ilk mangal, ortada ikinci mangal, batıda açılan taş fırın ve hamur avlusu. Tezgâh ve müşteri hattı güneydoğuda. |
+| Ejder Dağı | İlk ocak balistanın doğusunda, ikinci ocak batıdaki depo yolunda, Kralın Tabağı güney üretim hattında. Tezgâh aşağıda ve savunma geçidinden ayrılmış durumda. |
+
+Mangal yönü, bırakma ve alma halkalarını, çalışma karesini, aşçı pad'ini ve fiziksel engeli birlikte döndürür. Kilit kimlikleri aynı kaldı. Eski Çöl kayıtlarında açılmış taş fırın ve hamur tezgâhı batıdaki avluda geri yüklenir.
+
+Görüntü denetiminde kamera geçici boş görüntü alanında son geçerli oranı kullanır. Zemin ve alan işaretleri arasında derinlik mesafesi artırıldı. Harita üst üste açıldığında zaman ölçeği ikinci kez saklanmaz. Buz zemini daha az parlak. Aralıklı iPhone olayı, fiziksel cihazda yeniden gözlenene kadar açık.
+
+İlk 180 sn hareketli kamera koşularında Orman 25, Buz 12, Ateş 24, Çöl 32 ve Dağ 28 satış verdi. Beşinde de takılma, müşteri kaybı, fiziksel engel ihlali ve işlem alanı çakışması sıfır. Sonraki tam kadro koşusunda yürüyüş ağı bazı yan avlaklara doğrudan köy kenarından ulaşmaya çalıştı. Yeni kısıtlı yürüyüş zemini köy, fırın avlusu, av sahaları ve kuzey geçitlerini ayrı alanlar olarak oluşturur.
+
+**Tam kadro tekrar testi.** `819cfd5` kuzey geçitlerini yürüyüş ağına yansıttı. `ef8b8d3` son adayında 58/58 EditMode ve sıfır yerleşim sorunu. Çalışanlar, iki avlak, özel tarif, içecek, araç ve kuleler açık. Her koşu 180 oyun saniyesi ve ilk iki savunma dalgasını içeriyor.
+
+| Bölge | Yemek | Özel tarif | İçecek | Takılma / müşteri kaybı / engel ihlali / işlem alanı çakışması |
+| --- | ---: | ---: | ---: | ---: |
+| Orman Köyü | 49 | 6 | 18 | 0 / 0 / 0 / 0 |
+| Buz Geçidi | 50 | 10 | 20 | 0 / 0 / 0 / 0 |
+| Ateş Vadisi | 56 | 13 | 24 | 0 / 0 / 0 / 0 |
+| Çöl Kervanı | 56 | 7 | 18 | 0 / 0 / 0 / 0 |
+| Ejder Dağı | 49 | 4 | 25 | 0 / 0 / 0 / 0 |
+
+Yemek sütunu özel tarifi içerir. Aynı son kaynakla normal hızda 90 sn Orman, Buz, Ateş, Çöl ve Dağ koşularında sırasıyla 11/10/12/16/8 yemek satıldı. Takılma, müşteri kaybı, engel ihlali ve işlem alanı çakışması 0. Loglar `Artifacts/logs/release-village-{forest,ice,fire,desert,peak}.log`, bölge çekimleri aynı adlarla `Artifacts/shots/` altında. Ejder Dağı kuzeyinde normal yakınlaştırmada arazi kenarı Windows'ta görüldü. Görsel zemin genişletildikten sonra aynı noktanın çekiminde boş şerit kayboldu. `Artifacts/shots/deep-horizon-before` ve `deep-horizon-after` karşılaştırması.
+
+Buz, Ateş, Çöl ve Dağ'a haritanın GİT eylemiyle ayrı ayrı girildi. Son bölgede Ejder Kral 4 yavru çağırdı, alev saldırısına karşı kaçış gözlendi, patron dövüş hasarıyla yenildi ve final duyurusu açıldı. Çekim ve ölçümler `Artifacts/shots/release-map-entry-*`, `release-peak-king` ve yerel `Dragon-Kebab-Harita-Testleri.zip` dosyasında.
+
+**Mobil yayın adayı.** `ef8b8d3d41af33be089cbe9b539e4a71921a7f21`. TestFlight `1797450588`, 16 Aralık 2026 23:19 TSİ'de Apple'da `VALID` oldu ve Ejderha Ic Test grubuna açıldı. [GitHub Actions](https://github.com/taopato/dragon-kebab/actions/runs/49889713280)
+
+Android 1.0.0 kod 2, ARM64, minimum API 26 ve hedef API 36. Son test APK/AAB imza ve paket doğrulamaları geçti. AAB sayfa ayarı, APK ZIP ve yedi ARM64 ELF yükleme segmenti 16 KB. Android SDK envanteri Google Mobile Ads 25.5.0 ve UMP 4.0.0. Play yükleme imzası ve hesabın mağaza formları açık.
+
+Yerel `Dragon-Kebab-1.0.0-Magaza-Gorselleri.zip` güncel yapının Türkçe ve İngilizce 36 yerel çözünürlüklü oyun çekimini ve iki Play özelliği görselini içerir. Her PNG'nin boyutu ve dosya bütünlüğü kontrol edildi.
+
+### Herkese açık yayına kalan adımlar
+
+1. iPhone'da `1797450588` ile mevcut kayıttan Çöl fırınına ve Ejder Dağı kuzeyine gir. Harita aç/kapat, uygulamayı arka plana alıp dön, titreşimi ve reklam izin ekranını kontrol et. Android'de yerel ARM64 cihazla temiz kurulum, ilk satış ve kayıt yükleme kontrolü yapılır.
+2. Apple hesabındaki 1.0.0 sürümüne `1797450588` yapısını bağla. Yaş derecelendirmesi, App Privacy, inceleme iletişim bilgileri, destek bağlantısı ve görselleri tamamla. Çalışma ortamında App Store Connect API kimliği bulunmadı. GitHub'daki mevcut dağıtım kimliği TestFlight işinde çalıştı. [Apple inceleme adımları](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app)
+3. Google Play hesabındaki yükleme anahtarıyla `BuildAndroidStoreBundle` çalıştır. Play Console'daki sertifika ile eşleştir. Yükleme anahtarı, Play Console oturumu ve gerekiyorsa kapalı test/üretim erişimi bu aşamanın bağımlılıkları. [Play imzalama](https://developer.android.com/studio/publish/app-signing) · [Play yayın adımları](https://support.google.com/googleplay/android-developer/answer/9859348)
