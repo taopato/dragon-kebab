@@ -6,6 +6,7 @@ namespace DragonKebab
     public sealed class CameraFollow : MonoBehaviour
     {
         public const float Yaw = -11f;
+        private const float MaxPortraitFieldOfView = 82f;
         public float Pitch = 52f, Distance = 19.5f, HorizontalFov = 36f;
         public Vector3 LookOffset = new Vector3(0, 0, 1.15f);
         private Camera cam;
@@ -35,7 +36,9 @@ namespace DragonKebab
             if (Game.I == null || Game.I.Player == null) return;
             if (cam.pixelWidth > 0 && cam.pixelHeight > 0)
                 viewportAspect = Mathf.Max(0.3f, cam.pixelWidth / (float)cam.pixelHeight);
-            cam.fieldOfView = viewportAspect < 1f ? Camera.HorizontalToVerticalFieldOfView(HorizontalFov, viewportAspect) : 40f;
+            cam.fieldOfView = viewportAspect < 1f
+                ? Mathf.Min(MaxPortraitFieldOfView, Camera.HorizontalToVerticalFieldOfView(HorizontalFov, viewportAspect))
+                : 40f;
             Vector3 target = Game.I.Player.transform.position + LookOffset;
             Vector3 at = Game.I.Player.transform.position;
             bool outside = at.z > World.WallZ || (at.z >= World.SideSouth && Mathf.Abs(at.x) > World.SideFence - 0.5f);

@@ -12,6 +12,7 @@ namespace DragonKebab
         private static readonly Color Sandstone = Art.Hex("#B69D7E");
         private static readonly Color DarkStone = Art.Hex("#5E5549");
         private static readonly Color Linen = Art.Hex("#E6BC80");
+        private const float GroundViewWidth = 92f, GroundViewSouth = -90f, GroundViewNorth = 115f;
         private static Mesh bevel, courtTileMesh;
         private static Material meadow, paving, trail;
 
@@ -23,7 +24,8 @@ namespace DragonKebab
 
             Patch(parent, "Moss and meadow", meadow, -0.012f, 7f, new[]
             {
-                new Vector2(-45, -37), new Vector2(-45, 58), new Vector2(45, 58), new Vector2(45, -37)
+                new Vector2(-GroundViewWidth, GroundViewSouth), new Vector2(-GroundViewWidth, GroundViewNorth),
+                new Vector2(GroundViewWidth, GroundViewNorth), new Vector2(GroundViewWidth, GroundViewSouth)
             });
             var court = Art.Empty("Growing village courtyard", parent).AddComponent<CourtyardTiles>();
             court.Surface = paving;
