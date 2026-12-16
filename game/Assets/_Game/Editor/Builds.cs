@@ -34,12 +34,52 @@ namespace DragonKebab.EditorTools
                 scenes = new[] { ProjectSetup.ScenePath },
                 locationPathName = Path.Combine(Root, "Android", "DragonKebab-" + ProjectSetup.Version + "-arm64.apk"),
                 target = BuildTarget.Android,
-                options = BuildOptions.None
+                options = BuildOptions.Development
             });
         }
 
-        [MenuItem("Ejderha/Build/Android App Bundle")]
+        [MenuItem("Ejderha/Build/Android App Bundle (test)")]
         public static void BuildAndroidBundle()
+            => BuildAndroidBundle("-test", BuildOptions.Development);
+
+        [MenuItem("Ejderha/Build/Android App Bundle (Play upload)")]
+        public static void BuildAndroidStoreBundle()
+        {
+            string keystore = RequiredEnvironment("DK_ANDROID_UPLOAD_KEYSTORE");
+            string storePassword = RequiredEnvironment("DK_ANDROID_UPLOAD_STORE_PASSWORD");
+            string alias = RequiredEnvironment("DK_ANDROID_UPLOAD_ALIAS");
+            string keyPassword = RequiredEnvironment("DK_ANDROID_UPLOAD_KEY_PASSWORD");
+            if (!Path.IsPathFullyQualified(keystore) || !File.Exists(keystore))
+                throw new BuildFailedException("The Android upload keystore must be an existing absolute path.");
+            if (string.Equals(Path.GetFileName(keystore), "debug.keystore", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(alias, "androiddebugkey", StringComparison.OrdinalIgnoreCase))
+                throw new BuildFailedException("A Play upload requires a release upload key.");
+
+            bool previousCustomKeystore = PlayerSettings.Android.useCustomKeystore;
+            string previousKeystore = PlayerSettings.Android.keystoreName;
+            string previousStorePassword = PlayerSettings.Android.keystorePass;
+            string previousAlias = PlayerSettings.Android.keyaliasName;
+            string previousKeyPassword = PlayerSettings.Android.keyaliasPass;
+            try
+            {
+                PlayerSettings.Android.useCustomKeystore = true;
+                PlayerSettings.Android.keystoreName = keystore;
+                PlayerSettings.Android.keystorePass = storePassword;
+                PlayerSettings.Android.keyaliasName = alias;
+                PlayerSettings.Android.keyaliasPass = keyPassword;
+                BuildAndroidBundle("-play", BuildOptions.None);
+            }
+            finally
+            {
+                PlayerSettings.Android.useCustomKeystore = previousCustomKeystore;
+                PlayerSettings.Android.keystoreName = previousKeystore;
+                PlayerSettings.Android.keystorePass = previousStorePassword;
+                PlayerSettings.Android.keyaliasName = previousAlias;
+                PlayerSettings.Android.keyaliasPass = previousKeyPassword;
+            }
+        }
+
+        private static void BuildAndroidBundle(string suffix, BuildOptions options)
         {
             ProjectSetup.EnsureScene();
             bool previous = EditorUserBuildSettings.buildAppBundle;
@@ -49,15 +89,23 @@ namespace DragonKebab.EditorTools
                 Run(new BuildPlayerOptions
                 {
                     scenes = new[] { ProjectSetup.ScenePath },
-                    locationPathName = Path.Combine(Root, "Android", "DragonKebab-" + ProjectSetup.Version + ".aab"),
+                    locationPathName = Path.Combine(Root, "Android", "DragonKebab-" + ProjectSetup.Version + suffix + ".aab"),
                     target = BuildTarget.Android,
-                    options = BuildOptions.None
+                    options = options
                 });
             }
             finally
             {
                 EditorUserBuildSettings.buildAppBundle = previous;
             }
+        }
+
+        private static string RequiredEnvironment(string name)
+        {
+            string value = Environment.GetEnvironmentVariable(name);
+            if (string.IsNullOrWhiteSpace(value))
+                throw new BuildFailedException("Missing Android signing environment variable " + name + ".");
+            return value;
         }
 
         // Exports the Xcode project; GitHub's macOS runner signs it and uploads to TestFlight.
@@ -105,11 +153,7 @@ namespace DragonKebab.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(options.locationPathName));
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result != BuildResult.Succeeded)
-            {
-                Debug.LogError("[Build] " + options.target + " failed: " + report.summary.result);
-                if (Application.isBatchMode) EditorApplication.Exit(1);
-                return;
-            }
+                throw new BuildFailedException("[Build] " + options.target + " failed: " + report.summary.result);
             Debug.Log("[Build] " + options.target + " ready: " + options.locationPathName);
         }
 
