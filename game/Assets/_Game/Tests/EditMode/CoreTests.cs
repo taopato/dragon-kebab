@@ -9,6 +9,34 @@ namespace DragonKebab.Tests
 {
     public sealed class CoreTests
     {
+        [TestCase(-1f)]
+        [TestCase(1f)]
+        public void HuntingGroundNavigationEntersFromNorthOfTheVillage(float side)
+        {
+            var root = new GameObject("Hunting passage test");
+            bool east = World.EastOpen;
+            bool west = World.WestOpen;
+            try
+            {
+                World.EastOpen = side > 0;
+                World.WestOpen = side < 0;
+                VillageNavigation.Create(root.transform);
+                var path = new NavMeshPath();
+                var prey = new Vector3(side * 17f, 0f, 4f);
+                Assert.IsTrue(NavMesh.CalculatePath(Vector3.zero, prey, NavMesh.AllAreas, path));
+                Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status);
+                Assert.IsTrue(Array.Exists(path.corners, corner => corner.z >= World.SidePassageZ));
+                var villageBoundary = new Vector3(side * (World.SideFence - 0.6f), 0f, 4f);
+                Assert.IsFalse(NavMesh.SamplePosition(villageBoundary, out _, 0.25f, NavMesh.AllAreas));
+            }
+            finally
+            {
+                World.EastOpen = east;
+                World.WestOpen = west;
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         [TestCase("forest", 1f)]
         [TestCase("desert", -1f)]
         public void BakeryExpansionOpensOnlyItsOwnSideAndAllowsReturning(string region, float side)

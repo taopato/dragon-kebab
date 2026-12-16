@@ -7,8 +7,8 @@ namespace DragonKebab
     public static class Balance
     {
         // Physics footprints and navigation tolerances are in world metres.
-        public static readonly Vector3 NavigationFloor = new Vector3(64f, 1f, 80f);   // wide enough for the side grounds
-        public const float NavigationFloorCenterZ = 11f;
+        public const float NavigationMarketApproachZ = -22f;
+        public const float NavigationFloorJoin = 0.2f;
         public const float NavigationActorRadius = 0.22f;
         public const float NavigationMinRockSize = 0.9f;
         public const float NavigationBlockHeight = 1.3f;

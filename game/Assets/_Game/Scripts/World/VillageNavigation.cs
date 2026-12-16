@@ -10,13 +10,19 @@ namespace DragonKebab
         private NavMeshData data;
         private AsyncOperation rebuild;
         private bool dirty;
+        private BoxCollider villageFloor, bakeryFloor;
+        private BoxCollider eastField, eastPassage, westField, westPassage;
 
         public static VillageNavigation Create(Transform world)
         {
             var navigation = world.gameObject.AddComponent<VillageNavigation>();
-            var ground = Art.Empty("Navigation ground", world).AddComponent<BoxCollider>();
-            ground.size = Balance.NavigationFloor;
-            ground.center = new Vector3(0f, -ground.size.y * 0.5f, Balance.NavigationFloorCenterZ);
+            navigation.villageFloor = AddFloor("Navigation ground", world);
+            navigation.bakeryFloor = AddFloor("Bakery ground", world);
+            navigation.eastField = AddFloor("East hunting ground", world);
+            navigation.eastPassage = AddFloor("East hunting passage", world);
+            navigation.westField = AddFloor("West hunting ground", world);
+            navigation.westPassage = AddFloor("West hunting passage", world);
+            navigation.RefreshFloor();
 
             var surface = world.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
@@ -32,10 +38,46 @@ namespace DragonKebab
 
         public void RequestRebuild() => dirty = true;
 
+        private static BoxCollider AddFloor(string name, Transform parent)
+            => Art.Empty(name, parent).AddComponent<BoxCollider>();
+
+        private void RefreshFloor()
+        {
+            PlaceFloor(villageFloor, World.MinX, World.MaxX, Balance.NavigationMarketApproachZ, World.MaxZ);
+
+            var bakery = World.CourtyardBounds((Balance.BakeryCourtSouth + Balance.BakeryCourtNorth) * 0.5f);
+            bakeryFloor.enabled = bakery.Min < World.MinX || bakery.Max > World.MaxX;
+            if (bakeryFloor.enabled)
+            {
+                bool west = bakery.Min < World.MinX;
+                float inside = west ? World.MinX + Balance.NavigationFloorJoin : World.MaxX - Balance.NavigationFloorJoin;
+                PlaceFloor(bakeryFloor, inside, west ? bakery.Min : bakery.Max, Balance.BakeryCourtSouth, Balance.BakeryCourtNorth);
+            }
+
+            PlaceHuntingGround(eastField, eastPassage, 1f, World.EastOpen);
+            PlaceHuntingGround(westField, westPassage, -1f, World.WestOpen);
+        }
+
+        private static void PlaceHuntingGround(BoxCollider field, BoxCollider passage, float side, bool open)
+        {
+            field.enabled = passage.enabled = open;
+            if (!open) return;
+            PlaceFloor(field, side * World.SideFence, side * World.SideOuter, World.SideSouth, World.SideTop);
+            PlaceFloor(passage, side * (World.MaxX - Balance.NavigationFloorJoin),
+                side * (World.SideFence + Balance.NavigationFloorJoin), World.SidePassageZ, World.SideTop);
+        }
+
+        private static void PlaceFloor(BoxCollider floor, float x1, float x2, float south, float north)
+        {
+            floor.size = new Vector3(Mathf.Abs(x2 - x1), 1f, north - south);
+            floor.center = new Vector3((x1 + x2) * 0.5f, -0.5f, (south + north) * 0.5f);
+        }
+
         private void LateUpdate()
         {
             if (!dirty || data == null || (rebuild != null && !rebuild.isDone)) return;
             dirty = false;
+            RefreshFloor();
             Physics.SyncTransforms();
             rebuild = surface.UpdateNavMesh(data);
         }
