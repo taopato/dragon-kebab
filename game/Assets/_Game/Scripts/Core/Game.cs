@@ -371,6 +371,9 @@ namespace DragonKebab
             destination.boostLeft = BoostLeft;
             destination.SwitchVillage(Regions.Playing.Id, regionId);
             if (!Dev.Fresh && !TryWriteSave(destination, DateTime.UtcNow.Ticks)) return false;
+            Save = destination;
+            pendingOfflineCoins = 0;
+            Economy.Reset(destination.money);
             if (Debug.isDebugBuild && Dev.Fresh) testTravelSave = destination;
             Reload();
             return true;
@@ -537,6 +540,10 @@ namespace DragonKebab
                 Hud.Toast(Loc.T("save.retry"), 3f);
                 return;
             }
+            Save = reset;
+            pendingOfflineCoins = 0;
+            BoostLeft = 0f;
+            Economy.Reset(0);
             Reload();
         }
 
