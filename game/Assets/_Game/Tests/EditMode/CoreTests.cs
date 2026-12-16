@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.AI;
@@ -8,6 +9,51 @@ namespace DragonKebab.Tests
 {
     public sealed class CoreTests
     {
+        [Test]
+        public void DamagedSaveRecoversThePreviousCheckpointAndRetainsItDuringRepair()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), "DragonKebab-" + Guid.NewGuid());
+            Directory.CreateDirectory(directory);
+            try
+            {
+                string path = Path.Combine(directory, "save.json");
+                var save = new SaveData { money = 42, region = "ice" };
+                save.Write(path, 100);
+                save.money = 55;
+                save.Write(path, 200);
+                Assert.AreEqual(55, SaveData.Load(path).money);
+
+                File.WriteAllText(path, "{broken");
+                var recovered = SaveData.Load(path);
+                Assert.AreEqual(42, recovered.money);
+                Assert.AreEqual(100, recovered.lastSavedUtcTicks);
+                Assert.AreEqual("ice", recovered.region);
+
+                recovered.Copy().Write(path, 300);
+                Assert.AreEqual(300, SaveData.Load(path).lastSavedUtcTicks);
+                Assert.AreEqual(100, SaveData.Load(path + ".bak").lastSavedUtcTicks);
+
+                new SaveData().Write(path, 400, keepPrevious: false);
+                Assert.AreEqual(0, SaveData.Load(path).money);
+                Assert.IsFalse(File.Exists(path + ".bak"));
+            }
+            finally
+            {
+                Directory.Delete(directory, true);
+            }
+        }
+
+        [Test]
+        public void OlderVillageSnapshotWithMissingCollectionsCanBeRevisited()
+        {
+            const string json = "{\"region\":\"ice\",\"villages\":[{\"id\":\"forest\",\"saved\":true,\"money\":75}]}";
+            var save = SaveData.FromJson(json);
+            save.SwitchVillage("ice", "forest");
+            Assert.AreEqual(75, save.money);
+            Assert.IsEmpty(save.unlocked);
+            Assert.AreEqual(0, save.GetPaid("cashier"));
+        }
+
         [Test]
         public void VillageNavigationBlocksDirectMovementButFindsAPathAroundBuildings()
         {
