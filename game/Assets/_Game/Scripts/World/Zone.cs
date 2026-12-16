@@ -60,7 +60,7 @@ namespace DragonKebab
             if (z.IsWorkArea)
             {
                 var canvas = Ui.WorldCanvas(g.transform, Vector3.up * 0.05f, new Vector2(190, 60), 0.0085f);
-                canvas.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                canvas.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
                 var label = Ui.Label(canvas.transform, Loc.T(kind == ZoneKind.GrillCook ? "zone.cook" : "zone.register"),
                     33, Color.white, Vector2.zero, new Vector2(190, 60));
                 Ui.Outline(label, new Color(0f, 0f, 0f, 0.7f), 2f);

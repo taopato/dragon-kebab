@@ -36,7 +36,7 @@ namespace DragonKebab
         }
     }
 
-    // Kebab grill: raw meat on the north ledge -> cooks -> skewers on the south tray.
+    // Inputs, work area and outputs use the station's local orientation.
     public sealed class Grill : MonoBehaviour, IBurnable
     {
         public static readonly List<IBurnable> Targets = new List<IBurnable>();
@@ -89,9 +89,10 @@ namespace DragonKebab
         public bool CanCook => Active && !Burning && HasWork && !Output.IsFull;
         public int MeatCommitted => (Received + (batch.Started ? 1 : 0)) * Recipe.Meat;
 
-        public static Grill Create(Transform parent, Vector3 pos, ItemType product, Vector3 cookOffset)
+        public static Grill Create(Transform parent, Vector3 pos, Quaternion rotation, ItemType product, Vector3 cookOffset)
         {
             var root = Art.Empty("Grill", parent, pos);
+            root.transform.localRotation = rotation;
             var g = root.AddComponent<Grill>();
             g.BuildVisual(product);
             VillageNavigation.Block(root.transform, Balance.GrillFootprint.x, Balance.GrillFootprint.y);
@@ -111,7 +112,7 @@ namespace DragonKebab
             g.Output.AnyType = false; g.Output.Accepts = product; g.Output.Capacity = Balance.GrillOutputCap;
             g.Output.Columns = 3; g.Output.Rows = 1; g.Output.CellX = 0.62f;
 
-            g.InZone = Zone.Create(ZoneKind.GrillIn, root.transform, new Vector3(0, 0, 1.95f), g.Input, ItemType.Meat, Art.Hex("#FFB74D"));
+            g.InZone = Zone.Create(ZoneKind.GrillIn, root.transform, Balance.GrillUnlockOffset, g.Input, ItemType.Meat, Art.Hex("#FFB74D"));
             g.CookZone = Zone.Create(ZoneKind.GrillCook, root.transform, cookOffset, null, product, Art.Hex("#FFF0C3"), Balance.WorkAreaHalf);
             g.CookZone.Grill = g;
             g.OutZone = Zone.Create(ZoneKind.GrillOut, root.transform, new Vector3(0, 0, -2.0f), g.Output, product, Art.Hex("#81C784"));

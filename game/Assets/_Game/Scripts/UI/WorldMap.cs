@@ -83,6 +83,7 @@ namespace DragonKebab
 
         private void Show()
         {
+            if (open) return;
             if (!built) Build();
             open = true;
             root.gameObject.SetActive(true);

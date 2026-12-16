@@ -28,9 +28,13 @@ namespace DragonKebab
             var court = Art.Empty("Growing village courtyard", parent).AddComponent<CourtyardTiles>();
             court.Surface = paving;
             court.Initial();
-            Patch(parent, "Market approach", trail, 0.01f, 5f, new[]
+            float market = World.CounterPos.x;
+            float marketEntrance = World.CounterPos.z - 2.2f;
+            float roadEntrance = market - RegionProfile.Current.RoadSide * 2.1f;
+            Patch(parent, "Market approach", trail, 0.019f, 5f, new[]
             {
-                new Vector2(-6.3f, -30), new Vector2(-6.3f, -13.7f), new Vector2(-2.8f, -13.7f), new Vector2(-2.2f, -30)
+                new Vector2(roadEntrance - 1.7f, -30f), new Vector2(market - 1.6f, marketEntrance),
+                new Vector2(market + 1.6f, marketEntrance), new Vector2(roadEntrance + 1.7f, -30f)
             });
 
             var vertices = new List<Vector3>();
@@ -73,9 +77,9 @@ namespace DragonKebab
 
         public static void CourtyardProps(Transform parent)
         {
-            Cottage(parent, new Vector3(-11.9f, 0, -5.2f), -18f, Art.Hex("#A24D37"));
-            bool bakeryRegion = RegionProfile.Theme == RegionTheme.Forest || RegionProfile.Theme == RegionTheme.Desert;
-            Cottage(parent, new Vector3(bakeryRegion ? 15.8f : 12.2f, 0, 0.8f), 24f, Art.Hex("#53756C"));
+            int bakerySide = RegionProfile.Current.BakerySide;
+            Cottage(parent, new Vector3(bakerySide == -1 ? -16.6f : -11.9f, 0, -5.2f), -18f, Art.Hex("#A24D37"));
+            Cottage(parent, new Vector3(bakerySide == 1 ? 15.8f : 12.2f, 0, 0.8f), 24f, Art.Hex("#53756C"));
             Cottage(parent, new Vector3(-17.5f, 0, -16.2f), -25f, Art.Hex("#805140"));
             Cottage(parent, new Vector3(17.5f, 0, -16.4f), 22f, Art.Hex("#A45A42"));
 
@@ -97,8 +101,8 @@ namespace DragonKebab
                 {
                     float x = side * (10.9f + 0.42f * Mathf.Sin(i * 2.6f));
                     float z = -11.8f + i * 2.1f;
-                    if (bakeryRegion && side == 1 && z >= Balance.OrchardCourtSouth - 0.5f
-                        && z <= Balance.OrchardCourtNorth + 0.5f) continue;
+                    if (side == bakerySide && z >= Balance.BakeryCourtSouth - 0.5f
+                        && z <= Balance.BakeryCourtNorth + 0.5f) continue;
                     float size = 0.4f + (i % 3) * 0.13f;
                     Art.Model("Kenney/Nature/" + (i % 3 == 0 ? "plant_bush" : "grass_large"),
                         parent, new Vector3(x, 0, z), size, i * 42f);
@@ -168,25 +172,31 @@ namespace DragonKebab
 
         public static void ExpandCourtyard(Transform parent)
         {
-            float east = Balance.OrchardCourtEdge;
-            float north = Balance.OrchardCourtNorth;
-            float south = Balance.OrchardCourtSouth;
-            Patch(parent, "Bakery courtyard", paving, 0.013f, 5f, new[]
+            int side = RegionProfile.Current.BakerySide;
+            float outer = Balance.BakeryCourtEdge;
+            float inner = World.MaxX - 0.4f;
+            float north = Balance.BakeryCourtNorth;
+            float south = Balance.BakeryCourtSouth;
+            var edges = new[]
             {
-                new Vector2(11.65f, south), new Vector2(11.65f, north), new Vector2(east, north),
-                new Vector2(east + 0.45f, north - 0.45f), new Vector2(east + 0.45f, south + 0.45f),
-                new Vector2(east, south)
-            });
-            float borderX = east + 0.32f;
+                new Vector2(side * inner, south), new Vector2(side * inner, north), new Vector2(side * outer, north),
+                new Vector2(side * (outer + 0.45f), north - 0.45f), new Vector2(side * (outer + 0.45f), south + 0.45f),
+                new Vector2(side * outer, south)
+            };
+            if (side < 0) System.Array.Reverse(edges);
+            var court = parent.GetComponentInChildren<CourtyardTiles>();
+            Patch(parent, "Bakery courtyard", court != null ? court.Surface : paving, 0.019f, 5f, edges);
+            float borderX = side * (outer + 0.32f);
             var trim = Art.Hex("#A58762");
-            Box("East stone edging", parent, new Vector3(borderX, 0.02f, (north + south) * 0.5f),
+            Box("Outer stone edging", parent, new Vector3(borderX, 0.02f, (north + south) * 0.5f),
                 new Vector3(0.23f, 0.10f, north - south - 0.75f), trim);
-            float sideWidth = east - 11.65f;
-            Box("North stone edging", parent, new Vector3(11.65f + sideWidth * 0.5f, 0.02f, north - 0.07f),
+            float sideWidth = outer - inner;
+            float edgeMidpoint = side * (inner + sideWidth * 0.5f);
+            Box("North stone edging", parent, new Vector3(edgeMidpoint, 0.02f, north - 0.07f),
                 new Vector3(sideWidth, 0.1f, 0.23f), trim);
-            Box("South stone edging", parent, new Vector3(11.65f + sideWidth * 0.5f, 0.02f, south + 0.07f),
+            Box("South stone edging", parent, new Vector3(edgeMidpoint, 0.02f, south + 0.07f),
                 new Vector3(sideWidth, 0.1f, 0.23f), trim);
-            Art.Model("Kenney/Town/lantern", parent, new Vector3(east - 0.55f, 0f, north - 0.8f), 1.9f);
+            Art.Model("Kenney/Town/lantern", parent, new Vector3(side * (outer - 0.55f), 0f, north - 0.8f), 1.9f);
         }
 
         public static void DoughTable(Transform parent)

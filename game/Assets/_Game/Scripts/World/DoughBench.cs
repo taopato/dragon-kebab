@@ -9,7 +9,8 @@ namespace DragonKebab
 
         public static void Create(Grill grill)
         {
-            var root = Art.Empty("Dough bench", grill.transform.parent, grill.Position + Balance.DoughBenchOffset);
+            var root = Art.Empty("Dough bench", grill.transform.parent, grill.transform.TransformPoint(Balance.DoughBenchOffset));
+            root.transform.rotation = grill.transform.rotation;
             var bench = root.AddComponent<DoughBench>();
             bench.oven = grill.Dough;
             bench.stock = Art.Empty("Prepared dough", root.transform, new Vector3(0.28f, 0.84f, -0.12f)).AddComponent<ItemStack>();

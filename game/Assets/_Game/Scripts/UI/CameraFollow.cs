@@ -11,6 +11,7 @@ namespace DragonKebab
         private Camera cam;
         private Vector3 focus;
         private bool snapped;
+        private float viewportAspect = 540f / 1170f;
         private float kingRevealAt = -10f;
 
         public void RevealKing() => kingRevealAt = Time.unscaledTime;
@@ -32,13 +33,15 @@ namespace DragonKebab
         private void LateUpdate()
         {
             if (Game.I == null || Game.I.Player == null) return;
-            float aspect = Mathf.Max(0.3f, cam.aspect);
-            cam.fieldOfView = aspect < 1f ? Camera.HorizontalToVerticalFieldOfView(HorizontalFov, aspect) : 40f;
+            if (cam.pixelWidth > 0 && cam.pixelHeight > 0)
+                viewportAspect = Mathf.Max(0.3f, cam.pixelWidth / (float)cam.pixelHeight);
+            cam.fieldOfView = viewportAspect < 1f ? Camera.HorizontalToVerticalFieldOfView(HorizontalFov, viewportAspect) : 40f;
             Vector3 target = Game.I.Player.transform.position + LookOffset;
             Vector3 at = Game.I.Player.transform.position;
-            bool outside = at.z > World.WallZ || Mathf.Abs(at.x) > World.SideFence - 0.5f;
-            float minX = World.WestOpen && outside ? -World.SideOuter + 3.5f : -7f;
-            float maxX = World.EastOpen && outside ? World.SideOuter - 3.5f : World.CourtyardLimit(target.z) - 3.5f;
+            bool outside = at.z > World.WallZ || (at.z >= World.SideSouth && Mathf.Abs(at.x) > World.SideFence - 0.5f);
+            var bounds = World.CourtyardBounds(at.z);
+            float minX = World.WestOpen && outside ? -World.SideOuter + 3.5f : bounds.Min + 3.5f;
+            float maxX = World.EastOpen && outside ? World.SideOuter - 3.5f : bounds.Max - 3.5f;
             target.x = Mathf.Clamp(target.x, minX, maxX);
             target.z = Mathf.Clamp(target.z, -8.5f, MaxZ);
             if (DevLook.HasValue) target = DevLook.Value;
