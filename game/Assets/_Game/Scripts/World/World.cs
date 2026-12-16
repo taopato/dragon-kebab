@@ -33,6 +33,7 @@ namespace DragonKebab
         // Side hunting grounds (Tarık's sketch: "yer 1" east of the village, "yer 2" west), opened by the
         // "east" and "west" unlocks. Each is reached from the forest band north of the wall.
         public const float SideFence = 11.8f, SideOuter = 26f, SideSouth = 2.6f, SideTop = ForestMaxZ + 1.5f;
+        public const float SidePassageZ = WallZ + 0.6f;
         public static bool EastOpen, WestOpen;
         public static readonly List<GameObject> EastBlockers = new List<GameObject>(), WestBlockers = new List<GameObject>();
         public static float PlayMinX => WestOpen ? -SideOuter : MinX;
@@ -80,7 +81,7 @@ namespace DragonKebab
         // the wall and, once open, the side grounds. The village never opens sideways into a side ground.
         public static void ClampMove(Vector3 from, ref Vector3 p)
         {
-            const float band = WallZ + 0.6f;
+            const float band = SidePassageZ;
             bool sideEast = EastOpen && from.z <= band && from.z >= SideSouth - 0.3f && from.x >= SideFence - 0.3f;
             bool sideWest = WestOpen && from.z <= band && from.z >= SideSouth - 0.3f && from.x <= -SideFence + 0.3f;
             if (sideEast || sideWest)
