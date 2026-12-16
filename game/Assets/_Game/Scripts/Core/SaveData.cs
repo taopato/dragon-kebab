@@ -281,12 +281,15 @@ namespace DragonKebab
 
         public string ToJson() => JsonUtility.ToJson(this);
 
-        public static SaveData FromJson(string json)
+        public static SaveData FromJson(string json) => Parse(json) ?? new SaveData();
+
+        private static SaveData Parse(string json)
         {
-            if (string.IsNullOrWhiteSpace(json)) return new SaveData();
+            if (string.IsNullOrWhiteSpace(json)) return null;
             try
             {
-                var data = JsonUtility.FromJson<SaveData>(json) ?? new SaveData();
+                var data = JsonUtility.FromJson<SaveData>(json);
+                if (data == null) return null;
                 if (data.gemEmblem && (data.ownedChefColors & (1 << 2)) == 0)
                 {
                     data.ownedChefColors |= 1 << 2;
@@ -295,27 +298,84 @@ namespace DragonKebab
                 }
                 if (data.chefColor < 0 || data.chefColor >= Balance.ChefDyes.Length || !data.OwnsChefColor(data.chefColor))
                     data.chefColor = 0;
-                if (data.partialIds.Count != data.partialPaid.Count) { data.partialIds.Clear(); data.partialPaid.Clear(); }
-                if (data.levelIds.Count != data.levelVals.Count) { data.levelIds.Clear(); data.levelVals.Clear(); }
+                data.NormalizeCollections();
                 return data;
             }
-            catch (Exception) { return new SaveData(); }
+            catch (ArgumentException) { return null; }
+        }
+
+        private void NormalizeCollections()
+        {
+            unlocked ??= new List<string>();
+            regionsDone ??= new List<string>();
+            chestsClaimed ??= new List<string>();
+            villages ??= new List<VillageVisit>();
+            villages.RemoveAll(visit => visit == null || string.IsNullOrEmpty(visit.id));
+            foreach (var visit in villages)
+            {
+                visit.unlocked ??= new List<string>();
+                NormalizePairs(ref visit.partialIds, ref visit.partialPaid);
+            }
+            NormalizePairs(ref partialIds, ref partialPaid);
+            NormalizePairs(ref levelIds, ref levelVals);
+        }
+
+        private static void NormalizePairs(ref List<string> keys, ref List<int> values)
+        {
+            keys ??= new List<string>();
+            values ??= new List<int>();
+            int count = Math.Min(keys.Count, values.Count);
+            keys.RemoveRange(count, keys.Count - count);
+            values.RemoveRange(count, values.Count - count);
+        }
+
+        [NonSerialized] private bool recoveredBackup;
+
+        public SaveData Copy()
+        {
+            var copy = FromJson(ToJson());
+            copy.recoveredBackup = recoveredBackup;
+            return copy;
         }
 
         public static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
 
-        public static SaveData Load() => File.Exists(FilePath) ? FromJson(File.ReadAllText(FilePath)) : new SaveData();
+        public static SaveData Load() => Load(FilePath);
 
-        public void Write(long nowUtcTicks)
+        public static SaveData Load(string path)
+        {
+            var primary = Read(path);
+            if (primary != null) return primary;
+
+            var backup = Read(path + ".bak");
+            if (backup == null) return new SaveData();
+            backup.recoveredBackup = true;
+            return backup;
+        }
+
+        private static SaveData Read(string path)
+        {
+            try { return File.Exists(path) ? Parse(File.ReadAllText(path)) : null; }
+            catch (IOException) { return null; }
+            catch (UnauthorizedAccessException) { return null; }
+        }
+
+        public void Write(long nowUtcTicks, bool keepPrevious = true) => Write(FilePath, nowUtcTicks, keepPrevious);
+
+        public void Write(string path, long nowUtcTicks, bool keepPrevious = true)
         {
             long previousCheckpoint = lastSavedUtcTicks;
             lastSavedUtcTicks = Math.Max(lastSavedUtcTicks, nowUtcTicks);
-            string tmp = FilePath + ".tmp";
+            string tmp = path + ".tmp";
+            string backup = path + ".bak";
             try
             {
                 File.WriteAllText(tmp, ToJson());
-                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null);
-                else File.Move(tmp, FilePath);
+                if (!keepPrevious) File.Delete(backup);
+                if (File.Exists(path))
+                    File.Replace(tmp, path, keepPrevious && !recoveredBackup ? backup : null);
+                else File.Move(tmp, path);
+                recoveredBackup = false;
             }
             catch
             {

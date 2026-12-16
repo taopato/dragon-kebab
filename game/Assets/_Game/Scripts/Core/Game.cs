@@ -363,19 +363,17 @@ namespace DragonKebab
 
         // Moves to another region. Each village keeps its own coins (a new one starts at zero);
         // diamonds and every upgrade level travel along.
-        public void Travel(string regionId)
+        public bool Travel(string regionId)
         {
-            // Hand the live purse and any unclaimed offline coins to the save first, so they are banked into the
-            // village being left; then the purse becomes the destination's (0 for a new one) before the save is
-            // written. Without this, SaveNow wrote the old Economy.Money over the new village's zero.
-            Save.money = Economy.Money;
-            Save.offlineUnclaimed = pendingOfflineCoins;
-            Save.SwitchVillage(Regions.Playing.Id, regionId);
-            pendingOfflineCoins = 0;
-            Economy.Reset(Save.money);
-            if (Debug.isDebugBuild && Dev.Fresh) testTravelSave = Save;
-            SaveNow();
+            var destination = Save.Copy();
+            destination.money = Economy.Money;
+            destination.offlineUnclaimed = pendingOfflineCoins;
+            destination.boostLeft = BoostLeft;
+            destination.SwitchVillage(Regions.Playing.Id, regionId);
+            if (!Dev.Fresh && !TryWriteSave(destination, DateTime.UtcNow.Ticks)) return false;
+            if (Debug.isDebugBuild && Dev.Fresh) testTravelSave = destination;
             Reload();
+            return true;
         }
 
         private static Transform CreateCashier(Transform parent, Vector3 position, bool animate)
@@ -516,23 +514,29 @@ namespace DragonKebab
             Save.money = Economy.Money + earned;
             Save.boostLeft = BoostLeft;
             Save.offlineUnclaimed = pendingOfflineCoins;
-            try
+            if (TryWriteSave(Save, nowUtcTicks)) return true;
+            Save.money = Economy.Money;
+            return false;
+        }
+
+        private static bool TryWriteSave(SaveData data, long nowUtcTicks, bool keepPrevious = true)
+        {
+            try { data.Write(nowUtcTicks, keepPrevious); return true; }
+            catch (Exception error)
             {
-                Save.Write(nowUtcTicks);
-                return true;
-            }
-            catch (Exception e)
-            {
-                Save.money = Economy.Money;
-                Debug.LogWarning("[Save] " + e.Message);
+                Debug.LogWarning("[Save] " + error.Message);
                 return false;
             }
         }
 
         public void ResetProgress()
         {
-            string lang = Save.lang;
-            if (!Dev.Fresh) new SaveData { lang = lang }.Write(DateTime.UtcNow.Ticks);
+            var reset = new SaveData { lang = Save.lang };
+            if (!Dev.Fresh && !TryWriteSave(reset, DateTime.UtcNow.Ticks, keepPrevious: false))
+            {
+                Hud.Toast(Loc.T("save.retry"), 3f);
+                return;
+            }
             Reload();
         }
 

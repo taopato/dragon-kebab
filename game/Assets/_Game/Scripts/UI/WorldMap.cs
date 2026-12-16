@@ -662,9 +662,13 @@ namespace DragonKebab
                 var def = Regions.All[selected];
                 if (Regions.CanTravel(selected) || (selected != Regions.PlayingIndex && Regions.IsDone(def.Id)))
                 {
+                    if (!Game.I.Travel(def.Id))
+                    {
+                        ShowToast(Loc.T("save.retry"));
+                        return;
+                    }
                     Sfx.Play(Sfx.Unlock, 0.7f, 1f);
                     Hide();
-                    Game.I.Travel(def.Id);
                     return;
                 }
                 if (selected == Regions.PlayingIndex) { Sfx.Play(Sfx.Pick, 0.5f, 1f); Hide(); }
