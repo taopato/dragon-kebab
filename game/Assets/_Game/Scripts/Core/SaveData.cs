@@ -301,7 +301,7 @@ namespace DragonKebab
                 data.NormalizeCollections();
                 return data;
             }
-            catch (ArgumentException) { return null; }
+            catch (Exception error) { Debug.LogWarning("[Save] unreadable: " + error.Message); return null; }
         }
 
         private void NormalizeCollections()
