@@ -67,6 +67,8 @@ namespace DragonKebab
         private GameObject bubble;
         private Text bubbleText, ayranText, specialText;
         private Image moodFace;
+        private RectTransform bubbleBackground;
+        private const float OrderRowSpacing = 78f;
         private OrderPatience patience;
         private Rig rig;
         private static int lastLook = -1;
@@ -123,31 +125,44 @@ namespace DragonKebab
 
         private void BuildBubble()
         {
-            int rows = 1 + (SpecialOrder > 0 ? 1 : 0) + (AyranOrder > 0 ? 1 : 0);
-            float top = (rows - 1) * 78f;
-            var canvas = Ui.WorldCanvas(transform, Vector3.up * 2.35f, new Vector2(156f, top + 102f), 0.0085f);
+            var canvas = Ui.WorldCanvas(transform, Vector3.up * 2.35f, new Vector2(156f, 102f), 0.0085f);
             bubble = canvas.gameObject;
             Color back = Vip ? Art.Hex("#FFF0B2") : Caravan ? Art.Hex("#FFD966") : Color.white;
-            Ui.Image(bubble.transform, Sprites.RoundRect, back, new Vector2(0f, top * 0.5f), new Vector2(156f, top + 101f));
+            bubbleBackground = Ui.Image(bubble.transform, Sprites.RoundRect, back, Vector2.zero, new Vector2(156f, 101f)).rectTransform;
             moodFace = Ui.Image(bubble.transform, Sprites.CustomerFace(CustomerMood.Happy), Color.white,
-                new Vector2(76f, top + 45f), new Vector2(49f, 49f));
-            bubbleText = OrderRow(Dish == ItemType.Adana ? Sprites.SpecialtyIcon : Sprites.KebabIcon, 0f);
-            if (SpecialOrder > 0) specialText = OrderRow(Sprites.SpecialtyIcon, 78f);
-            if (AyranOrder > 0) ayranText = OrderRow(Sprites.AyranIcon, top);
+                new Vector2(76f, 45f), new Vector2(49f, 49f));
+            bubbleText = OrderRow(Dish == ItemType.Adana ? Sprites.SpecialtyIcon : Sprites.KebabIcon);
+            if (SpecialOrder > 0) specialText = OrderRow(Sprites.SpecialtyIcon);
+            if (AyranOrder > 0) ayranText = OrderRow(Sprites.AyranIcon);
             UpdateOrderLabels();
             bubble.SetActive(false);
         }
 
         private void UpdateOrderLabels()
         {
-            bubbleText.text = Wants > 0 ? Wants.ToString(Loc.Culture) : "0";
-            if (ayranText != null) ayranText.text = WantsAyran.ToString(Loc.Culture);
-            if (specialText != null) specialText.text = WantsSpecial.ToString(Loc.Culture);
+            float next = UpdateOrderRow(bubbleText, Wants, 0f);
+            next = UpdateOrderRow(specialText, WantsSpecial, next);
+            next = UpdateOrderRow(ayranText, WantsAyran, next);
+            float top = Mathf.Max(0f, next - OrderRowSpacing);
+            bubbleBackground.anchoredPosition = new Vector2(0f, top * 0.5f);
+            bubbleBackground.sizeDelta = new Vector2(156f, top + 101f);
+            moodFace.rectTransform.anchoredPosition = new Vector2(76f, top + 45f);
         }
 
-        private Text OrderRow(Texture2D icon, float y)
+        private static float UpdateOrderRow(Text label, int remaining, float y)
         {
-            var row = Ui.Rect("Order line", bubble.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(156f, 77f));
+            if (label == null) return y;
+            var row = (RectTransform)label.transform.parent;
+            row.gameObject.SetActive(remaining > 0);
+            if (remaining <= 0) return y;
+            row.anchoredPosition = new Vector2(0f, y);
+            label.text = remaining.ToString(Loc.Culture);
+            return y + OrderRowSpacing;
+        }
+
+        private Text OrderRow(Texture2D icon)
+        {
+            var row = Ui.Rect("Order line", bubble.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(156f, 77f));
             Ui.Image(row, Sprites.Of(icon), Color.white, new Vector2(-35f, 0f), new Vector2(65f, 65f));
             return Ui.Label(row, "", 49, Art.Hex("#3E2723"), new Vector2(38f, 0f), new Vector2(71f, 72f));
         }
