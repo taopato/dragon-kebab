@@ -105,7 +105,7 @@ namespace DragonKebab
         private bool loadingRewarded;
         private bool privacyOptionsOpen;
         private int consentRevision;
-        private float retryRewardedAt;
+        private float retryRewardedAt, expiryCheckAt;
 
         private bool HasRewarded() { return simulated || (!privacyOptionsOpen && ConsentInformation.CanRequestAds() && rewarded != null && rewarded.CanShowAd()); }
 
@@ -145,6 +145,14 @@ namespace DragonKebab
         private void KeepAdsLoaded()
         {
             if (!sdkStarted || showing || privacyOptionsOpen || !ConsentInformation.CanRequestAds()) return;
+            // A loaded rewarded ad expires after about an hour; drop it so a fresh one is requested.
+            if (rewarded != null && Time.realtimeSinceStartup >= expiryCheckAt)
+            {
+                expiryCheckAt = Time.realtimeSinceStartup + 5f;
+                if (rewarded.CanShowAd()) return;
+                rewarded.Destroy();
+                rewarded = null;
+            }
             if (rewarded == null && !loadingRewarded && Time.realtimeSinceStartup >= retryRewardedAt) LoadRewarded();
         }
 
