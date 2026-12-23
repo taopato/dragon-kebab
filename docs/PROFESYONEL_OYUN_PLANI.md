@@ -447,3 +447,22 @@ Collider korumasını içeren iOS 1.0.0 yapı `1797453579`, `477af92` kaynağın
 
 - **Android üretim adayı.** `4cfe150` ile 1.0.0 / kod 2, min API 26, hedef API 36 ve ARM64. AAB gerçek yükleme anahtarıyla imzalı. Bundletool 1.18.3 doğrulaması, JAR imzası, 16 KB AAB yapılandırması ve altı ARM64 ELF hizalaması geçti. AAB'den üretilen QA APK'sı Android 35/GLES 3.1'de açıldı, 197 altın ve 37 elmaslık eski kaydı korudu. Temiz kurulumda İngilizce öğretici ve başlangıç kaydı açıldı. Fiziksel ARM64 ve varsayılan Vulkan yolu açık.
 - **iOS devamı.** `4cfe150` ile 1.0.0 yapı `1797516485` TestFlight işinde. [GitHub Actions](https://github.com/taopato/dragon-kebab/actions/runs/50072446920)
+- Görsel tekrar koşusunda sıfır takılma, 25 yemek, 7 ayran ve 2 kervan. Bir kervan müşterisi yalnızca iki ayran beklerken tamamlanan kebap satırının gizlendiği görüldü. Kanıt `Artifacts/shots/handoff-order-evidence/capture/f00187.png`.
+
+## 13. Kapalı test ve son kalite denetimi · 23 Aralık 2026
+
+Tarık iki oyunun testten sonra isteğe bağlı reklamlarla yayınlanmasını istiyor. En son kervan çekiminde HUD ve aktif siparişler okunabiliyor; bir diğer eski çekimde sipariş kartı ekran kenarına taşmış. Gerçek telefonun dar ve geniş portre boyutlarında kamera yürüyüşü, büyük müşteri kuyrukları ve öğretici yeniden izlenmeli. Beş bölgenin tamamı, kayıt dönüşü ve ilk on dakikada reklam izlemeden ilerleme cihazda kabul edilecek.
+
+Tarık uluslararası yayın adının İngilizce olmasını istedi: [mağaza metinlerinde](MAGAZA.md) her iki yerelleştirmede **Dragon Kebab Tycoon** kullanılır. Unity'deki kısa İngilizce ürün adı Dragon Kebab ve mevcut paket kimliği korunur. İngilizce + Türkçe oyun dili cihazda test edilir.
+
+| Öncelik | İş ve kabul | Durum |
+| --- | --- | --- |
+| 1 | Kapalı test için gerçek yükleme anahtarıyla, development olmayan, Google örnek reklam birimli AAB; sürüm kodu en az 3. | Derleme girişi ve reklam seçimi eklendi; paket doğrulaması açık. |
+| 2 | Ödüllü reklam yüklenirse tek ödül; kapatılır veya yüklenmezse ödül yok ve oyun devam eder. UMP tercih ekranı erişilebilir. | Cihaz doğrulaması açık. |
+| 3 | İlk 10 dk temiz kayıt, müşteri/avcı takılmaması, ayran ve kebap siparişleri, beş bölgede kamera ve portre arayüzü. | Önceki Windows otomasyonları başarılı, son fiziksel cihaz kabulü açık. |
+| 4 | Google Play oyun kaydı, içerik/reklam/veri beyanları, kapalı test katılım bağlantısı; Testers Community'ye test görevleri. | Konsoldaki son kayıt durumu doğrulanacak. |
+| 5 | 12/14 gün test ve geri bildirim düzeltmeleri sonrası gerçek reklamlı üretim AAB (kod en az 4), iOS son inceleme. | Açık. |
+
+[Play kapalı test koşulları](https://support.google.com/googleplay/android-developer/answer/14151465) · [AdMob örnek reklamlar](https://developers.google.com/admob/unity/test-ads)
+
+- Güncel kodla Unity EditMode **58/58 geçti** (`Artifacts/logs/release-audit-20261223-retry.xml`). İlk denemede IL Post Processor bağlantısı takıldı, yeniden deneme başarılı. Fiziksel cihaz ve imzalı kapalı test AAB'si doğrulaması ayrı.
