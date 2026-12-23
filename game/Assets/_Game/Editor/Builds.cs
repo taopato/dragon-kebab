@@ -44,6 +44,13 @@ namespace DragonKebab.EditorTools
 
         [MenuItem("Ejderha/Build/Android App Bundle (Play upload)")]
         public static void BuildAndroidStoreBundle()
+            => BuildSignedAndroidBundle(false);
+
+        [MenuItem("Ejderha/Build/Android App Bundle (closed testing)")]
+        public static void BuildAndroidClosedTestBundle()
+            => BuildSignedAndroidBundle(true);
+
+        private static void BuildSignedAndroidBundle(bool closedTest)
         {
             string keystore = RequiredEnvironment("DK_ANDROID_UPLOAD_KEYSTORE");
             string storePassword = RequiredEnvironment("DK_ANDROID_UPLOAD_STORE_PASSWORD");
@@ -67,7 +74,7 @@ namespace DragonKebab.EditorTools
                 PlayerSettings.Android.keystorePass = storePassword;
                 PlayerSettings.Android.keyaliasName = alias;
                 PlayerSettings.Android.keyaliasPass = keyPassword;
-                BuildAndroidBundle("-play", BuildOptions.None);
+                BuildAndroidBundle(closedTest ? "-closed-test" : "-play", BuildOptions.None, closedTest);
             }
             finally
             {
@@ -79,24 +86,29 @@ namespace DragonKebab.EditorTools
             }
         }
 
-        private static void BuildAndroidBundle(string suffix, BuildOptions options)
+        private static void BuildAndroidBundle(string suffix, BuildOptions options, bool closedTest = false)
         {
             ProjectSetup.EnsureScene();
             bool previous = EditorUserBuildSettings.buildAppBundle;
+            int previousVersion = PlayerSettings.Android.bundleVersionCode;
             try
             {
                 EditorUserBuildSettings.buildAppBundle = true;
+                if (options == BuildOptions.None)
+                    PlayerSettings.Android.bundleVersionCode = Math.Max(previousVersion, closedTest ? 3 : 4);
                 Run(new BuildPlayerOptions
                 {
                     scenes = new[] { ProjectSetup.ScenePath },
                     locationPathName = Path.Combine(Root, "Android", "DragonKebab-" + ProjectSetup.Version + suffix + ".aab"),
                     target = BuildTarget.Android,
-                    options = options
+                    options = options,
+                    extraScriptingDefines = closedTest ? new[] { "DK_CLOSED_TEST" } : Array.Empty<string>()
                 });
             }
             finally
             {
                 EditorUserBuildSettings.buildAppBundle = previous;
+                PlayerSettings.Android.bundleVersionCode = previousVersion;
             }
         }
 

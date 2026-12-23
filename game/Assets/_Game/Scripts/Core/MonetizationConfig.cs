@@ -21,9 +21,13 @@ namespace DragonKebab
             get
             {
                 bool iPhone = Application.platform == RuntimePlatform.IPhonePlayer;
+#if DK_CLOSED_TEST
+                return iPhone ? TestIosRewarded : TestAndroidRewarded;
+#else
                 string real = iPhone ? IosRewardedId : AndroidRewardedId;
                 if (Debug.isDebugBuild || string.IsNullOrEmpty(real) || IsTestFlight) return iPhone ? TestIosRewarded : TestAndroidRewarded;
                 return real;
+#endif
             }
         }
 
