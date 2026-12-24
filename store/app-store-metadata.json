@@ -1,0 +1,30 @@
+{
+  "primaryLocale": "en-US",
+  "build": "1797516485",
+  "locales": {
+    "en-US": {
+      "name": "Dragon Kebab Tycoon",
+      "subtitle": "Hunt, cook and grow",
+      "promotionalText": "Hunt dragons, run your kebab stall and grow a village worth defending.",
+      "keywords": "dragon,kebab,cooking,tycoon,village,grill,restaurant,defense,idle,simulation",
+      "description": "Your first dragon kebab starts at a single grill. Hunt for ingredients, bring meat back to the village and serve hungry customers. Use your earnings to hire cooks, cashiers, carriers and fighters. Keep an eye on the gate while the team keeps the orders moving.\n\nBuild up five villages, each with its own challenge. Keep the bonfire fed in Frost Pass, watch for flare-ups in Fire Valley and prepare for a caravan in the desert. Open a stone bakery, serve mixed orders, defend your walls and face the Dragon King.\n\nUnlock chef hat colors, collect raid loot and earn stars for each region. Dragon Kebab Tycoon can be played offline. Optional video rewards require an internet connection.",
+      "supportUrl": "https://taopato.github.io/dragon-kebab/support.html#english",
+      "privacyPolicyUrl": "https://taopato.github.io/dragon-kebab/privacy.html#english"
+    },
+    "tr": {
+      "name": "Dragon Kebab Tycoon",
+      "subtitle": "Avlan, pişir ve büyüt",
+      "promotionalText": "Ejderha avla, kebabını pişir ve savunmaya değer bir köy kur.",
+      "keywords": "ejderha,kebap,köy,av,ızgara,restoran,savunma,simülasyon,yemek",
+      "description": "İlk ejderha kebabın tek bir ızgarada pişer. Avladığın ejderhaların etini köye taşı, kebapları pişir ve sıradaki müşterilere servis et. Kazandığın altınla aşçı, kasiyer, komi ve savaşçı al. Ekip siparişlerle ilgilenirken sen de köyün kapısını savun.\n\nBeş köyün her birinde başka bir zorluk seni bekliyor. Buz Geçidi’nde ateşi besle, Ateş Vadisi’nde alevlenen ızgaraları söndür ve çölde kervana hazırlan. Taş fırını aç, karışık siparişleri tamamla ve Ejder Kral’la yüzleş.\n\nŞef şapkalarının renklerini aç, dalga ganimetlerini topla ve her bölgede yıldız kazan. Dragon Kebab Tycoon çevrimdışı oynanabilir. İsteğe bağlı video ödülleri internet bağlantısı gerektirir.",
+      "supportUrl": "https://taopato.github.io/dragon-kebab/support.html#turkce",
+      "privacyPolicyUrl": "https://taopato.github.io/dragon-kebab/privacy.html#turkce"
+    }
+  },
+  "copyright": "2026 Takosware – Tarık Çetintürk",
+  "reviewNotes": "No account is required. To play, follow the tutorial arrow to hunt, take meat to the grill and stand in the outlined work area. Carry the cooked food to the counter and stand in the checkout area. The map button opens the five-village progression. Optional rewarded video requires a network connection. Progress is stored locally. There are no in-app purchases in this version.",
+  "screenshots": {
+    "en-US": "store/ios-en",
+    "tr": "store/ios-tr"
+  }
+}
