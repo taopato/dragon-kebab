@@ -232,8 +232,10 @@ def ensure_content_rights(app):
 
 def ensure_free_price(app):
     try:
-        if call("GET", f"/v1/apps/{app['id']}/appPriceSchedule").get("data"):
-            print("Price schedule already exists; no overwrite")
+        # A new app already has an empty schedule; only a schedule with prices in it counts.
+        schedule = call("GET", f"/v1/apps/{app['id']}/appPriceSchedule").get("data")
+        if schedule and call("GET", f"/v1/appPriceSchedules/{schedule['id']}/manualPrices?limit=1").get("data"):
+            print("Price already set; no overwrite")
             return
     except RuntimeError as error:
         if "HTTP 404 " not in str(error):
