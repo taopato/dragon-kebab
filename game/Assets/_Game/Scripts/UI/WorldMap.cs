@@ -787,8 +787,6 @@ namespace DragonKebab
                 pressing = false;
                 if (dragged < Screen.height * 0.015f) Tap(pressAt);
             }
-            var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) Hide();
         }
 
         private bool Inside(RectTransform r, Vector2 screen) => r.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(r, screen, null);

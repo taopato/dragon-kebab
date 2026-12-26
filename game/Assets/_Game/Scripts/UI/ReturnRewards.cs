@@ -74,6 +74,9 @@ namespace DragonKebab
             return true;
         }
 
+        // Android back collects the plain amount, as the close button does.
+        internal void Back() { if (!requesting) Claim(false); }
+
         internal void DebugDouble()
         {
             if (Debug.isDebugBuild && IsOpen)

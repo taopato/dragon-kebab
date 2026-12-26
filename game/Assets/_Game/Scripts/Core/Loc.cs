@@ -166,7 +166,7 @@ namespace DragonKebab
             { "stars.reward", ("Bölge yıldızı · +{0} elmas", "Region star · +{0} diamonds") },
             { "q.wood", ("{0} odun taşı", "Deliver {0} logs") },
             { "q.douse", ("{0} yangın söndür", "Put out {0} fires") },
-            { "q.caravan", ("{0} kervana servis et", "Serve {0} caravans") },
+            { "q.caravan", ("{0} kervana servis et", "Serve {0} caravan") },
             { "quest.gems", ("Görev ödülü · +{0} elmas", "Quest reward · +{0} diamonds") },
             { "stars.goal", ("Kralı yen · 20 dalga savun · 500 kebap sat", "Defeat the King · Defend 20 raids · Sell 500 kebabs") },
             { "map.done", ("Tamamlandı", "Completed") },

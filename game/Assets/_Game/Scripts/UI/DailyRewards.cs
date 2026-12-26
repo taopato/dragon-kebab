@@ -57,7 +57,7 @@ namespace DragonKebab
             if (!(Debug.isDebugBuild && Game.Dev.Shots.Count > 0)) Time.timeScale = 0f;
         }
 
-        private void Close()
+        internal void Close()
         {
             overlay.gameObject.SetActive(false);
             Time.timeScale = previousTimeScale;
