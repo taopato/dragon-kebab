@@ -231,6 +231,7 @@ namespace DragonKebab
 
         public void StandingOn() => standAt = Time.time;
         public bool IsOpen => open;
+        internal void Dismiss() { dismissed = true; Show(false); }
 
         private void Show(bool show)
         {

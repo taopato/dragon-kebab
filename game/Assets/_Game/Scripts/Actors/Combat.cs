@@ -20,7 +20,8 @@ namespace DragonKebab
         private void Update()
         {
             cooldown -= Time.deltaTime;
-            Dragon preferred = Preferred?.Invoke();
+            // The player finishes the dragon already being hit; hopping between a herd's nearest ones killed none.
+            Dragon preferred = Preferred != null ? Preferred() : IsPlayer ? Current : null;
             Current = preferred != null && !preferred.Dead && InReach(transform.position, preferred, Range)
                 ? preferred
                 : Nearest(transform.position, Range, WaveOnly, filter: TargetFilter, body: true);

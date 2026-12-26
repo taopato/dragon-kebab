@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace DragonKebab
@@ -328,6 +329,17 @@ namespace DragonKebab
             return local.x >= rect.xMin - slop && local.x <= rect.xMax + slop && local.y >= rect.yMin - slop && local.y <= rect.yMax + slop;
         }
 
+        // Android's back button arrives as Escape: it closes the topmost panel and does nothing without one.
+        private void Back()
+        {
+            if (WorldMap.IsOpen) WorldMap.Close();
+            else if (returnRewards.IsOpen) returnRewards.Back();
+            else if (dailyRewards.IsOpen) dailyRewards.Close();
+            else if (gemMarket.IsOpen) gemMarket.Back();
+            else if (SettingsOpen) OpenSettings(false);
+            else if (Upgrades.IsOpen) Upgrades.Dismiss();
+        }
+
         private bool OnTap(Vector2 screen)
         {
             if (WorldMap.IsOpen) return true;
@@ -576,6 +588,7 @@ namespace DragonKebab
         private void Update()
         {
             if (Screen.safeArea != lastSafe || Screen.width != safeWidth || Screen.height != safeHeight) ApplySafeArea();
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Back();
             if (!SettingsOpen && !dailyRewards.IsOpen && !gemMarket.IsOpen && !WorldMap.IsOpen && !Upgrades.IsOpen)
                 returnRewards.Refresh();
             bool dailyVisible = Game.I.GemsVisible;

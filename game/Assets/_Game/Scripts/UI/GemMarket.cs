@@ -146,6 +146,13 @@ namespace DragonKebab
             offer.SetPrice(Ui.Money(cost), Game.I.Save.diamonds >= cost ? UiKit.Green : UiKit.Grey, true);
         }
 
+        // Android back: the wardrobe returns to the market, the market closes.
+        internal void Back()
+        {
+            if (wardrobe.gameObject.activeSelf) SetWardrobe(false);
+            else Close();
+        }
+
         public bool Tap(Vector2 screen)
         {
             if (!IsOpen) return false;
