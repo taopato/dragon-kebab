@@ -95,7 +95,7 @@ namespace DragonKebab.EditorTools
             {
                 EditorUserBuildSettings.buildAppBundle = true;
                 if (options == BuildOptions.None)
-                    PlayerSettings.Android.bundleVersionCode = Math.Max(previousVersion, closedTest ? 3 : 4);
+                    PlayerSettings.Android.bundleVersionCode = Math.Max(previousVersion, closedTest ? 4 : 5);
                 Run(new BuildPlayerOptions
                 {
                     scenes = new[] { ProjectSetup.ScenePath },

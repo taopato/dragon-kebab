@@ -207,6 +207,16 @@ namespace DragonKebab
             { "menu.close", ("Kapat", "Close") },
             { "menu.version", ("Sürüm {0}", "Version {0}") },
             { "menu.privacy", ("Reklam gizlilik seçenekleri", "Ad privacy options") },
+            { "menu.share", ("Paylaş", "Share") },
+            { "menu.share.copied", ("Bağlantı kopyalandı", "Link copied") },
+            { "menu.rate", ("Puanla", "Rate") },
+            { "menu.rate.failed", ("Mağaza açılamadı", "Could not open the store") },
+            { "share.text", ("Dragon Kebab Tycoon'da ejderha avlayıp kebapçı işletiyorum. Sen de köyünü kur ve ejderha saldırılarına karşı savun!",
+                "I'm hunting dragons and running a kebab stall in Dragon Kebab Tycoon. Build your own village and defend it from dragon raids!") },
+            { "exit.title", ("Oyundan çıkılsın mı?", "Exit the game?") },
+            { "exit.body", ("İlerlemen kaydedilecek.", "Your progress will be saved.") },
+            { "exit.stay", ("Oyuna dön", "Keep playing") },
+            { "exit.leave", ("Çık", "Exit") },
             { "menu.privacy.policy", ("Gizlilik politikası", "Privacy policy") },
 
             // Tutorial

@@ -16,7 +16,7 @@ namespace DragonKebab
         private RectTransform questPill, questFill;
         private Image questBg, questFillImage;
         private Text questText, questCount, questReward;
-        private RectTransform settings, settingsPanel, soundRow, langRow, vibrationRow, privacyRow, privacyPolicyRow, resetRow, closeRow, closeX;
+        private RectTransform settings, settingsPanel, soundRow, langRow, vibrationRow, privacyRow, privacyPolicyRow, shareRow, rateRow, resetRow, closeRow, closeX;
         private UiKit.Button resetButton;
         private Image muteIcon;
         private float timeScaleWas = 1f;
@@ -59,6 +59,10 @@ namespace DragonKebab
         private GemMarket gemMarket;
         private ReturnRewards returnRewards;
         private DailyRewards dailyRewards;
+        private ExitPrompt exitPrompt;
+        // Android adds its virtual keyboard with the first back press, and sends press and release in one frame.
+        // Polling Keyboard.current misses that first press; an action does not.
+        private readonly InputAction back = new InputAction("Back", InputActionType.Button, "<Keyboard>/escape");
         private RectTransform dailyButton;
         private Image dailyDot;
         private RectTransform raidPanel, raidFill;
@@ -155,6 +159,7 @@ namespace DragonKebab
             gemMarket = new GemMarket(Safe);
             returnRewards = new ReturnRewards(Root);
             dailyRewards = new DailyRewards(Root);
+            exitPrompt = new ExitPrompt(Root);
             RefreshMenu();
         }
 
@@ -240,12 +245,14 @@ namespace DragonKebab
             questPill.localScale = Vector3.one * (done ? 1f + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 0.04f : 1f);
         }
 
+        private const float SettingsHeight = 1371f, SettingsRowStep = 131f;
+
         // Full-screen settings sheet: the game pauses behind it and every row is a big button.
         private void BuildSettings()
         {
             settings = Ui.Image(Root, Sprites.Of(Texture2D.whiteTexture), new Color(0.05f, 0.06f, 0.05f, 0.62f), Vector2.zero, Vector2.zero).rectTransform;
             settings.anchorMin = Vector2.zero; settings.anchorMax = Vector2.one; settings.sizeDelta = Vector2.zero;
-            settingsPanel = UiKit.Card(settings, new Vector2(0, 40), new Vector2(900, 1240), UiKit.Paper, UiKit.PaperRim, new Vector2(0.5f, 0.5f), 10f, 16f);
+            settingsPanel = UiKit.Card(settings, new Vector2(0, 40), new Vector2(900, SettingsHeight), UiKit.Paper, UiKit.PaperRim, new Vector2(0.5f, 0.5f), 10f, 16f);
             closeX = UiKit.SheetHeader(settingsPanel, Loc.T("menu.title"), 880f);
 
             muteLabel = Row(settingsPanel, 270, Art.Hex("#2F9E8F"), Sprites.SpeakerIcon, out soundRow, out _);
@@ -255,27 +262,37 @@ namespace DragonKebab
             privacyLabel = Row(settingsPanel, -30, Art.Hex("#6A5ACD"), Sprites.ShieldIcon, out privacyRow, out _);
             var policy = Row(settingsPanel, -165f, Art.Hex("#546E7A"), Sprites.GlobeIcon, out privacyPolicyRow, out _);
             policy.text = Loc.T("menu.privacy.policy");
+            // The rate half exists only where the store has a page to open; otherwise share takes the whole row.
+            bool rate = StoreLinks.CanRate;
+            var share = Row(settingsPanel, 0f, Art.Hex("#C2571A"), Sprites.ShareIcon, out shareRow, out _, rate ? 370f : 760f);
+            share.text = Loc.T("menu.share");
+            if (rate)
+            {
+                Row(settingsPanel, 0f, Art.Hex("#B07A10"), Sprites.StarIcon, out rateRow, out _, 370f).text = Loc.T("menu.rate");
+                shareRow.anchoredPosition = new Vector2(-195f, 0f);
+                rateRow.anchoredPosition = new Vector2(195f, 0f);
+            }
             resetLabel = Row(settingsPanel, -180, Art.Hex("#A0522D"), Sprites.ResetIcon, out resetRow, out resetButton);
-            var close = Row(settingsPanel, -442, UiKit.Green, null, out closeRow, out _);
+            var close = Row(settingsPanel, -507.5f, UiKit.Green, null, out closeRow, out _);
             close.text = Loc.T("menu.close");
             close.fontSize = 52;
-            versionLabel = Ui.Label(settingsPanel, "", 30, UiKit.InkSoft, new Vector2(0, -562), new Vector2(700, 50));
+            versionLabel = Ui.Label(settingsPanel, "", 30, UiKit.InkSoft, new Vector2(0, -627.5f), new Vector2(700, 50));
             versionLabel.text = Loc.F("menu.version", Application.version);
             settings.gameObject.SetActive(false);
         }
 
         // A raised button row with a round icon at the left.
-        private static Text Row(RectTransform parent, float y, Color color, Texture2D icon, out RectTransform row, out UiKit.Button button)
+        private static Text Row(RectTransform parent, float y, Color color, Texture2D icon, out RectTransform row, out UiKit.Button button, float width = 760f)
         {
-            button = UiKit.Button3D(parent, new Vector2(0, y), new Vector2(760, 124), color);
+            button = UiKit.Button3D(parent, new Vector2(0, y), new Vector2(width, 124), color);
             row = button.Root;
             var face = button.Face.rectTransform;
-            var label = Ui.Label(face, "", 44, Color.white, new Vector2(icon != null ? 50 : 0, 0), new Vector2(600, 110));
+            var label = Ui.Label(face, "", 44, Color.white, new Vector2(icon != null ? 50 : 0, 0), new Vector2(width - 160f, 110));
             Ui.Outline(label, UiKit.Darken(color, 0.45f), 3f);
             if (icon != null)
             {
-                Ui.Image(face, Sprites.Of(Sprites.Circle), new Color(1f, 1f, 1f, 0.9f), new Vector2(-300, 0), new Vector2(96, 96));
-                Ui.Image(face, Sprites.Of(icon), Color.white, new Vector2(-300, 0), new Vector2(76, 76));
+                Ui.Image(face, Sprites.Of(Sprites.Circle), new Color(1f, 1f, 1f, 0.9f), new Vector2(80f - width * 0.5f, 0), new Vector2(96, 96));
+                Ui.Image(face, Sprites.Of(icon), Color.white, new Vector2(80f - width * 0.5f, 0), new Vector2(76, 76));
             }
             return label;
         }
@@ -296,7 +313,8 @@ namespace DragonKebab
             {
                 timeScaleWas = Time.timeScale;
                 if (!(Debug.isDebugBuild && Game.Dev.Shots.Count > 0)) Time.timeScale = 0f;
-                Tween.Pop(settingsPanel, 0.06f, 0.2f, Vector3.one);
+                // Shrinks to fit squat screens (tablets, unfolded phones).
+                Tween.Pop(settingsPanel, 0.06f, 0.2f, Vector3.one * Mathf.Min(1f, (Root.rect.height - 120f) / SettingsHeight));
             }
             else Time.timeScale = timeScaleWas;
         }
@@ -329,19 +347,23 @@ namespace DragonKebab
             return local.x >= rect.xMin - slop && local.x <= rect.xMax + slop && local.y >= rect.yMin - slop && local.y <= rect.yMax + slop;
         }
 
-        // Android's back button arrives as Escape: it closes the topmost panel and does nothing without one.
+        // Android's back button arrives as Escape: it closes the topmost panel, or asks before leaving the game.
         private void Back()
         {
-            if (WorldMap.IsOpen) WorldMap.Close();
+            if (exitPrompt.IsOpen) exitPrompt.Close();
+            else if (WorldMap.IsOpen) WorldMap.Close();
             else if (returnRewards.IsOpen) returnRewards.Back();
             else if (dailyRewards.IsOpen) dailyRewards.Close();
             else if (gemMarket.IsOpen) gemMarket.Back();
             else if (SettingsOpen) OpenSettings(false);
             else if (Upgrades.IsOpen) Upgrades.Dismiss();
+            // iPhone apps do not quit themselves; Escape there can only come from an external keyboard.
+            else if (Application.platform != RuntimePlatform.IPhonePlayer) exitPrompt.Open();
         }
 
         private bool OnTap(Vector2 screen)
         {
+            if (exitPrompt.Tap(screen)) return true;
             if (WorldMap.IsOpen) return true;
             if (returnRewards.Tap(screen) || dailyRewards.Tap(screen)) return true;
             if (gemMarket.Tap(screen)) return true;
@@ -419,6 +441,16 @@ namespace DragonKebab
                 Application.OpenURL("https://taopato.github.io/dragon-kebab/privacy.html" + (Loc.English ? "#english" : "#turkce"));
                 return;
             }
+            if (Inside(shareRow, screen, slop))
+            {
+                if (!StoreLinks.Share()) { OpenSettings(false); Toast(Loc.T("menu.share.copied")); }
+                return;
+            }
+            if (rateRow != null && Inside(rateRow, screen, slop))
+            {
+                if (!StoreLinks.Rate()) { OpenSettings(false); Toast(Loc.T("menu.rate.failed")); }
+                return;
+            }
             if (Inside(resetRow, screen, slop))
             {
                 if (resetArmed) { OpenSettings(false); Game.I.ResetProgress(); return; }
@@ -439,12 +471,13 @@ namespace DragonKebab
             privacyRow.gameObject.SetActive(privacy);
             // Rows close up when the privacy row is not needed.
             vibrationLabel.text = Loc.T(Game.I.Save.disableHaptics ? "menu.haptics.off" : "menu.haptics.on");
-            float y = 377f;
-            foreach (var row in new[] { soundRow, langRow, vibrationRow, privacyRow, privacyPolicyRow, resetRow })
+            float y = 442.5f;
+            foreach (var row in new[] { soundRow, langRow, vibrationRow, privacyRow, privacyPolicyRow, shareRow, resetRow })
             {
                 if (!row.gameObject.activeSelf) continue;
-                row.anchoredPosition = new Vector2(0, y);
-                y -= 131f;
+                row.anchoredPosition = new Vector2(row.anchoredPosition.x, y);
+                if (row == shareRow && rateRow != null) rateRow.anchoredPosition = new Vector2(rateRow.anchoredPosition.x, y);
+                y -= SettingsRowStep;
             }
             resetLabel.text = Loc.T(resetArmed ? "menu.reset.sure" : "menu.reset");
             resetButton.SetColor(Art.Hex(resetArmed ? "#D32F2F" : "#A0522D"));
@@ -585,11 +618,17 @@ namespace DragonKebab
             offArrowIcon.anchoredPosition = dir * 6f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
         }
 
+        private void OnEnable() => back.Enable();
+
+        private void OnDisable() => back.Disable();
+
+        private void OnDestroy() => back.Dispose();
+
         private void Update()
         {
             if (Screen.safeArea != lastSafe || Screen.width != safeWidth || Screen.height != safeHeight) ApplySafeArea();
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Back();
-            if (!SettingsOpen && !dailyRewards.IsOpen && !gemMarket.IsOpen && !WorldMap.IsOpen && !Upgrades.IsOpen)
+            if (back.WasPressedThisFrame()) Back();
+            if (!exitPrompt.IsOpen && !SettingsOpen && !dailyRewards.IsOpen && !gemMarket.IsOpen && !WorldMap.IsOpen && !Upgrades.IsOpen)
                 returnRewards.Refresh();
             bool dailyVisible = Game.I.GemsVisible;
             if (dailyButton.gameObject.activeSelf != dailyVisible) dailyButton.gameObject.SetActive(dailyVisible);

@@ -471,11 +471,8 @@ namespace DragonKebab
             Reload();
         }
 
-        public void SaveNow()
-        {
-            if (Dev.Fresh || paused) return;
-            WriteSave(DateTime.UtcNow.Ticks);
-        }
+        // False only when writing failed.
+        public bool SaveNow() => Dev.Fresh || paused || WriteSave(DateTime.UtcNow.Ticks);
 
         public int PendingOfflineCoins => pendingOfflineCoins;
 

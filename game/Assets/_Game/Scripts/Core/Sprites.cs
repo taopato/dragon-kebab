@@ -441,6 +441,11 @@ namespace DragonKebab
             ((x, y, g) => { float d = Mathf.Sqrt(x * x + y * y), a = Mathf.Atan2(y, x); return d > 0.22f - g && d < 0.34f + g && !(a > 0.2f && a < 1.2f); }, Art.Hex("#FFB74D")),
             ((x, y, g) => { float px = x - 0.3f, py = y - 0.14f; return py < 0.02f + g && py > -0.2f - g && Mathf.Abs(px) < (py + 0.2f) * 0.9f + g; }, Art.Hex("#FFB74D")));
 
+        // Three dots joined by two lines.
+        public static Texture2D ShareIcon => Sticker("icon.share",
+            ((x, y, g) => Mathf.Min(DistSeg(x, y, -0.2f, 0f, 0.2f, 0.24f), DistSeg(x, y, -0.2f, 0f, 0.2f, -0.24f)) < 0.045f + g, Art.Hex("#90A4AE")),
+            ((x, y, g) => Disc(x, y, -0.22f, 0f, 0.13f + g) || Disc(x, y, 0.2f, 0.24f, 0.13f + g) || Disc(x, y, 0.2f, -0.24f, 0.13f + g), Art.Hex("#42A5F5")));
+
         private static float DistSeg(float u, float v, float ax, float ay, float bx, float by)
         {
             Vector2 p = new Vector2(u, v), a = new Vector2(ax, ay), b = new Vector2(bx, by);

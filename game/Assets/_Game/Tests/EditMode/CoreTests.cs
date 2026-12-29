@@ -841,6 +841,33 @@ namespace DragonKebab.Tests
             => Assert.AreEqual(expected, Balance.WavePoints(wave));
 
         [Test]
+        public void RateButtonNeedsACopyInstalledByTheStore()
+        {
+            Assert.IsTrue(StoreLinks.CanRateOn(RuntimePlatform.Android, "com.android.vending", false, ""));
+            Assert.IsFalse(StoreLinks.CanRateOn(RuntimePlatform.Android, null, false, ""));
+            Assert.IsFalse(StoreLinks.CanRateOn(RuntimePlatform.Android, "com.android.chrome", false, ""));
+            Assert.IsFalse(StoreLinks.CanRateOn(RuntimePlatform.IPhonePlayer, null, true, "123"));
+            Assert.IsFalse(StoreLinks.CanRateOn(RuntimePlatform.IPhonePlayer, null, false, ""));
+            Assert.IsTrue(StoreLinks.CanRateOn(RuntimePlatform.IPhonePlayer, null, false, "123"));
+        }
+
+        [Test]
+        public void SharedTextCarriesThePublicPageInTheGameLanguage()
+        {
+            bool english = Loc.English;
+            try
+            {
+                Loc.English = true;
+                StringAssert.EndsWith(StoreLinks.PageUrl(true), StoreLinks.ShareText);
+                StringAssert.Contains("Dragon Kebab Tycoon", StoreLinks.ShareText);
+                Loc.English = false;
+                StringAssert.EndsWith(StoreLinks.PageUrl(false), StoreLinks.ShareText);
+                StringAssert.Contains("Dragon Kebab Tycoon", StoreLinks.ShareText);
+            }
+            finally { Loc.English = english; }
+        }
+
+        [Test]
         public void TranslationsAreComplete()
         {
             Assert.IsEmpty(Loc.Problems(), string.Join(", ", Loc.Problems()));
